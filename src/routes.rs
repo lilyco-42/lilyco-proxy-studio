@@ -19,6 +19,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path as FsPath;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tower_http::compression::CompressionLayer;
@@ -26,12 +27,21 @@ use tower_http::cors::CorsLayer;
 use tower_http::services::{ServeDir, ServeFile};
 use utoipa::{OpenApi, ToSchema};
 
+#[derive(Default)]
+pub struct ApiEvolutionMetrics {
+    pub legacy_sub_hits: AtomicU64,
+    pub legacy_quality_hits: AtomicU64,
+    pub legacy_announcements_hits: AtomicU64,
+    pub modern_v1_hits: AtomicU64,
+}
+
 #[derive(Clone)]
 pub struct AppState {
     pub store: Store,
     pub config: Arc<AppConfig>,
     pub limiter: Arc<RateLimiter>,
     pub health: HealthTracker,
+    pub evolution: Arc<ApiEvolutionMetrics>,
 }
 
 impl AppState {
@@ -42,6 +52,7 @@ impl AppState {
             config,
             limiter: Arc::new(RateLimiter::new(limit)),
             health: HealthTracker::new(),
+            evolution: Arc::new(ApiEvolutionMetrics::default()),
         }
     }
 }
@@ -248,7 +259,54 @@ async fn security_and_ratelimit_middleware(
             HeaderValue::from_static("public, max-age=31536000, immutable"),
         );
     }
+
+    // RFC 8594 / RFC 9745 渐进式 API 演进：老接口 100% 保持可用，同时下发标准 Deprecation + Sunset + Link 迁移指引并记录调用量。
+    if let Some(successor) = legacy_successor_for_path(&path, &st.evolution) {
+        headers.insert(
+            header::HeaderName::from_static("deprecation"),
+            HeaderValue::from_static("true"),
+        );
+        headers.insert(
+            header::HeaderName::from_static("sunset"),
+            HeaderValue::from_static("Wed, 31 Dec 2026 23:59:59 GMT"),
+        );
+        if let Ok(link_val) =
+            HeaderValue::from_str(&format!("<{successor}>; rel=\"successor-version\""))
+        {
+            headers.insert(header::LINK, link_val);
+        }
+        if let Ok(hint_val) = HeaderValue::from_str(&format!(
+            "Gradual migration: prefer {successor} (OpenAPI 3.1 at /docs)"
+        )) {
+            headers.insert(
+                header::HeaderName::from_static("x-api-migration-hint"),
+                hint_val,
+            );
+        }
+    } else if path.starts_with("/api/v1/") {
+        st.evolution.modern_v1_hits.fetch_add(1, Ordering::Relaxed);
+    }
     resp
+}
+
+fn legacy_successor_for_path(path: &str, metrics: &ApiEvolutionMetrics) -> Option<&'static str> {
+    if path.starts_with("/studio/api/sub/")
+        || path.starts_with("/api/sub/")
+        || path.starts_with("/panel/api/sub/")
+    {
+        metrics.legacy_sub_hits.fetch_add(1, Ordering::Relaxed);
+        Some("/api/v1/subscriptions/{token}")
+    } else if path == "/api/proxy/quality" || path == "/studio/api/proxy/quality" {
+        metrics.legacy_quality_hits.fetch_add(1, Ordering::Relaxed);
+        Some("/api/v1/nodes/quality")
+    } else if path == "/api/announcements" {
+        metrics
+            .legacy_announcements_hits
+            .fetch_add(1, Ordering::Relaxed);
+        Some("/api/v1/announcements")
+    } else {
+        None
+    }
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -1325,6 +1383,60 @@ async fn proxy_quality_report(State(st): State<AppState>) -> Response {
     .into_response()
 }
 
+/// 现代 REST v1 演进看板：实时展示老接口迁移映射表、废弃计划（RFC 8594 Sunset）与实时调用占比。
+async fn api_evolution_status(State(st): State<AppState>) -> Response {
+    let legacy_sub = st.evolution.legacy_sub_hits.load(Ordering::Relaxed);
+    let legacy_quality = st.evolution.legacy_quality_hits.load(Ordering::Relaxed);
+    let legacy_ann = st
+        .evolution
+        .legacy_announcements_hits
+        .load(Ordering::Relaxed);
+    let modern_v1 = st.evolution.modern_v1_hits.load(Ordering::Relaxed);
+    let legacy_total = legacy_sub + legacy_quality + legacy_ann;
+    let total = legacy_total + modern_v1;
+    let modern_pct = if total == 0 {
+        100.0
+    } else {
+        ((modern_v1 as f64 / total as f64) * 10_000.0).round() / 100.0
+    };
+
+    Json(serde_json::json!({
+        "ok": true,
+        "policy": "RFC 8594 / RFC 9745 Progressive REST Evolution (zero-breakage)",
+        "sunset_date": "2026-12-31T23:59:59Z",
+        "openapi_spec": "/openapi.json",
+        "interactive_docs": "/docs",
+        "telemetry": {
+            "modern_v1_hits": modern_v1,
+            "legacy_total_hits": legacy_total,
+            "modern_adoption_pct": modern_pct,
+            "legacy_breakdown": {
+                "subscriptions": legacy_sub,
+                "node_quality": legacy_quality,
+                "announcements": legacy_ann
+            }
+        },
+        "migrations": [
+            {
+                "legacy": ["/studio/api/sub/{token}/{format}", "/api/sub/{token}/{format}", "/panel/api/sub/{token}"],
+                "modern_rest_v1": "GET /api/v1/subscriptions/{token}?format=clash|singbox|karing|base64",
+                "status": "deprecated_compat_active"
+            },
+            {
+                "legacy": ["/api/proxy/quality", "/studio/api/proxy/quality"],
+                "modern_rest_v1": "GET /api/v1/nodes/quality",
+                "status": "deprecated_compat_active"
+            },
+            {
+                "legacy": ["/api/announcements"],
+                "modern_rest_v1": "GET /api/v1/announcements",
+                "status": "deprecated_compat_active"
+            }
+        ]
+    }))
+    .into_response()
+}
+
 /// 幂等批量导入 `proxy-extras.json` / `lain42-nodes.json` 节点清单（支持 `dialer-proxy` 链式跳板）。
 async fn admin_import_extras_nodes(
     State(st): State<AppState>,
@@ -1515,6 +1627,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/proxy/quality", get(proxy_quality_report))
         .route("/studio/api/proxy/quality", get(proxy_quality_report))
         .route("/api/announcements", get(list_announcements))
+        .route("/api/v1/api-evolution", get(api_evolution_status))
+        .route("/api/v1/subscriptions/{token}", get(clash_subscription))
+        .route("/api/v1/nodes/quality", get(proxy_quality_report))
         .route("/api/v1/plans", get(list_plans))
         .route("/api/v1/nodes", get(list_nodes))
         .route("/api/v1/announcements", get(list_announcements))

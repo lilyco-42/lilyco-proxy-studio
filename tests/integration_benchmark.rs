@@ -896,12 +896,47 @@ async fn lain42_migration_compat_dialer_proxy_quality_and_legacy_sub() {
     .await;
     assert_eq!(st_pan, StatusCode::OK);
 
-    let (st_q, _, body_q) = send_json(&app, Method::GET, "/api/proxy/quality", None, &[]).await;
+    let (st_q, hdrs_q, body_q) =
+        send_json(&app, Method::GET, "/api/proxy/quality", None, &[]).await;
     assert_eq!(st_q, StatusCode::OK);
+    assert_eq!(
+        hdrs_q.get("deprecation").unwrap().to_str().unwrap(),
+        "true"
+    );
+    assert!(hdrs_q
+        .get("link")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("/api/v1/nodes/quality"));
     let qv: Value = serde_json::from_str(&body_q).unwrap();
     assert_eq!(qv["ok"], true);
     assert!(qv["nodes"].as_array().unwrap().len() >= 2);
 
+    // 6. Modern canonical REST v1 endpoints have NO Deprecation header & appear in /api/v1/api-evolution
+    let (st_v1_q, hdrs_v1_q, _) =
+        send_json(&app, Method::GET, "/api/v1/nodes/quality", None, &[]).await;
+    assert_eq!(st_v1_q, StatusCode::OK);
+    assert!(hdrs_v1_q.get("deprecation").is_none());
+
+    let (st_v1_sub, hdrs_v1_sub, _) = send_json(
+        &app,
+        Method::GET,
+        "/api/v1/subscriptions/legacy_lain42_tok_999?format=clash",
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_v1_sub, StatusCode::OK);
+    assert!(hdrs_v1_sub.get("deprecation").is_none());
+
     let (st_ann, _, _) = send_json(&app, Method::GET, "/api/announcements", None, &[]).await;
     assert_eq!(st_ann, StatusCode::OK);
+
+    let (st_ev, _, body_ev) =
+        send_json(&app, Method::GET, "/api/v1/api-evolution", None, &[]).await;
+    assert_eq!(st_ev, StatusCode::OK);
+    let ev: Value = serde_json::from_str(&body_ev).unwrap();
+    assert!(ev["telemetry"]["legacy_total_hits"].as_u64().unwrap() >= 4);
+    assert!(ev["telemetry"]["modern_v1_hits"].as_u64().unwrap() >= 2);
 }
