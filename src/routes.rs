@@ -21,6 +21,7 @@ use std::collections::HashMap;
 use std::path::Path as FsPath;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
 use tower_http::services::{ServeDir, ServeFile};
 use utoipa::{OpenApi, ToSchema};
@@ -239,6 +240,11 @@ async fn security_and_ratelimit_middleware(
     );
     if path.starts_with("/api/") || path.starts_with("/sub/") {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    } else if path.starts_with("/assets/") {
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=31536000, immutable"),
+        );
     }
     resp
 }
@@ -1370,5 +1376,5 @@ pub fn build_router(state: AppState) -> Router {
         router = router.fallback_service(serve);
     }
 
-    router
+    router.layer(CompressionLayer::new())
 }
