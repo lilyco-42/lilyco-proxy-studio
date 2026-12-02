@@ -25,14 +25,19 @@ import {
   proxyApi,
   type AdminOverview,
   type AnnouncementRecord,
+  type AuditLogRecord,
   type CouponRecord,
+  type GiftCardRecord,
   type NodeRecord,
   type OrderRecord,
   type PlanRecord,
   type SubscriberPortal,
+  type TicketRecord,
   type UserRecord,
 } from "./api";
 import { AdminCommercialPanels } from "./components/AdminCommercialPanels";
+import { AdminXboardPanels } from "./components/AdminXboardPanels";
+import { SubscriberExtras } from "./components/SubscriberExtras";
 
 type Tab = "home" | "shop" | "guide" | "nodes" | "admin";
 type GuideOs = "desktop" | "android" | "ios";
@@ -53,6 +58,9 @@ export function App() {
   const [nodes, setNodes] = useState<NodeRecord[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [adminOrders, setAdminOrders] = useState<OrderRecord[]>([]);
+  const [adminGiftCards, setAdminGiftCards] = useState<GiftCardRecord[]>([]);
+  const [adminTickets, setAdminTickets] = useState<TicketRecord[]>([]);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<AuditLogRecord[]>([]);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [adminNodes, setAdminNodes] = useState<NodeRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -86,13 +94,16 @@ export function App() {
 
       if (adminToken.trim() !== "") {
         try {
-          const [ov, ords, us, an, apl, cps] = await Promise.all([
+          const [ov, ords, us, an, apl, cps, gcs, tks, logs] = await Promise.all([
             proxyApi.adminOverview(adminToken),
             proxyApi.adminListOrders(adminToken),
             proxyApi.adminListUsers(adminToken),
             proxyApi.adminListNodes(adminToken),
             proxyApi.adminListPlans(adminToken),
             proxyApi.adminListCoupons(adminToken),
+            proxyApi.adminListGiftCards(adminToken),
+            proxyApi.adminListTickets(adminToken),
+            proxyApi.adminListAuditLogs(adminToken),
           ]);
           setOverview(ov);
           setAdminOrders(ords);
@@ -100,6 +111,9 @@ export function App() {
           setAdminNodes(an);
           setAdminPlans(apl);
           setCoupons(cps);
+          setAdminGiftCards(gcs);
+          setAdminTickets(tks);
+          setAdminAuditLogs(logs);
           setAdminAuthed(true);
         } catch {
           setAdminAuthed(false);
@@ -489,6 +503,14 @@ export function App() {
                 </div>
               </div>
             </section>
+            {/* Gift Card Redemption, Referral, Registration & Support Tickets */}
+            <SubscriberExtras
+              subToken={subToken}
+              referral={portal.referral}
+              tickets={portal.tickets}
+              onSwitchToken={(nextTok) => setSubToken(nextTok)}
+              onRefresh={refreshAll}
+            />
           </div>
         )}
 
@@ -1093,6 +1115,15 @@ export function App() {
               plans={adminPlans}
               coupons={coupons}
               announcements={announcements}
+              onRefresh={refreshAll}
+            />
+
+            {/* Xboard Parity: Gift Cards, Tickets & Audit Logs */}
+            <AdminXboardPanels
+              adminToken={adminToken}
+              giftCards={adminGiftCards}
+              tickets={adminTickets}
+              auditLogs={adminAuditLogs}
               onRefresh={refreshAll}
             />
           </div>

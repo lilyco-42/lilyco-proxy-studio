@@ -2,6 +2,7 @@ use crate::clash::{
     detect_sub_format, format_subscription_userinfo, render_base64_uris, render_clash_yaml,
     render_singbox_json, SubFormat,
 };
+use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRecord};
 use crate::config::AppConfig;
 use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, NodeRecord, OrderRecord, PlanRecord, Store,
@@ -226,6 +227,50 @@ pub struct SubscriberPortal {
     pub subscription_userinfo: String,
     pub sub_path: String,
     pub orders: Vec<OrderRecord>,
+    pub referral: ReferralSummary,
+    pub tickets: Vec<TicketRecord>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct RegisterRequest {
+    pub username: String,
+    #[serde(default)]
+    pub email: String,
+    #[serde(default)]
+    pub invite_code: Option<String>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct BatchGiftCardRequest {
+    pub count: i64,
+    pub traffic_gb: i64,
+    pub duration_days: i64,
+    #[serde(default)]
+    pub plan_name: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct RedeemGiftCardRequest {
+    pub sub_token: String,
+    pub code: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CreateTicketRequest {
+    pub sub_token: String,
+    pub subject: String,
+    pub message: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ReplyTicketRequest {
+    pub reply: String,
+    #[serde(default = "default_answered")]
+    pub status: String,
+}
+
+fn default_answered() -> String {
+    "answered".to_string()
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -398,12 +443,20 @@ fn default_multiplier() -> f64 {
         list_nodes,
         list_announcements,
         get_subscriber_portal,
+        register_subscriber,
+        redeem_gift_card,
+        create_ticket,
         checkout_order,
         confirm_order,
         report_traffic,
         list_active_sync_users,
         admin_overview,
         admin_list_orders,
+        admin_list_gift_cards,
+        admin_batch_gift_cards,
+        admin_list_tickets,
+        admin_reply_ticket,
+        admin_list_audit_logs,
         admin_list_plans,
         admin_create_plan,
         admin_update_plan,
@@ -432,8 +485,17 @@ fn default_multiplier() -> f64 {
         OrderRecord,
         CouponRecord,
         AnnouncementRecord,
+        GiftCardRecord,
+        ReferralSummary,
+        TicketRecord,
+        AuditLogRecord,
         AdminOverview,
         SubscriberPortal,
+        RegisterRequest,
+        BatchGiftCardRequest,
+        RedeemGiftCardRequest,
+        CreateTicketRequest,
+        ReplyTicketRequest,
         CheckoutRequest,
         ConfirmOrderResponse,
         CreatePlanRequest,
@@ -568,6 +630,15 @@ async fn get_subscriber_portal(State(st): State<AppState>, Path(token): Path<Str
         Err(e) => return map_store_err(e),
     };
     let orders = st.store.list_user_orders(user.id).unwrap_or_default();
+    let referral = st
+        .store
+        .get_referral_summary(user.id)
+        .unwrap_or_else(|_| ReferralSummary {
+            invite_code: format!("INV-{}", user.id),
+            invited_count: 0,
+            total_commission_cny: 0.0,
+        });
+    let tickets = st.store.list_user_tickets(user.id).unwrap_or_default();
     let used = user.upload_bytes.saturating_add(user.download_bytes);
     let remaining = user.total_bytes.saturating_sub(used).max(0);
     let usage_pct = if user.total_bytes > 0 {
@@ -583,8 +654,128 @@ async fn get_subscriber_portal(State(st): State<AppState>, Path(token): Path<Str
         usage_pct,
         user,
         orders,
+        referral,
+        tickets,
     };
     Json(serde_json::json!({ "ok": true, "data": portal })).into_response()
+}
+
+/// 自助注册体验账号（支持好友邀请码裂变奖励）。
+#[utoipa::path(post, path = "/api/v1/auth/register", request_body = RegisterRequest, responses((status = 200, body = UserRecord)))]
+async fn register_subscriber(
+    State(st): State<AppState>,
+    Json(body): Json<RegisterRequest>,
+) -> Response {
+    match st
+        .store
+        .register_subscriber(&body.username, &body.email, body.invite_code.as_deref())
+    {
+        Ok(user) => Json(serde_json::json!({ "ok": true, "data": user })).into_response(),
+        Err(e) => map_store_err(e),
+    }
+}
+
+/// 用户输入卡密秒充流量与天数（事务幂等，防重放）。
+#[utoipa::path(post, path = "/api/v1/gift-cards/redeem", request_body = RedeemGiftCardRequest, responses((status = 200)))]
+async fn redeem_gift_card(
+    State(st): State<AppState>,
+    Json(body): Json<RedeemGiftCardRequest>,
+) -> Response {
+    match st.store.redeem_gift_card(&body.sub_token, &body.code) {
+        Ok((card, user)) => {
+            let userinfo = format_subscription_userinfo(&user);
+            Json(serde_json::json!({
+                "ok": true,
+                "data": { "card": card, "user": user, "subscription_userinfo": userinfo }
+            }))
+            .into_response()
+        }
+        Err(e) => map_store_err(e),
+    }
+}
+
+/// 用户提交站内客服工单。
+#[utoipa::path(post, path = "/api/v1/tickets", request_body = CreateTicketRequest, responses((status = 200, body = TicketRecord)))]
+async fn create_ticket(
+    State(st): State<AppState>,
+    Json(body): Json<CreateTicketRequest>,
+) -> Response {
+    match st
+        .store
+        .create_ticket(&body.sub_token, &body.subject, &body.message)
+    {
+        Ok(ticket) => Json(serde_json::json!({ "ok": true, "data": ticket })).into_response(),
+        Err(e) => map_store_err(e),
+    }
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/gift-cards", responses((status = 200, body = Vec<GiftCardRecord>)))]
+async fn admin_list_gift_cards(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    match st.store.list_gift_cards() {
+        Ok(cards) => Json(serde_json::json!({ "ok": true, "data": cards })).into_response(),
+        Err(e) => map_store_err(e),
+    }
+}
+
+#[utoipa::path(post, path = "/api/v1/admin/gift-cards/batch", request_body = BatchGiftCardRequest, responses((status = 200, body = Vec<GiftCardRecord>)))]
+async fn admin_batch_gift_cards(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<BatchGiftCardRequest>,
+) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    match st.store.batch_generate_gift_cards(
+        body.count,
+        body.traffic_gb,
+        body.duration_days,
+        &body.plan_name,
+    ) {
+        Ok(cards) => Json(serde_json::json!({ "ok": true, "data": cards })).into_response(),
+        Err(e) => map_store_err(e),
+    }
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/tickets", responses((status = 200, body = Vec<TicketRecord>)))]
+async fn admin_list_tickets(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    match st.store.list_all_tickets() {
+        Ok(items) => Json(serde_json::json!({ "ok": true, "data": items })).into_response(),
+        Err(e) => map_store_err(e),
+    }
+}
+
+#[utoipa::path(put, path = "/api/v1/admin/tickets/{id}", request_body = ReplyTicketRequest, responses((status = 200, body = TicketRecord)))]
+async fn admin_reply_ticket(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+    Json(body): Json<ReplyTicketRequest>,
+) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    match st.store.reply_ticket(id, &body.reply, &body.status) {
+        Ok(ticket) => Json(serde_json::json!({ "ok": true, "data": ticket })).into_response(),
+        Err(e) => map_store_err(e),
+    }
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/audit-logs", responses((status = 200, body = Vec<AuditLogRecord>)))]
+async fn admin_list_audit_logs(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    match st.store.list_audit_logs() {
+        Ok(logs) => Json(serde_json::json!({ "ok": true, "data": logs })).into_response(),
+        Err(e) => map_store_err(e),
+    }
 }
 
 /// 公开下单接口：仅创建 `pending` 待支付订单（支持优惠码折算，不直接增加流量）。
@@ -784,6 +975,11 @@ async fn confirm_order(
     }
     match st.store.confirm_order(&order_no) {
         Ok((order, user)) => {
+            st.store.record_audit(
+                "order.confirm",
+                &order.order_no,
+                &format!("user={}, +{}GB", user.username, order.traffic_gb),
+            );
             let subscription_userinfo = format_subscription_userinfo(&user);
             Json(serde_json::json!({
                 "ok": true,
@@ -1043,12 +1239,23 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/nodes", get(list_nodes))
         .route("/api/v1/announcements", get(list_announcements))
         .route("/api/v1/me/{token}", get(get_subscriber_portal))
+        .route("/api/v1/auth/register", post(register_subscriber))
+        .route("/api/v1/gift-cards/redeem", post(redeem_gift_card))
+        .route("/api/v1/tickets", post(create_ticket))
         .route("/api/v1/orders/checkout", post(checkout_order))
         .route("/api/v1/orders/{order_no}/confirm", post(confirm_order))
         .route("/api/v1/nodes/report", post(report_traffic))
         .route("/api/v1/nodes/active-users", get(list_active_sync_users))
         .route("/api/v1/admin/overview", get(admin_overview))
         .route("/api/v1/admin/orders", get(admin_list_orders))
+        .route("/api/v1/admin/gift-cards", get(admin_list_gift_cards))
+        .route(
+            "/api/v1/admin/gift-cards/batch",
+            post(admin_batch_gift_cards),
+        )
+        .route("/api/v1/admin/tickets", get(admin_list_tickets))
+        .route("/api/v1/admin/tickets/{id}", put(admin_reply_ticket))
+        .route("/api/v1/admin/audit-logs", get(admin_list_audit_logs))
         .route(
             "/api/v1/admin/plans",
             get(admin_list_plans).post(admin_create_plan),

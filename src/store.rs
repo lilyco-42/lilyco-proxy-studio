@@ -147,8 +147,13 @@ impl Store {
             conn: Arc::new(Mutex::new(conn)),
         };
         store.init_schema()?;
+        store.init_commerce_schema()?;
         store.seed_defaults()?;
         Ok(store)
+    }
+
+    pub(crate) fn lock_conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>, StoreError> {
+        self.conn.lock().map_err(|_| StoreError::Lock)
     }
 
     fn init_schema(&self) -> Result<(), StoreError> {

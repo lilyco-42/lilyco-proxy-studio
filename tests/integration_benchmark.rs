@@ -459,3 +459,122 @@ async fn commercial_plan_crud_coupon_discount_and_announcements() {
     .await;
     assert_eq!(st_del_p, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn xboard_parity_gift_cards_referrals_tickets_and_audit_logs() {
+    let (app, store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let demo_before = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+
+    // 1. Self-register with demo's invite code -> new user gets 2GB, demo gets +10GB bonus!
+    let (st_reg, _, body_reg) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/auth/register",
+        Some(json!({
+            "username": "invited_bob",
+            "email": "bob@test.dev",
+            "invite_code": format!("INV-{}", demo_before.id)
+        })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_reg, StatusCode::OK);
+    let bob_tok = serde_json::from_str::<Value>(&body_reg).unwrap()["data"]["sub_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let demo_after_inv = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        demo_after_inv.total_bytes,
+        demo_before.total_bytes + 10 * BYTES_PER_GB
+    );
+
+    // 2. Admin batch-generates 2 gift cards -> Bob redeems card #1 -> 2nd redeem returns 409!
+    let (st_gc, _, body_gc) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/gift-cards/batch",
+        Some(json!({
+            "count": 2,
+            "traffic_gb": 50,
+            "duration_days": 30,
+            "plan_name": "卡密月卡"
+        })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_gc, StatusCode::OK);
+    let card_code = serde_json::from_str::<Value>(&body_gc).unwrap()["data"][0]["code"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let (st_rd1, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/gift-cards/redeem",
+        Some(json!({ "sub_token": bob_tok, "code": card_code })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_rd1, StatusCode::OK);
+    let bob_after_rd = store.find_user_by_token(&bob_tok).unwrap().unwrap();
+    assert_eq!(bob_after_rd.total_bytes, 52 * BYTES_PER_GB);
+
+    let (st_rd2, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/gift-cards/redeem",
+        Some(json!({ "sub_token": bob_tok, "code": card_code })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_rd2, StatusCode::CONFLICT);
+
+    // 3. Support ticket submit -> admin reply -> audit log recorded
+    let (st_tk, _, body_tk) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/tickets",
+        Some(json!({
+            "sub_token": bob_tok,
+            "subject": "节点延迟咨询",
+            "message": "请问怎么切到最优节点？"
+        })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_tk, StatusCode::OK);
+    let tk_id = serde_json::from_str::<Value>(&body_tk).unwrap()["data"]["id"]
+        .as_i64()
+        .unwrap();
+
+    let (st_rep, _, _) = send_json(
+        &app,
+        Method::PUT,
+        &format!("/api/v1/admin/tickets/{tk_id}"),
+        Some(json!({ "reply": "选择 ⚡ 自动测速 分组即可", "status": "answered" })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_rep, StatusCode::OK);
+
+    let (st_aud, _, body_aud) = send_json(
+        &app,
+        Method::GET,
+        "/api/v1/admin/audit-logs",
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_aud, StatusCode::OK);
+    assert!(body_aud.contains("gift_card.generate"));
+    assert!(body_aud.contains("ticket.reply"));
+}

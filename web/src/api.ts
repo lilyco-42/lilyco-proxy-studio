@@ -53,6 +53,43 @@ export interface OrderRecord {
   created_at: number;
 }
 
+export interface GiftCardRecord {
+  id: number;
+  code: string;
+  traffic_gb: number;
+  duration_days: number;
+  plan_name: string;
+  redeemed_by: number | null;
+  redeemed_at: number | null;
+  created_at: number;
+}
+
+export interface ReferralSummary {
+  invite_code: string;
+  invited_count: number;
+  total_commission_cny: number;
+}
+
+export interface TicketRecord {
+  id: number;
+  user_id: number;
+  username: string;
+  subject: string;
+  message: string;
+  reply: string;
+  status: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface AuditLogRecord {
+  id: number;
+  action: string;
+  target: string;
+  detail: string;
+  created_at: number;
+}
+
 export interface SubscriberPortal {
   user: UserRecord;
   used_bytes: number;
@@ -61,6 +98,8 @@ export interface SubscriberPortal {
   subscription_userinfo: string;
   sub_path: string;
   orders: OrderRecord[];
+  referral: ReferralSummary;
+  tickets: TicketRecord[];
 }
 
 export interface CouponRecord {
@@ -123,6 +162,42 @@ export const proxyApi = {
   listPlans: () => request<PlanRecord[]>("/api/v1/plans"),
   listNodes: () => request<NodeRecord[]>("/api/v1/nodes"),
   listAnnouncements: () => request<AnnouncementRecord[]>("/api/v1/announcements"),
+  registerSubscriber: (body: { username: string; email: string; invite_code?: string }) =>
+    request<UserRecord>("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  redeemGiftCard: (subToken: string, code: string) =>
+    request<{ card: GiftCardRecord; user: UserRecord; subscription_userinfo: string }>(
+      "/api/v1/gift-cards/redeem",
+      { method: "POST", body: JSON.stringify({ sub_token: subToken, code }) },
+    ),
+  createTicket: (subToken: string, subject: string, message: string) =>
+    request<TicketRecord>("/api/v1/tickets", {
+      method: "POST",
+      body: JSON.stringify({ sub_token: subToken, subject, message }),
+    }),
+  adminListGiftCards: (adminToken: string) =>
+    request<GiftCardRecord[]>("/api/v1/admin/gift-cards", undefined, adminToken),
+  adminBatchGiftCards: (
+    adminToken: string,
+    body: { count: number; traffic_gb: number; duration_days: number; plan_name: string },
+  ) =>
+    request<GiftCardRecord[]>(
+      "/api/v1/admin/gift-cards/batch",
+      { method: "POST", body: JSON.stringify(body) },
+      adminToken,
+    ),
+  adminListTickets: (adminToken: string) =>
+    request<TicketRecord[]>("/api/v1/admin/tickets", undefined, adminToken),
+  adminReplyTicket: (adminToken: string, id: number, reply: string, status: string) =>
+    request<TicketRecord>(
+      `/api/v1/admin/tickets/${id}`,
+      { method: "PUT", body: JSON.stringify({ reply, status }) },
+      adminToken,
+    ),
+  adminListAuditLogs: (adminToken: string) =>
+    request<AuditLogRecord[]>("/api/v1/admin/audit-logs", undefined, adminToken),
   checkoutPending: (subToken: string, planCode: string, couponCode?: string) =>
     request<OrderRecord>("/api/v1/orders/checkout", {
       method: "POST",
