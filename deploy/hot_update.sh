@@ -125,8 +125,16 @@ if [[ "$MODE" == "web" || "$MODE" == "all" ]]; then
 fi
 
 if [[ "$MODE" == "backend" || "$MODE" == "all" ]]; then
-  info "正在本机编译静态 musl 二进制（零占生产服务器 CPU/内存）..."
-  (cd "${LOCAL_DIR}" && cargo build --release --locked --target x86_64-unknown-linux-musl)
+  info "正在本机编译静态 musl 二进制（zig cc，零占生产服务器 CPU/内存）..."
+  ZIG_CC="${LOCAL_DIR}/deploy/zig-musl-cc.sh"
+  chmod +x "${ZIG_CC}"
+  (
+    cd "${LOCAL_DIR}"
+    CC_x86_64_unknown_linux_musl="${ZIG_CC}" \
+    AR_x86_64_unknown_linux_musl="zig ar" \
+    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="${ZIG_CC}" \
+    cargo build --release --locked --target x86_64-unknown-linux-musl
+  )
   LOCAL_BIN="${LOCAL_DIR}/target/x86_64-unknown-linux-musl/release/lilyco-proxy-studio"
   info "正在上传 3MB 静态二进制到 ${REMOTE_HOST}:${REMOTE_DIR}/lilyco-proxy-studio.new ..."
   rsync -az --chmod=755 "${LOCAL_BIN}" "${REMOTE_HOST}:${REMOTE_DIR}/lilyco-proxy-studio.new"
