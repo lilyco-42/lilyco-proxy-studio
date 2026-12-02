@@ -125,22 +125,18 @@ if [[ "$MODE" == "web" || "$MODE" == "all" ]]; then
 fi
 
 if [[ "$MODE" == "backend" || "$MODE" == "all" ]]; then
-  info "正在 ${REMOTE_HOST} 编译新版本并执行原子热替换（绝不触碰 sing-box）..."
+  info "正在 ${REMOTE_HOST} 增量编译新版本并执行原子热替换（绝不触碰 sing-box）..."
   ssh "$REMOTE_HOST" "set -euo pipefail
     cd '${REMOTE_DIR}'
-    git fetch origin main
-    git reset --hard origin/main
-    export PATH=\"\$HOME/.cargo/bin:\$PATH\"
-    cargo build --release --locked --target-dir target-staging
-    NEW_BIN='${REMOTE_DIR}/target-staging/release/lilyco-proxy-studio'
     CUR_BIN='${REMOTE_DIR}/target/release/lilyco-proxy-studio'
-    mkdir -p '${REMOTE_DIR}/target/release'
-    \"\${NEW_BIN}\" --version
     if [[ -x \"\${CUR_BIN}\" ]]; then
       cp -f \"\${CUR_BIN}\" \"\${CUR_BIN}.prev\"
     fi
-    cp -f \"\${NEW_BIN}\" \"\${CUR_BIN}.new\"
-    mv -f \"\${CUR_BIN}.new\" \"\${CUR_BIN}\"
+    git fetch origin main
+    git reset --hard origin/main
+    export PATH=\"\$HOME/.cargo/bin:\$PATH\"
+    cargo build --release --locked
+    \"\${CUR_BIN}\" --version
     systemctl restart '${SERVICE_NAME}'
 
     # 5 秒健康门禁：失败则自动回滚
