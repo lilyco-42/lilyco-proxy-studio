@@ -173,10 +173,10 @@ async fn probe_quic_udp(addr: SocketAddr) -> Result<i64, String> {
         .await
         .map_err(|e| format!("udp connect failed: {e}"))?;
 
-    // Minimal QUIC v1 Initial-shaped packet (1200 bytes) to elicit a QUIC response (Retry/VersionNeg/Initial)
+    // RFC 9000 §6 QUIC Version Negotiation probe (reserved version 0x0a0a0a0a elicits a fast VN reply from any live QUIC/Hysteria2 server)
     let mut pkt = [0u8; 1200];
-    pkt[0] = 0xc0; // Long header, Initial
-    pkt[1..5].copy_from_slice(&[0x00, 0x00, 0x00, 0x01]); // QUIC v1
+    pkt[0] = 0xc0; // Long header
+    pkt[1..5].copy_from_slice(&[0x0a, 0x0a, 0x0a, 0x0a]); // Reserved version -> Version Negotiation
     pkt[5] = 8; // DCID len
     pkt[6..14].copy_from_slice(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]);
     pkt[14] = 8; // SCID len
