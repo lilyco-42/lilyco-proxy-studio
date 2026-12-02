@@ -8,7 +8,7 @@ use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, NodeRecord, OrderRecord, PlanRecord, Store,
     StoreError, UserRecord,
 };
-use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
@@ -183,6 +183,19 @@ async fn security_and_ratelimit_middleware(
     next: Next,
 ) -> Response {
     let path = req.uri().path().to_string();
+    let is_trusted_admin = check_admin(req.headers(), &st.config).is_ok()
+        || req
+            .uri()
+            .query()
+            .and_then(|q| {
+                q.split('&')
+                    .find_map(|kv| kv.strip_prefix("token="))
+                    .map(|t| {
+                        constant_time_eq(t.as_bytes(), st.config.admin_token.trim().as_bytes())
+                    })
+            })
+            .unwrap_or(false);
+
     let client_key = req
         .headers()
         .get("x-forwarded-for")
@@ -190,10 +203,18 @@ async fn security_and_ratelimit_middleware(
         .and_then(|s| s.split(',').next())
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("direct")
-        .to_string();
+        .map(str::to_string)
+        .or_else(|| {
+            req.extensions()
+                .get::<ConnectInfo<std::net::SocketAddr>>()
+                .map(|ci| ci.0.ip().to_string())
+        })
+        .unwrap_or_else(|| "local".to_string());
 
-    if (path.starts_with("/api/") || path.starts_with("/sub/")) && !st.limiter.allow(&client_key) {
+    if !is_trusted_admin
+        && (path.starts_with("/api/") || path.starts_with("/sub/"))
+        && !st.limiter.allow(&client_key)
+    {
         return err_resp(
             StatusCode::TOO_MANY_REQUESTS,
             "E_RATE_LIMITED",
