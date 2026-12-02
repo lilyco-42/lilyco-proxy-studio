@@ -1139,6 +1139,135 @@ impl Store {
         Ok(())
     }
 
+    pub fn cancel_pending_order(
+        &self,
+        sub_token: &str,
+        order_no: &str,
+    ) -> Result<OrderRecord, StoreError> {
+        let user = self
+            .find_user_by_token(sub_token)?
+            .ok_or(StoreError::NotFound("user"))?;
+        let conn = self.lock_conn()?;
+        let changed = conn.execute(
+            "UPDATE orders SET status = 'cancelled' WHERE order_no = ?1 AND user_id = ?2 AND status = 'pending'",
+            params![order_no, user.id],
+        )?;
+        if changed == 0 {
+            return Err(StoreError::Conflict(format!(
+                "order {order_no} cannot be cancelled (not pending or not owned)"
+            )));
+        }
+        let rec = conn.query_row(
+            "SELECT id, order_no, user_id, plan_code, plan_name, amount_cny, traffic_gb, duration_days, status, created_at
+             FROM orders WHERE order_no = ?1",
+            params![order_no],
+            |r| {
+                Ok(OrderRecord {
+                    id: r.get(0)?,
+                    order_no: r.get(1)?,
+                    user_id: r.get(2)?,
+                    plan_code: r.get(3)?,
+                    plan_name: r.get(4)?,
+                    amount_cny: r.get(5)?,
+                    traffic_gb: r.get(6)?,
+                    duration_days: r.get(7)?,
+                    status: r.get(8)?,
+                    created_at: r.get(9)?,
+                })
+            },
+        )?;
+        Ok(rec)
+    }
+
+    pub fn preview_coupon(
+        &self,
+        plan_code: &str,
+        raw_code: &str,
+    ) -> Result<(f64, f64, CouponRecord), StoreError> {
+        let code_upper = raw_code.trim().to_ascii_uppercase();
+        if code_upper.is_empty() {
+            return Err(StoreError::Validation("coupon code is required".into()));
+        }
+        let conn = self.lock_conn()?;
+        let plan_price: f64 = conn
+            .query_row(
+                "SELECT price_cny FROM plans WHERE code = ?1 AND enabled = 1",
+                params![plan_code],
+                |r| r.get(0),
+            )
+            .optional()?
+            .ok_or(StoreError::NotFound("plan"))?;
+        let coupon: CouponRecord = conn
+            .query_row(
+                "SELECT id, code, discount_type, discount_value, max_uses, used_count, enabled, created_at
+                 FROM coupons WHERE code = ?1 AND enabled = 1",
+                params![code_upper],
+                |r| {
+                    Ok(CouponRecord {
+                        id: r.get(0)?,
+                        code: r.get(1)?,
+                        discount_type: r.get(2)?,
+                        discount_value: r.get(3)?,
+                        max_uses: r.get(4)?,
+                        used_count: r.get(5)?,
+                        enabled: r.get::<_, i64>(6)? != 0,
+                        created_at: r.get(7)?,
+                    })
+                },
+            )
+            .optional()?
+            .ok_or_else(|| StoreError::NotFound("coupon"))?;
+
+        if coupon.max_uses > 0 && coupon.used_count >= coupon.max_uses {
+            return Err(StoreError::Conflict(format!(
+                "coupon `{code_upper}` usage limit reached"
+            )));
+        }
+        let mut final_price = match coupon.discount_type.as_str() {
+            "fixed" => (plan_price - coupon.discount_value).max(0.01),
+            _ => (plan_price * (1.0 - coupon.discount_value.clamp(0.0, 99.0) / 100.0)).max(0.01),
+        };
+        final_price = (final_price * 100.0).round() / 100.0;
+        Ok((plan_price, final_price, coupon))
+    }
+
+    pub fn list_uniproxy_users(&self, now_ts: i64) -> Result<Vec<(i64, String)>, StoreError> {
+        let conn = self.lock_conn()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, uuid FROM users
+             WHERE enabled = 1
+               AND (expire_at = 0 OR expire_at > ?1)
+               AND (total_bytes <= 0 OR (upload_bytes + download_bytes) < total_bytes)
+             ORDER BY id ASC",
+        )?;
+        let rows = stmt
+            .query_map(params![now_ts], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn push_uniproxy_traffic(&self, entries: &[(i64, i64, i64)]) -> Result<usize, StoreError> {
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction()?;
+        let mut count = 0usize;
+        for &(uid, up, down) in entries {
+            if up <= 0 && down <= 0 {
+                continue;
+            }
+            let affected = tx.execute(
+                "UPDATE users SET upload_bytes = MAX(0, upload_bytes + ?1), download_bytes = MAX(0, download_bytes + ?2) WHERE id = ?3",
+                params![up.max(0), down.max(0), uid],
+            )?;
+            if affected > 0 {
+                count += 1;
+            }
+        }
+        tx.commit()?;
+        Ok(count)
+    }
+
     pub fn admin_overview(&self) -> Result<AdminOverview, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         let now = Utc::now().timestamp();

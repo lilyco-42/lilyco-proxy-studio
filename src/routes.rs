@@ -97,6 +97,14 @@ fn err_resp(status: StatusCode, code: &'static str, message: String, hint: &str)
         .into_response()
 }
 
+pub(crate) fn map_store_error(err: StoreError) -> Response {
+    map_store_err(err)
+}
+
+pub(crate) fn check_admin_token(headers: &HeaderMap, cfg: &AppConfig) -> Result<(), Box<Response>> {
+    check_admin(headers, cfg)
+}
+
 fn map_store_err(err: StoreError) -> Response {
     match err {
         StoreError::NotFound(what) => err_resp(
@@ -1300,6 +1308,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/v1/admin/nodes/{id}",
             put(admin_toggle_node).delete(admin_delete_node),
         )
+        .merge(crate::xboard_v1::xboard_v1_router())
         .layer(DefaultBodyLimit::max(max_body))
         .layer(middleware::from_fn_with_state(
             state.clone(),

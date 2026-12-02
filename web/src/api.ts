@@ -167,6 +167,31 @@ export const proxyApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  loginSubscriber: (usernameOrToken: string) =>
+    request<UserRecord>("/api/v1/passport/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username_or_token: usernameOrToken }),
+    }),
+  checkCoupon: (planCode: string, code: string) =>
+    request<{
+      original_price: number;
+      final_price: number;
+      saved_cny: number;
+      coupon: CouponRecord;
+    }>("/api/v1/user/coupon/check", {
+      method: "POST",
+      body: JSON.stringify({ plan_code: planCode, code }),
+    }),
+  cancelPendingOrder: (subToken: string, orderNo: string) =>
+    request<OrderRecord>("/api/v1/user/order/cancel", {
+      method: "POST",
+      body: JSON.stringify({ sub_token: subToken, order_no: orderNo }),
+    }),
+  resetMySecurity: (subToken: string) =>
+    request<UserRecord>("/api/v1/user/resetSecurity", {
+      method: "POST",
+      body: JSON.stringify({ sub_token: subToken }),
+    }),
   redeemGiftCard: (subToken: string, code: string) =>
     request<{ card: GiftCardRecord; user: UserRecord; subscription_userinfo: string }>(
       "/api/v1/gift-cards/redeem",

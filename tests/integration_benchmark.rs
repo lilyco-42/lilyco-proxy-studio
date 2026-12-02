@@ -578,3 +578,119 @@ async fn xboard_parity_gift_cards_referrals_tickets_and_audit_logs() {
     assert!(body_aud.contains("gift_card.generate"));
     assert!(body_aud.contains("ticket.reply"));
 }
+
+#[tokio::test]
+async fn xboard_v1_compat_subscribe_coupon_cancel_reset_and_uniproxy() {
+    let (app, store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let demo = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+
+    // 1. Guest config + legacy /api/v1/client/subscribe?token=...
+    let (st_cfg, _, body_cfg) =
+        send_json(&app, Method::GET, "/api/v1/guest/comm/config", None, &[]).await;
+    assert_eq!(st_cfg, StatusCode::OK);
+    assert!(body_cfg.contains("Lilyco Proxy Studio"));
+
+    let (st_sub, hdr_sub, body_sub) = send_json(
+        &app,
+        Method::GET,
+        "/api/v1/client/subscribe?token=demo_token_2026&flag=clash",
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_sub, StatusCode::OK);
+    assert!(hdr_sub.get("subscription-userinfo").is_some());
+    assert!(body_sub.contains("proxies:"));
+
+    // 2. Coupon preview (/api/v1/user/coupon/check): pro_100g (15.0) with WELCOME20 (20%) -> 12.0
+    let (st_cp, _, body_cp) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/user/coupon/check",
+        Some(json!({ "plan_code": "pro_100g", "code": "welcome20" })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_cp, StatusCode::OK);
+    let cp_val: Value = serde_json::from_str(&body_cp).unwrap();
+    assert_eq!(cp_val["data"]["final_price"], 12.0);
+    assert_eq!(cp_val["data"]["saved_cny"], 3.0);
+
+    // 3. Create pending order -> user cancels it via /api/v1/user/order/cancel
+    let (st_co, _, body_co) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/orders/checkout",
+        Some(json!({ "sub_token": "demo_token_2026", "plan_code": "starter_40g" })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_co, StatusCode::OK);
+    let ord_no = serde_json::from_str::<Value>(&body_co).unwrap()["data"]["order_no"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let (st_can, _, body_can) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/user/order/cancel",
+        Some(json!({ "sub_token": "demo_token_2026", "order_no": ord_no })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_can, StatusCode::OK);
+    assert_eq!(
+        serde_json::from_str::<Value>(&body_can).unwrap()["data"]["status"],
+        "cancelled"
+    );
+
+    // 4. UniProxy V2bX/XrayR protocol: GET user + POST push
+    let (st_up_unauth, _, _) =
+        send_json(&app, Method::GET, "/api/v1/server/UniProxy/user", None, &[]).await;
+    assert_eq!(st_up_unauth, StatusCode::UNAUTHORIZED);
+
+    let (st_up_users, _, body_up_users) = send_json(
+        &app,
+        Method::GET,
+        &format!("/api/v1/server/UniProxy/user?token={TEST_ADMIN_TOKEN}"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_up_users, StatusCode::OK);
+    let users_val: Value = serde_json::from_str(&body_up_users).unwrap();
+    assert_eq!(users_val["users"][0]["id"], demo.id);
+
+    let (st_push, _, _) = send_json(
+        &app,
+        Method::POST,
+        &format!("/api/v1/server/UniProxy/push?token={TEST_ADMIN_TOKEN}"),
+        Some(json!({ demo.id.to_string(): [100_000, 500_000] })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_push, StatusCode::OK);
+    let after_push = store.find_user_by_id(demo.id).unwrap().unwrap();
+    assert_eq!(after_push.upload_bytes, demo.upload_bytes + 100_000);
+    assert_eq!(after_push.download_bytes, demo.download_bytes + 500_000);
+
+    // 5. User self-reset security (/api/v1/user/resetSecurity)
+    let (st_rs, _, body_rs) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/user/resetSecurity",
+        Some(json!({ "sub_token": "demo_token_2026" })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_rs, StatusCode::OK);
+    let new_tok = serde_json::from_str::<Value>(&body_rs).unwrap()["data"]["sub_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_ne!(new_tok, "demo_token_2026");
+}

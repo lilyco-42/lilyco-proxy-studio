@@ -55,6 +55,11 @@ export function App() {
   const [coupons, setCoupons] = useState<CouponRecord[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
   const [couponInput, setCouponInput] = useState("");
+  const [couponPreview, setCouponPreview] = useState<{
+    code: string;
+    discount_type: string;
+    discount_value: number;
+  } | null>(null);
   const [nodes, setNodes] = useState<NodeRecord[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [adminOrders, setAdminOrders] = useState<OrderRecord[]>([]);
@@ -143,6 +148,51 @@ export function App() {
       () => toast.success(`已复制${label}`),
       () => toast.error("复制失败，请手动选中复制"),
     );
+  };
+
+  const handleCheckCoupon = async () => {
+    const code = couponInput.trim();
+    const firstPlan = plans[0];
+    if (!code || !firstPlan) return;
+    try {
+      const res = await proxyApi.checkCoupon(firstPlan.code, code);
+      setCouponPreview({
+        code: res.coupon.code,
+        discount_type: res.coupon.discount_type,
+        discount_value: res.coupon.discount_value,
+      });
+      toast.success(
+        `优惠码 ${res.coupon.code} 可用（${
+          res.coupon.discount_type === "fixed"
+            ? `立减 ¥${res.coupon.discount_value}`
+            : `享 ${(10 - res.coupon.discount_value / 10).toFixed(1)} 折`
+        }）`,
+      );
+    } catch (err) {
+      setCouponPreview(null);
+      toast.error(err instanceof Error ? err.message : "优惠码无效");
+    }
+  };
+
+  const handleCancelOrder = async (orderNo: string) => {
+    try {
+      await proxyApi.cancelPendingOrder(subToken, orderNo);
+      toast.success(`已取消待支付订单 ${orderNo}`);
+      await refreshAll();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "取消订单失败");
+    }
+  };
+
+  const handleResetMySub = async () => {
+    if (!window.confirm("重置订阅链接后旧链接立即失效，确认重置？")) return;
+    try {
+      const updated = await proxyApi.resetMySecurity(subToken);
+      setSubToken(updated.sub_token);
+      toast.success("已重置专属订阅链接与 UUID，请重新导入 Clash Verge");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "重置失败");
+    }
   };
 
   const handleCheckout = async (plan: PlanRecord) => {
@@ -412,7 +462,13 @@ export function App() {
               <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-900">订阅链接与客户端</h3>
-                  <span className="text-[11px] text-slate-400">Mihomo / Clash Verge</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetMySub()}
+                    className="text-[11px] font-medium text-rose-600 hover:underline"
+                  >
+                    重置订阅链接
+                  </button>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3 font-mono text-xs break-all text-slate-700">
                   {fullSubUrl}
@@ -451,8 +507,27 @@ export function App() {
                         </div>
                         <div className="text-right">
                           <div className="font-bold text-slate-900">¥{o.amount_cny.toFixed(2)}</div>
-                          <div className="text-[10px] text-emerald-600">
-                            +{o.traffic_gb}GB / +{o.duration_days}天
+                          <div className="flex items-center justify-end gap-1.5 text-[10px]">
+                            <span
+                              className={
+                                o.status === "paid"
+                                  ? "text-emerald-600"
+                                  : o.status === "pending"
+                                    ? "text-amber-600"
+                                    : "text-slate-400"
+                              }
+                            >
+                              {o.status}
+                            </span>
+                            {o.status === "pending" && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCancelOrder(o.order_no)}
+                                className="text-rose-600 hover:underline"
+                              >
+                                取消
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -527,10 +602,20 @@ export function App() {
               <div className="flex items-center gap-2">
                 <input
                   value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value)}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value);
+                    setCouponPreview(null);
+                  }}
                   placeholder="优惠码（如 WELCOME20）"
-                  className="h-9 w-48 rounded-xl border border-slate-200 px-3 font-mono text-xs uppercase outline-none focus:border-indigo-500"
+                  className="h-9 w-44 rounded-xl border border-slate-200 px-3 font-mono text-xs uppercase outline-none focus:border-indigo-500"
                 />
+                <button
+                  type="button"
+                  onClick={() => void handleCheckCoupon()}
+                  className="h-9 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  验证优惠码
+                </button>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -553,10 +638,28 @@ export function App() {
                       )}
                     </div>
                     <p className="mt-1.5 text-xs text-slate-500">{plan.tagline}</p>
-                    <div className="mt-4 flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-slate-900">
-                        ¥{plan.price_cny}
-                      </span>
+                    <div className="mt-4 flex items-baseline gap-1.5">
+                      {couponPreview ? (
+                        <>
+                          <span className="text-3xl font-extrabold text-emerald-600">
+                            ¥
+                            {(couponPreview.discount_type === "fixed"
+                              ? Math.max(0.01, plan.price_cny - couponPreview.discount_value)
+                              : Math.max(
+                                  0.01,
+                                  plan.price_cny * (1 - couponPreview.discount_value / 100),
+                                )
+                            ).toFixed(2)}
+                          </span>
+                          <span className="text-xs text-slate-400 line-through">
+                            ¥{plan.price_cny}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-3xl font-extrabold text-slate-900">
+                          ¥{plan.price_cny}
+                        </span>
+                      )}
                       <span className="text-xs text-slate-500">/ {plan.duration_days} 天</span>
                     </div>
                     <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-700">
