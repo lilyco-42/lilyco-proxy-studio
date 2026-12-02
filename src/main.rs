@@ -15,7 +15,13 @@ async fn main() {
         }
     };
 
-    let app = build_router(AppState::new(store, Arc::clone(&cfg)));
+    let state = AppState::new(store.clone(), Arc::clone(&cfg));
+    let probe_interval = std::env::var("PROXY_STUDIO_PROBE_INTERVAL_SEC")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(60);
+    state.health.clone().spawn_background(store, probe_interval);
+    let app = build_router(state);
 
     let listener = match TcpListener::bind(cfg.bind_addr).await {
         Ok(l) => l,

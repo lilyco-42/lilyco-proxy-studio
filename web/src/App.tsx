@@ -1126,9 +1126,34 @@ export function App() {
 
             {/* Node Management */}
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-              <div className="mb-4 flex items-center gap-2">
-                <Server className="h-4 w-4 text-indigo-600" />
-                <h2 className="text-sm font-bold text-slate-900">节点线路管理 ({adminNodes.length})</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Server className="h-4 w-4 text-indigo-600" />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    节点线路管理 ({adminNodes.length})
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    toast.info("正在探测所有节点连通性与延迟…");
+                    try {
+                      const res = await proxyApi.adminProbeNodes(adminToken);
+                      const okCount = res.filter((r) => r.reachable).length;
+                      const evicted = res.filter((r) => r.action === "evicted").length;
+                      toast.success(
+                        `巡检完成：${okCount}/${res.length} 节点健康${evicted > 0 ? `，已自动摘除 ${evicted} 个坏节点` : ""}`,
+                      );
+                      await refreshAll();
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : "巡检失败");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                >
+                  <Activity className="h-3.5 w-3.5" />
+                  立即测速巡检（坏节点自动摘除）
+                </button>
               </div>
 
               <form onSubmit={handleCreateNode} className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-6">

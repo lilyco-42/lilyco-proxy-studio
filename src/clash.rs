@@ -109,7 +109,9 @@ pub fn render_clash_yaml(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -
             reason
         ));
     } else {
-        for node in nodes.iter().filter(|n| n.enabled) {
+        let mut active_nodes: Vec<&NodeRecord> = nodes.iter().filter(|n| n.enabled).collect();
+        active_nodes.sort_by_key(|n| n.latency_ms);
+        for node in active_nodes {
             let name = sanitize_yaml_scalar(&node.name);
             let host = sanitize_yaml_scalar(&node.host);
             let sni = sanitize_yaml_scalar(&node.sni);
@@ -151,12 +153,17 @@ pub fn render_clash_yaml(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -
         "proxy-groups:\n\
          - name: \"🚀 节点选择\"\n\
            type: select\n\
-           proxies: [\"⚡ 自动测速\", {members}, DIRECT]\n\
+           proxies: [\"⚡ 自动测速\", \"♻️ 故障转移\", {members}, DIRECT]\n\
          - name: \"⚡ 自动测速\"\n\
            type: url-test\n\
            url: https://www.gstatic.com/generate_204\n\
-           interval: 180\n\
+           interval: 120\n\
            tolerance: 50\n\
+           proxies: [{members}]\n\
+         - name: \"♻️ 故障转移\"\n\
+           type: fallback\n\
+           url: https://www.gstatic.com/generate_204\n\
+           interval: 120\n\
            proxies: [{members}]\n\
          rules:\n\
          - DOMAIN-SUFFIX,cn,DIRECT\n\
@@ -180,7 +187,9 @@ pub fn render_singbox_json(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64)
             "tag": reason
         }));
     } else {
-        for node in nodes.iter().filter(|n| n.enabled) {
+        let mut active_nodes: Vec<&NodeRecord> = nodes.iter().filter(|n| n.enabled).collect();
+        active_nodes.sort_by_key(|n| n.latency_ms);
+        for node in active_nodes {
             let name = sanitize_yaml_scalar(&node.name);
             let host = sanitize_yaml_scalar(&node.host);
             let sni = sanitize_yaml_scalar(&node.sni);
@@ -258,7 +267,9 @@ pub fn render_base64_uris(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) 
             encode_uri_fragment(reason)
         ));
     } else {
-        for node in nodes.iter().filter(|n| n.enabled) {
+        let mut active_nodes: Vec<&NodeRecord> = nodes.iter().filter(|n| n.enabled).collect();
+        active_nodes.sort_by_key(|n| n.latency_ms);
+        for node in active_nodes {
             let host = sanitize_yaml_scalar(&node.host);
             let sni = sanitize_yaml_scalar(&node.sni);
             let frag = encode_uri_fragment(&node.name);

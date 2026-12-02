@@ -370,6 +370,10 @@ export const proxyApi = {
     ),
   adminDeleteNode: (adminToken: string, id: number) =>
     request<unknown>(`/api/v1/admin/nodes/${id}`, { method: "DELETE" }, adminToken),
+  adminProbeNodes: (adminToken: string) =>
+    request<
+      { node_id: number; name: string; reachable: boolean; latency_ms: number; action: string }[]
+    >("/api/v1/admin/nodes/probe", { method: "POST" }, adminToken),
 };
 
 export function formatBytes(bytes: number): string {

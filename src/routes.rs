@@ -4,6 +4,7 @@ use crate::clash::{
 };
 use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRecord};
 use crate::config::AppConfig;
+use crate::health_probe::{HealthTracker, NodeProbeResult};
 use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, NodeRecord, OrderRecord, PlanRecord, Store,
     StoreError, UserRecord,
@@ -29,6 +30,7 @@ pub struct AppState {
     pub store: Store,
     pub config: Arc<AppConfig>,
     pub limiter: Arc<RateLimiter>,
+    pub health: HealthTracker,
 }
 
 impl AppState {
@@ -38,6 +40,7 @@ impl AppState {
             store,
             config,
             limiter: Arc::new(RateLimiter::new(limit)),
+            health: HealthTracker::new(),
         }
     }
 }
@@ -502,6 +505,7 @@ fn default_multiplier() -> f64 {
         admin_delete_user,
         admin_list_nodes,
         admin_create_node,
+        admin_probe_nodes,
         admin_toggle_node,
         admin_delete_node,
     ),
@@ -537,6 +541,7 @@ fn default_multiplier() -> f64 {
         SyncUserItem,
         CreateNodeRequest,
         ToggleNodeRequest,
+        NodeProbeResult,
     ))
 )]
 pub struct ApiDoc;
@@ -1217,6 +1222,15 @@ async fn admin_create_node(
     }
 }
 
+#[utoipa::path(post, path = "/api/v1/admin/nodes/probe", responses((status = 200, body = Vec<NodeProbeResult>)))]
+async fn admin_probe_nodes(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    let results = st.health.probe_all(&st.store, 1).await;
+    Json(serde_json::json!({ "ok": true, "data": results })).into_response()
+}
+
 #[utoipa::path(put, path = "/api/v1/admin/nodes/{id}", request_body = ToggleNodeRequest, responses((status = 200)))]
 async fn admin_toggle_node(
     State(st): State<AppState>,
@@ -1325,6 +1339,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/v1/admin/nodes",
             get(admin_list_nodes).post(admin_create_node),
         )
+        .route("/api/v1/admin/nodes/probe", post(admin_probe_nodes))
         .route(
             "/api/v1/admin/nodes/{id}",
             put(admin_toggle_node).delete(admin_delete_node),

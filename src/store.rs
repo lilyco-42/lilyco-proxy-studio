@@ -898,6 +898,15 @@ impl Store {
         Ok(())
     }
 
+    pub fn update_node_latency(&self, id: i64, latency_ms: i64) -> Result<(), StoreError> {
+        let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
+        conn.execute(
+            "UPDATE nodes SET latency_ms = ?1 WHERE id = ?2",
+            params![latency_ms.max(0), id],
+        )?;
+        Ok(())
+    }
+
     pub fn create_plan(&self, plan: &PlanRecord) -> Result<PlanRecord, StoreError> {
         let code = plan.code.trim();
         let name = plan.name.trim();

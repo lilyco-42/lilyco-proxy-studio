@@ -694,3 +694,73 @@ async fn xboard_v1_compat_subscribe_coupon_cancel_reset_and_uniproxy() {
         .to_string();
     assert_ne!(new_tok, "demo_token_2026");
 }
+
+#[tokio::test]
+async fn health_probe_evicts_dead_node_and_clash_emits_fallback_group() {
+    let (app, store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+
+    // Disable default example nodes so we test purely against our real local listener + dead port
+    for n in store.list_nodes(false).unwrap() {
+        store.toggle_node(n.id, false).unwrap();
+    }
+
+    // Bind a real local TCP listener for the healthy node
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let live_port = listener.local_addr().unwrap().port() as i64;
+    let _accept_task = tokio::spawn(async move {
+        let _ = listener.accept().await;
+    });
+
+    // Add 1 real healthy TCP node and 1 dead TCP node (port 1 refused)
+    let (st1, _, body1) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/nodes",
+        Some(json!({ "name": "LiveNode", "region": "LOCAL", "protocol": "vless", "host": "127.0.0.1", "port": live_port })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st1, StatusCode::OK);
+    let live_id = serde_json::from_str::<Value>(&body1).unwrap()["data"]["id"]
+        .as_i64()
+        .unwrap();
+
+    let (st2, _, body2) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/nodes",
+        Some(json!({ "name": "DeadNode", "region": "LOCAL", "protocol": "vless", "host": "127.0.0.1", "port": 1 })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st2, StatusCode::OK);
+    let dead_id = serde_json::from_str::<Value>(&body2).unwrap()["data"]["id"]
+        .as_i64()
+        .unwrap();
+
+    // Trigger real health probe
+    let (st_pr, _, body_pr) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/nodes/probe",
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_pr, StatusCode::OK);
+    let pr_val: Value = serde_json::from_str(&body_pr).unwrap();
+    let arr = pr_val["data"].as_array().unwrap();
+    let live_res = arr.iter().find(|r| r["node_id"] == live_id).unwrap();
+    let dead_res = arr.iter().find(|r| r["node_id"] == dead_id).unwrap();
+    assert_eq!(live_res["reachable"], true);
+    assert_eq!(dead_res["reachable"], false);
+    assert_eq!(dead_res["action"], "evicted");
+
+    // Clash YAML subscription must now include LiveNode + ♻️ 故障转移 and exclude DeadNode!
+    let (st_sub, _, body_sub) =
+        send_json(&app, Method::GET, "/sub/demo_token_2026", None, &[]).await;
+    assert_eq!(st_sub, StatusCode::OK);
+    assert!(body_sub.contains("LiveNode"));
+    assert!(!body_sub.contains("DeadNode"));
+    assert!(body_sub.contains("♻️ 故障转移"));
+}
