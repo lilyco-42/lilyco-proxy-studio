@@ -125,6 +125,9 @@ if [[ "$MODE" == "web" || "$MODE" == "all" ]]; then
 fi
 
 if [[ "$MODE" == "backend" || "$MODE" == "all" ]]; then
+  info "正在 rsync 同步源码到 ${REMOTE_HOST}（不依赖远端 GitHub 网络）..."
+  rsync -az --delete "${LOCAL_DIR}/src/" "${REMOTE_HOST}:${REMOTE_DIR}/src/"
+  rsync -az "${LOCAL_DIR}/Cargo.toml" "${LOCAL_DIR}/Cargo.lock" "${REMOTE_HOST}:${REMOTE_DIR}/"
   info "正在 ${REMOTE_HOST} 增量编译新版本并执行原子热替换（绝不触碰 sing-box）..."
   ssh "$REMOTE_HOST" "set -euo pipefail
     cd '${REMOTE_DIR}'
@@ -132,8 +135,6 @@ if [[ "$MODE" == "backend" || "$MODE" == "all" ]]; then
     if [[ -x \"\${CUR_BIN}\" ]]; then
       cp -f \"\${CUR_BIN}\" \"\${CUR_BIN}.prev\"
     fi
-    git fetch origin main
-    git reset --hard origin/main
     export PATH=\"\$HOME/.cargo/bin:\$PATH\"
     cargo build --release --locked
     \"\${CUR_BIN}\" --version
