@@ -15,7 +15,7 @@ pub fn detect_sub_format(query_format: Option<&str>, user_agent: Option<&str>) -
     if let Some(fmt) = query_format.map(|s| s.trim().to_ascii_lowercase()) {
         match fmt.as_str() {
             "singbox" | "sing-box" | "json" => return SubFormat::SingBoxJson,
-            "base64" | "v2ray" | "shadowrocket" | "uri" => return SubFormat::Base64Uri,
+            "base64" | "v2ray" | "shadowrocket" | "karing" | "uri" => return SubFormat::Base64Uri,
             "clash" | "mihomo" | "yaml" => return SubFormat::ClashYaml,
             _ => {}
         }
@@ -119,22 +119,41 @@ pub fn render_clash_yaml(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -
                 continue;
             }
             proxy_names.push(name.clone());
+            let dialer_part = node
+                .dialer_proxy
+                .as_deref()
+                .map(sanitize_yaml_scalar)
+                .filter(|s| !s.is_empty())
+                .map(|dp| format!(", dialer-proxy: \"{dp}\""))
+                .unwrap_or_default();
             match node.protocol.as_str() {
                 "hysteria2" => {
                     yaml.push_str(&format!(
-                        "  - {{ name: \"{name}\", type: hysteria2, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", skip-cert-verify: true }}\n",
+                        "  - {{ name: \"{name}\", type: hysteria2, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", skip-cert-verify: true{dialer_part} }}\n",
+                        node.port
+                    ));
+                }
+                "tuic" => {
+                    yaml.push_str(&format!(
+                        "  - {{ name: \"{name}\", type: tuic, server: \"{host}\", port: {}, uuid: \"{safe_uuid}\", password: \"{safe_uuid}\", sni: \"{sni}\", congestion-controller: bbr, reduce-rtt: true, udp-relay-mode: native, skip-cert-verify: true{dialer_part} }}\n",
+                        node.port
+                    ));
+                }
+                "anytls" => {
+                    yaml.push_str(&format!(
+                        "  - {{ name: \"{name}\", type: anytls, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", skip-cert-verify: true, udp: true{dialer_part} }}\n",
                         node.port
                     ));
                 }
                 "trojan" => {
                     yaml.push_str(&format!(
-                        "  - {{ name: \"{name}\", type: trojan, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", udp: true }}\n",
+                        "  - {{ name: \"{name}\", type: trojan, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", udp: true{dialer_part} }}\n",
                         node.port
                     ));
                 }
                 _ => {
                     yaml.push_str(&format!(
-                        "  - {{ name: \"{name}\", type: vless, server: \"{host}\", port: {}, uuid: \"{safe_uuid}\", network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: \"{sni}\", client-fingerprint: chrome }}\n",
+                        "  - {{ name: \"{name}\", type: vless, server: \"{host}\", port: {}, uuid: \"{safe_uuid}\", network: tcp, tls: true, udp: true, flow: xtls-rprx-vision, servername: \"{sni}\", client-fingerprint: chrome{dialer_part} }}\n",
                         node.port
                     ));
                 }
@@ -197,24 +216,44 @@ pub fn render_singbox_json(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64)
                 continue;
             }
             tags.push(name.clone());
-            match node.protocol.as_str() {
-                "hysteria2" => outbounds.push(serde_json::json!({
+            let mut outbound = match node.protocol.as_str() {
+                "hysteria2" => serde_json::json!({
                     "type": "hysteria2",
                     "tag": name,
                     "server": host,
                     "server_port": node.port,
                     "password": safe_uuid,
                     "tls": { "enabled": true, "server_name": sni, "insecure": true }
-                })),
-                "trojan" => outbounds.push(serde_json::json!({
+                }),
+                "tuic" => serde_json::json!({
+                    "type": "tuic",
+                    "tag": name,
+                    "server": host,
+                    "server_port": node.port,
+                    "uuid": safe_uuid,
+                    "password": safe_uuid,
+                    "congestion_control": "bbr",
+                    "zero_rtt_handshake": true,
+                    "udp_relay_mode": "native",
+                    "tls": { "enabled": true, "server_name": sni, "insecure": true }
+                }),
+                "anytls" => serde_json::json!({
+                    "type": "anytls",
+                    "tag": name,
+                    "server": host,
+                    "server_port": node.port,
+                    "password": safe_uuid,
+                    "tls": { "enabled": true, "server_name": sni, "insecure": true }
+                }),
+                "trojan" => serde_json::json!({
                     "type": "trojan",
                     "tag": name,
                     "server": host,
                     "server_port": node.port,
                     "password": safe_uuid,
                     "tls": { "enabled": true, "server_name": sni }
-                })),
-                _ => outbounds.push(serde_json::json!({
+                }),
+                _ => serde_json::json!({
                     "type": "vless",
                     "tag": name,
                     "server": host,
@@ -222,8 +261,19 @@ pub fn render_singbox_json(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64)
                     "uuid": safe_uuid,
                     "flow": "xtls-rprx-vision",
                     "tls": { "enabled": true, "server_name": sni }
-                })),
+                }),
+            };
+            if let Some(dp) = node
+                .dialer_proxy
+                .as_deref()
+                .map(sanitize_yaml_scalar)
+                .filter(|s| !s.is_empty())
+            {
+                if let Some(obj) = outbound.as_object_mut() {
+                    obj.insert("detour".to_string(), serde_json::Value::String(dp));
+                }
             }
+            outbounds.push(outbound);
         }
     }
 

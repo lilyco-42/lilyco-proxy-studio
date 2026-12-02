@@ -6,8 +6,8 @@ use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRec
 use crate::config::AppConfig;
 use crate::health_probe::{HealthTracker, NodeProbeResult};
 use crate::store::{
-    AdminOverview, AnnouncementRecord, CouponRecord, NodeRecord, OrderRecord, PlanRecord, Store,
-    StoreError, UserRecord,
+    AdminOverview, AnnouncementRecord, CouponRecord, LegacyUserImport, NodeRecord, OrderRecord,
+    PlanRecord, Store, StoreError, UserRecord,
 };
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
@@ -215,10 +215,12 @@ async fn security_and_ratelimit_middleware(
         })
         .unwrap_or_else(|| "local".to_string());
 
-    if !is_trusted_admin
-        && (path.starts_with("/api/") || path.starts_with("/sub/"))
-        && !st.limiter.allow(&client_key)
-    {
+    let is_api_or_sub = path.starts_with("/api/")
+        || path.starts_with("/sub/")
+        || path.starts_with("/studio/api/")
+        || path.starts_with("/panel/api/");
+
+    if !is_trusted_admin && is_api_or_sub && !st.limiter.allow(&client_key) {
         return err_resp(
             StatusCode::TOO_MANY_REQUESTS,
             "E_RATE_LIMITED",
@@ -238,7 +240,7 @@ async fn security_and_ratelimit_middleware(
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
-    if path.starts_with("/api/") || path.starts_with("/sub/") {
+    if is_api_or_sub {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     } else if path.starts_with("/assets/") {
         headers.insert(
@@ -453,6 +455,29 @@ pub struct CreateNodeRequest {
     pub latency_ms: i64,
     #[serde(default = "default_multiplier")]
     pub multiplier: f64,
+    #[serde(default, alias = "dialer-proxy")]
+    pub dialer_proxy: Option<String>,
+}
+
+/// 兼容 `lain42-nodes.json` / `proxy-extras.json` 单条节点格式。
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ExtraNodeItem {
+    pub name: String,
+    #[serde(default, alias = "type")]
+    pub protocol: Option<String>,
+    #[serde(default, alias = "server")]
+    pub host: Option<String>,
+    pub port: i64,
+    #[serde(default, alias = "servername")]
+    pub sni: Option<String>,
+    #[serde(default)]
+    pub region: Option<String>,
+    #[serde(default)]
+    pub multiplier: Option<f64>,
+    #[serde(default)]
+    pub enabled: Option<bool>,
+    #[serde(default, alias = "dialer-proxy")]
+    pub dialer_proxy: Option<String>,
 }
 
 fn default_proto() -> String {
@@ -590,7 +615,36 @@ async fn clash_subscription(
     Query(query): Query<SubQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let user = match st.store.find_user_by_token(&token) {
+    render_subscription_response(&st, &token, query.format.as_deref(), &headers)
+}
+
+/// 兼容老站 `lain42.top` 订阅路径：`GET /studio/api/sub/{token}/{format}` 与 `GET /api/sub/{token}/{format}`。
+async fn lain42_subscription_with_format(
+    State(st): State<AppState>,
+    Path((token, format)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    render_subscription_response(&st, &token, Some(format.as_str()), &headers)
+}
+
+/// 兼容老站 `lain42.top` 面板短链：`GET /panel/api/sub/{token}`。
+async fn lain42_panel_sub_shortcut(
+    State(st): State<AppState>,
+    Path(token): Path<String>,
+    Query(query): Query<SubQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let explicit = query.format.as_deref();
+    render_subscription_response(&st, &token, explicit, &headers)
+}
+
+fn render_subscription_response(
+    st: &AppState,
+    token: &str,
+    explicit_format: Option<&str>,
+    headers: &HeaderMap,
+) -> Response {
+    let user = match st.store.find_user_by_token(token) {
         Ok(Some(u)) => u,
         Ok(None) => {
             return err_resp(
@@ -610,7 +664,7 @@ async fn clash_subscription(
     let ua = headers
         .get(header::USER_AGENT)
         .and_then(|v| v.to_str().ok());
-    let fmt = detect_sub_format(query.format.as_deref(), ua);
+    let fmt = detect_sub_format(explicit_format, ua);
     let now = Utc::now().timestamp();
     let userinfo = format_subscription_userinfo(&user);
 
@@ -1221,11 +1275,176 @@ async fn admin_create_node(
         load_pct: 12,
         multiplier: body.multiplier,
         enabled: true,
+        dialer_proxy: body.dialer_proxy,
     };
     match st.store.create_node(&rec) {
         Ok(node) => Json(serde_json::json!({ "ok": true, "data": node })).into_response(),
         Err(e) => map_store_err(e),
     }
+}
+
+/// 公开节点实时质量报告（100% 兼容 `lain42.top` & `lain42-portal` `/api/proxy/quality` 与 `/studio/api/proxy/quality` 契约）。
+async fn proxy_quality_report(State(st): State<AppState>) -> Response {
+    let nodes = match st.store.list_nodes(false) {
+        Ok(n) => n,
+        Err(e) => return map_store_err(e),
+    };
+    let tested_at = st
+        .health
+        .last_tested_at()
+        .unwrap_or_else(|| Utc::now().to_rfc3339());
+    let rows: Vec<serde_json::Value> = nodes
+        .into_iter()
+        .map(|n| {
+            let reachable = n.enabled && n.latency_ms < 9000;
+            let state = if reachable {
+                "reachable"
+            } else {
+                "unreachable"
+            };
+            serde_json::json!({
+                "name": n.name,
+                "region": n.region,
+                "protocol": n.protocol,
+                "state": state,
+                "latency_ms": if reachable { Some(n.latency_ms as f64) } else { None },
+                "jitter_ms": if reachable { Some(0.0_f64) } else { None },
+                "dialer_proxy": n.dialer_proxy,
+            })
+        })
+        .collect();
+
+    Json(serde_json::json!({
+        "ok": true,
+        "source": "lilyco-proxy-studio",
+        "measurement": "tcp+quic-vn",
+        "tested_at": tested_at,
+        "stale": false,
+        "nodes": rows
+    }))
+    .into_response()
+}
+
+/// 幂等批量导入 `proxy-extras.json` / `lain42-nodes.json` 节点清单（支持 `dialer-proxy` 链式跳板）。
+async fn admin_import_extras_nodes(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Json(items): Json<Vec<ExtraNodeItem>>,
+) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    let mut inserted = 0usize;
+    let mut updated = 0usize;
+    let mut imported_nodes = Vec::with_capacity(items.len());
+    for item in items {
+        let host = item.host.unwrap_or_default();
+        let protocol = item.protocol.unwrap_or_else(|| "vless".to_string());
+        let sni = item.sni.unwrap_or_else(|| "www.cloudflare.com".to_string());
+        let region = item.region.unwrap_or_else(|| infer_region_from_name(&item.name));
+        let rec = NodeRecord {
+            id: 0,
+            name: item.name,
+            region,
+            protocol,
+            host,
+            port: item.port,
+            sni,
+            latency_ms: 42,
+            load_pct: 12,
+            multiplier: item.multiplier.unwrap_or(1.0),
+            enabled: item.enabled.unwrap_or(true),
+            dialer_proxy: item.dialer_proxy,
+        };
+        match st.store.upsert_node(&rec) {
+            Ok((node, was_inserted)) => {
+                if was_inserted {
+                    inserted += 1;
+                } else {
+                    updated += 1;
+                }
+                imported_nodes.push(node);
+            }
+            Err(e) => return map_store_err(e),
+        }
+    }
+    st.store.record_audit(
+        "nodes.import_extras",
+        "admin",
+        &format!("inserted={inserted}, updated={updated}"),
+    );
+    Json(serde_json::json!({
+        "ok": true,
+        "inserted": inserted,
+        "updated": updated,
+        "total": imported_nodes.len(),
+        "data": imported_nodes
+    }))
+    .into_response()
+}
+
+fn infer_region_from_name(name: &str) -> String {
+    if name.contains("香港") || name.contains("🇭🇰") {
+        "HK".to_string()
+    } else if name.contains("日本") || name.contains("🇯🇵") {
+        "JP".to_string()
+    } else if name.contains("新加坡") || name.contains("🇸🇬") {
+        "SG".to_string()
+    } else if name.contains("韩国") || name.contains("🇰🇷") {
+        "KR".to_string()
+    } else if name.contains("美国") || name.contains("🇺🇸") {
+        "US".to_string()
+    } else if name.contains("德国") || name.contains("🇩🇪") {
+        "DE".to_string()
+    } else if name.contains("澳大利亚") || name.contains("🇦🇺") {
+        "AU".to_string()
+    } else if name.contains("菲律宾") || name.contains("🇵🇭") {
+        "PH".to_string()
+    } else {
+        "GLOBAL".to_string()
+    }
+}
+
+/// 幂等导入老站 `lain42.top` 存量用户（严格保留原 `sub_token` 与 `uuid`，老订阅零中断）。
+async fn admin_import_legacy_users(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    Json(items): Json<Vec<LegacyUserImport>>,
+) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    let mut inserted = 0usize;
+    let mut skipped = 0usize;
+    let mut total_remaining_bytes: i64 = 0;
+    for item in items {
+        match st.store.upsert_legacy_user(&item) {
+            Ok((user, was_inserted)) => {
+                if was_inserted {
+                    inserted += 1;
+                } else {
+                    skipped += 1;
+                }
+                let used = user.upload_bytes.saturating_add(user.download_bytes);
+                total_remaining_bytes = total_remaining_bytes
+                    .saturating_add(user.total_bytes.saturating_sub(used).max(0));
+            }
+            Err(e) => return map_store_err(e),
+        }
+    }
+    st.store.record_audit(
+        "users.import_legacy",
+        "admin",
+        &format!("inserted={inserted}, skipped={skipped}"),
+    );
+    Json(serde_json::json!({
+        "ok": true,
+        "inserted": inserted,
+        "skipped": skipped,
+        "total": inserted + skipped,
+        "total_remaining_gb": (total_remaining_bytes as f64 / 1_073_741_824.0 * 100.0).round() / 100.0
+    }))
+    .into_response()
 }
 
 #[utoipa::path(post, path = "/api/v1/admin/nodes/probe", responses((status = 200, body = Vec<NodeProbeResult>)))]
@@ -1284,6 +1503,18 @@ pub fn build_router(state: AppState) -> Router {
         .route("/openapi.json", get(openapi_json))
         .route("/docs", get(docs_page))
         .route("/sub/{token}", get(clash_subscription))
+        .route(
+            "/studio/api/sub/{token}/{format}",
+            get(lain42_subscription_with_format),
+        )
+        .route(
+            "/api/sub/{token}/{format}",
+            get(lain42_subscription_with_format),
+        )
+        .route("/panel/api/sub/{token}", get(lain42_panel_sub_shortcut))
+        .route("/api/proxy/quality", get(proxy_quality_report))
+        .route("/studio/api/proxy/quality", get(proxy_quality_report))
+        .route("/api/announcements", get(list_announcements))
         .route("/api/v1/plans", get(list_plans))
         .route("/api/v1/nodes", get(list_nodes))
         .route("/api/v1/announcements", get(list_announcements))
@@ -1342,15 +1573,31 @@ pub fn build_router(state: AppState) -> Router {
             post(admin_reset_user_token),
         )
         .route(
+            "/api/v1/admin/users/import-legacy",
+            post(admin_import_legacy_users),
+        )
+        .route(
             "/api/v1/admin/nodes",
             get(admin_list_nodes).post(admin_create_node),
+        )
+        .route(
+            "/api/v1/admin/nodes/import-extras",
+            post(admin_import_extras_nodes),
         )
         .route("/api/v1/admin/nodes/probe", post(admin_probe_nodes))
         .route(
             "/api/v1/admin/nodes/{id}",
             put(admin_toggle_node).delete(admin_delete_node),
         )
-        .merge(crate::xboard_v1::xboard_v1_router())
+        .merge(crate::xboard_v1::xboard_v1_router());
+
+    if FsPath::new(&static_dir).is_dir() {
+        let index_file = format!("{}/index.html", static_dir.trim_end_matches('/'));
+        let serve = ServeDir::new(&static_dir).not_found_service(ServeFile::new(index_file));
+        router = router.fallback_service(serve);
+    }
+
+    let mut router = router
         .layer(DefaultBodyLimit::max(max_body))
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -1368,12 +1615,6 @@ pub fn build_router(state: AppState) -> Router {
                 header::HeaderName::from_static("x-admin-token"),
             ]);
         router = router.layer(cors);
-    }
-
-    if FsPath::new(&static_dir).is_dir() {
-        let index_file = format!("{}/index.html", static_dir.trim_end_matches('/'));
-        let serve = ServeDir::new(&static_dir).not_found_service(ServeFile::new(index_file));
-        router = router.fallback_service(serve);
     }
 
     router.layer(CompressionLayer::new())

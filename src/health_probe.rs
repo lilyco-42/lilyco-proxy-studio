@@ -32,6 +32,7 @@ pub struct HealthTracker {
 struct TrackerInner {
     fail_streaks: HashMap<i64, u32>,
     auto_evicted: HashSet<i64>,
+    last_tested_at: Option<String>,
 }
 
 impl HealthTracker {
@@ -39,7 +40,14 @@ impl HealthTracker {
         Self::default()
     }
 
-    /// 对单个节点执行真实网络探测（TCP 三次握手或 UDP QUIC Initial 探活）。
+    pub fn last_tested_at(&self) -> Option<String> {
+        self.state
+            .lock()
+            .ok()
+            .and_then(|s| s.last_tested_at.clone())
+    }
+
+    /// 对单个节点执行真实网络探测（TCP 三次握手或 UDP QUIC Version Negotiation 探活）。
     pub async fn probe_node(node: &NodeRecord) -> Result<i64, String> {
         let target = format!("{}:{}", node.host.trim(), node.port);
         let addrs: Vec<SocketAddr> =
@@ -53,7 +61,9 @@ impl HealthTracker {
             .next()
             .ok_or_else(|| "no resolved address".to_string())?;
 
-        if node.protocol.eq_ignore_ascii_case("hysteria2") {
+        if node.protocol.eq_ignore_ascii_case("hysteria2")
+            || node.protocol.eq_ignore_ascii_case("tuic")
+        {
             probe_quic_udp(addr).await
         } else {
             probe_tcp(addr).await
@@ -133,6 +143,9 @@ impl HealthTracker {
                     });
                 }
             }
+        }
+        if let Ok(mut inner) = self.state.lock() {
+            inner.last_tested_at = Some(chrono::Utc::now().to_rfc3339());
         }
         results
     }

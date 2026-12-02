@@ -6,6 +6,11 @@ use tokio::net::TcpListener;
 
 #[tokio::main]
 async fn main() {
+    if std::env::args().any(|a| a == "--version" || a == "-V") {
+        println!("lilyco-proxy-studio {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+
     let cfg = Arc::new(AppConfig::load());
     let store = match Store::open(&cfg.db_path) {
         Ok(s) => s,
@@ -55,5 +60,26 @@ async fn main() {
 }
 
 async fn shutdown_signal() {
-    let _ = tokio::signal::ctrl_c().await;
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
+    eprintln!("lilyco-proxy-studio: received shutdown signal, draining in-flight requests...");
 }

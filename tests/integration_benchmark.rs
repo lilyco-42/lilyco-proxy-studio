@@ -764,3 +764,144 @@ async fn health_probe_evicts_dead_node_and_clash_emits_fallback_group() {
     assert!(!body_sub.contains("DeadNode"));
     assert!(body_sub.contains("♻️ 故障转移"));
 }
+
+#[tokio::test]
+async fn lain42_migration_compat_dialer_proxy_quality_and_legacy_sub() {
+    let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+
+    // 1. Idempotent bulk import of proxy-extras.json (with dialer-proxy + tuic + anytls)
+    let extras = json!([
+        {
+            "name": "🇰🇷 韩国首尔 · VLESS 专线",
+            "type": "vless",
+            "server": "43.108.97.29",
+            "port": 51215,
+            "servername": "apple.com"
+        },
+        {
+            "name": "🇺🇸 美国西雅图 · AnyTLS",
+            "type": "anytls",
+            "server": "107.174.11.33",
+            "port": 26983,
+            "sni": "www.bing.com",
+            "dialer-proxy": "🇰🇷 韩国首尔 · VLESS 专线"
+        }
+    ]);
+    let (st1, _, b1) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/nodes/import-extras",
+        Some(extras.clone()),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st1, StatusCode::OK);
+    let v1: Value = serde_json::from_str(&b1).unwrap();
+    assert_eq!(v1["inserted"], 2);
+    assert_eq!(v1["updated"], 0);
+
+    // Re-running import must be 100% idempotent (0 inserted, 2 updated)
+    let (st2, _, b2) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/nodes/import-extras",
+        Some(extras),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st2, StatusCode::OK);
+    let v2: Value = serde_json::from_str(&b2).unwrap();
+    assert_eq!(v2["inserted"], 0);
+    assert_eq!(v2["updated"], 2);
+
+    // 2. Idempotent legacy user import preserving exact sub_token & uuid
+    let legacy_users = json!([
+        {
+            "username": "lain42_vip_01",
+            "email": "vip01@lain42.top",
+            "uuid": "11111111-2222-3333-4444-555555555555",
+            "sub_token": "legacy_lain42_tok_999",
+            "plan_name": "标准极速版",
+            "upload_bytes": 1024,
+            "download_bytes": 2048,
+            "total_bytes": 107374182400i64,
+            "expire_at": 4102444800i64,
+            "enabled": true
+        }
+    ]);
+    let (st_u1, _, b_u1) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/users/import-legacy",
+        Some(legacy_users.clone()),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_u1, StatusCode::OK);
+    assert_eq!(serde_json::from_str::<Value>(&b_u1).unwrap()["inserted"], 1);
+
+    // Replay must skip existing user without duplicating
+    let (st_u2, _, b_u2) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/users/import-legacy",
+        Some(legacy_users),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_u2, StatusCode::OK);
+    assert_eq!(serde_json::from_str::<Value>(&b_u2).unwrap()["skipped"], 1);
+
+    // 3. Legacy Clash subscription URL works seamlessly with dialer-proxy & exact Subscription-Userinfo
+    let (st_sub, hdrs_sub, body_sub) = send_json(
+        &app,
+        Method::GET,
+        "/studio/api/sub/legacy_lain42_tok_999/clash",
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_sub, StatusCode::OK);
+    assert_eq!(
+        hdrs_sub
+            .get("subscription-userinfo")
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        "upload=1024; download=2048; total=107374182400; expire=4102444800"
+    );
+    assert!(body_sub.contains("dialer-proxy: \"🇰🇷 韩国首尔 · VLESS 专线\""));
+    assert!(body_sub.contains("11111111-2222-3333-4444-555555555555"));
+
+    // 4. Legacy sing-box format emits detour for dialer-proxy
+    let (st_sb, _, body_sb) = send_json(
+        &app,
+        Method::GET,
+        "/api/sub/legacy_lain42_tok_999/singbox",
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_sb, StatusCode::OK);
+    assert!(body_sb.contains("\"detour\": \"🇰🇷 韩国首尔 · VLESS 专线\""));
+
+    // 5. Legacy /panel/api/sub/{token}, /api/proxy/quality, /studio/api/proxy/quality, /api/announcements
+    let (st_pan, _, _) = send_json(
+        &app,
+        Method::GET,
+        "/panel/api/sub/legacy_lain42_tok_999",
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_pan, StatusCode::OK);
+
+    let (st_q, _, body_q) = send_json(&app, Method::GET, "/api/proxy/quality", None, &[]).await;
+    assert_eq!(st_q, StatusCode::OK);
+    let qv: Value = serde_json::from_str(&body_q).unwrap();
+    assert_eq!(qv["ok"], true);
+    assert!(qv["nodes"].as_array().unwrap().len() >= 2);
+
+    let (st_ann, _, _) = send_json(&app, Method::GET, "/api/announcements", None, &[]).await;
+    assert_eq!(st_ann, StatusCode::OK);
+}

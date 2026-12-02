@@ -68,6 +68,35 @@ pub struct NodeRecord {
     pub load_pct: i64,
     pub multiplier: f64,
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dialer_proxy: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct LegacyUserImport {
+    pub username: String,
+    #[serde(default)]
+    pub email: String,
+    pub uuid: String,
+    pub sub_token: String,
+    #[serde(default = "default_legacy_plan")]
+    pub plan_name: String,
+    #[serde(default)]
+    pub upload_bytes: i64,
+    #[serde(default)]
+    pub download_bytes: i64,
+    pub total_bytes: i64,
+    pub expire_at: i64,
+    #[serde(default = "default_true_flag")]
+    pub enabled: bool,
+}
+
+fn default_legacy_plan() -> String {
+    "老站迁移套餐".to_string()
+}
+
+fn default_true_flag() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -200,7 +229,8 @@ impl Store {
                 latency_ms INTEGER NOT NULL DEFAULT 42,
                 load_pct INTEGER NOT NULL DEFAULT 18,
                 multiplier REAL NOT NULL DEFAULT 1.0,
-                enabled INTEGER NOT NULL DEFAULT 1
+                enabled INTEGER NOT NULL DEFAULT 1,
+                dialer_proxy TEXT
             );
             CREATE TABLE IF NOT EXISTS orders (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -233,6 +263,17 @@ impl Store {
                 created_at INTEGER NOT NULL
             );",
         )?;
+        // 兼容已有 SQLite 库：自动补充 dialer_proxy 列（链式跳板字段）
+        let has_dialer_proxy = {
+            let mut stmt = conn.prepare("PRAGMA table_info(nodes)")?;
+            let cols = stmt
+                .query_map([], |r| r.get::<_, String>(1))?
+                .collect::<Result<Vec<_>, _>>()?;
+            cols.iter().any(|c| c == "dialer_proxy")
+        };
+        if !has_dialer_proxy {
+            conn.execute("ALTER TABLE nodes ADD COLUMN dialer_proxy TEXT", [])?;
+        }
         Ok(())
     }
 
@@ -353,13 +394,14 @@ impl Store {
     pub fn list_nodes(&self, only_enabled: bool) -> Result<Vec<NodeRecord>, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         let sql = if only_enabled {
-            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled FROM nodes WHERE enabled = 1 ORDER BY id ASC"
+            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy FROM nodes WHERE enabled = 1 ORDER BY id ASC"
         } else {
-            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled FROM nodes ORDER BY id ASC"
+            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy FROM nodes ORDER BY id ASC"
         };
         let mut stmt = conn.prepare(sql)?;
         let rows = stmt
             .query_map([], |r| {
+                let dp: Option<String> = r.get(11)?;
                 Ok(NodeRecord {
                     id: r.get(0)?,
                     name: r.get(1)?,
@@ -372,6 +414,7 @@ impl Store {
                     load_pct: r.get(8)?,
                     multiplier: r.get(9)?,
                     enabled: r.get::<_, i64>(10)? != 0,
+                    dialer_proxy: dp.filter(|s| !s.trim().is_empty()),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -854,10 +897,16 @@ impl Store {
                 "node multiplier must be in 0.0..=10.0".into(),
             ));
         }
+        let dialer_proxy = node
+            .dialer_proxy
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         conn.execute(
-            "INSERT INTO nodes (name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            "INSERT INTO nodes (name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 name,
                 node.region.trim(),
@@ -868,13 +917,172 @@ impl Store {
                 node.latency_ms,
                 node.load_pct,
                 node.multiplier,
-                if node.enabled { 1 } else { 0 }
+                if node.enabled { 1 } else { 0 },
+                dialer_proxy
             ],
         )?;
         let id = conn.last_insert_rowid();
         let mut created = node.clone();
         created.id = id;
+        created.dialer_proxy = dialer_proxy;
         Ok(created)
+    }
+
+    /// 幂等导入/更新节点（按 host + port + protocol 去重），用于 `proxy-extras.json` / `lain42-nodes.json` 一键迁移。
+    pub fn upsert_node(&self, node: &NodeRecord) -> Result<(NodeRecord, bool), StoreError> {
+        let name = node.name.trim();
+        let host = node.host.trim();
+        let proto = node.protocol.trim().to_ascii_lowercase();
+        if name.is_empty() || host.is_empty() {
+            return Err(StoreError::Validation(
+                "node name and host are required".into(),
+            ));
+        }
+        if !(1..=65535).contains(&node.port) {
+            return Err(StoreError::Validation(
+                "node port must be in 1..=65535".into(),
+            ));
+        }
+        let multiplier = if node.multiplier.is_finite() && (0.0..=10.0).contains(&node.multiplier) {
+            node.multiplier
+        } else {
+            1.0
+        };
+        let dialer_proxy = node
+            .dialer_proxy
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        let sni = if node.sni.trim().is_empty() {
+            "www.cloudflare.com"
+        } else {
+            node.sni.trim()
+        };
+        let region = if node.region.trim().is_empty() {
+            "GLOBAL"
+        } else {
+            node.region.trim()
+        };
+
+        let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
+        let existing_id: Option<i64> = conn
+            .query_row(
+                "SELECT id FROM nodes WHERE host = ?1 AND port = ?2 AND LOWER(protocol) = ?3 LIMIT 1",
+                params![host, node.port, proto],
+                |r| r.get(0),
+            )
+            .optional()?;
+
+        if let Some(id) = existing_id {
+            conn.execute(
+                "UPDATE nodes SET name = ?1, region = ?2, sni = ?3, multiplier = ?4, enabled = ?5, dialer_proxy = ?6 WHERE id = ?7",
+                params![
+                    name,
+                    region,
+                    sni,
+                    multiplier,
+                    if node.enabled { 1 } else { 0 },
+                    dialer_proxy,
+                    id
+                ],
+            )?;
+            let mut updated = node.clone();
+            updated.id = id;
+            updated.protocol = proto;
+            updated.region = region.to_string();
+            updated.sni = sni.to_string();
+            updated.multiplier = multiplier;
+            updated.dialer_proxy = dialer_proxy;
+            Ok((updated, false))
+        } else {
+            conn.execute(
+                "INSERT INTO nodes (name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    name,
+                    region,
+                    proto,
+                    host,
+                    node.port,
+                    sni,
+                    node.latency_ms.max(1),
+                    node.load_pct.clamp(0, 100),
+                    multiplier,
+                    if node.enabled { 1 } else { 0 },
+                    dialer_proxy
+                ],
+            )?;
+            let id = conn.last_insert_rowid();
+            let mut created = node.clone();
+            created.id = id;
+            created.protocol = proto;
+            created.region = region.to_string();
+            created.sni = sni.to_string();
+            created.multiplier = multiplier;
+            created.dialer_proxy = dialer_proxy;
+            Ok((created, true))
+        }
+    }
+
+    /// 幂等导入老站用户（严格保留原 `sub_token` 与 `uuid`，老用户订阅链接零感知无中断）。
+    pub fn upsert_legacy_user(
+        &self,
+        input: &LegacyUserImport,
+    ) -> Result<(UserRecord, bool), StoreError> {
+        let username = input.username.trim();
+        let uuid = input.uuid.trim();
+        let sub_token = input.sub_token.trim();
+        if username.is_empty() || uuid.is_empty() || sub_token.is_empty() {
+            return Err(StoreError::Validation(
+                "username, uuid, and sub_token are required for legacy import".into(),
+            ));
+        }
+        let email = if input.email.trim().is_empty() {
+            format!("{username}@lain42.local")
+        } else {
+            input.email.trim().to_string()
+        };
+
+        let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
+        if let Some(existing) = conn
+            .query_row(
+                "SELECT id, username, email, uuid, sub_token, plan_name, upload_bytes, download_bytes, total_bytes, expire_at, enabled, created_at
+                 FROM users WHERE sub_token = ?1 OR username = ?2 LIMIT 1",
+                params![sub_token, username],
+                map_user_row,
+            )
+            .optional()?
+        {
+            return Ok((existing, false));
+        }
+
+        let now = Utc::now().timestamp();
+        conn.execute(
+            "INSERT INTO users (username, email, uuid, sub_token, plan_name, upload_bytes, download_bytes, total_bytes, expire_at, enabled, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            params![
+                username,
+                email,
+                uuid,
+                sub_token,
+                input.plan_name.trim(),
+                input.upload_bytes.max(0),
+                input.download_bytes.max(0),
+                input.total_bytes.max(0),
+                input.expire_at.max(0),
+                if input.enabled { 1 } else { 0 },
+                now
+            ],
+        )?;
+        let id = conn.last_insert_rowid();
+        let created = conn.query_row(
+            "SELECT id, username, email, uuid, sub_token, plan_name, upload_bytes, download_bytes, total_bytes, expire_at, enabled, created_at
+             FROM users WHERE id = ?1",
+            params![id],
+            map_user_row,
+        )?;
+        Ok((created, true))
     }
 
     pub fn delete_node(&self, id: i64) -> Result<(), StoreError> {
