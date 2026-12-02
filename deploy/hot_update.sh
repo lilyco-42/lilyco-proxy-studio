@@ -95,7 +95,7 @@ PY"
 if [[ "$MODE" == "rollback" ]]; then
   info "正在对 ${REMOTE_HOST} 执行 1 秒极速回滚（不触碰 sing-box 代理数据面）..."
   ssh "$REMOTE_HOST" "set -euo pipefail
-    BIN='${REMOTE_DIR}/target/release/lilyco-proxy-studio'
+    BIN='${REMOTE_DIR}/lilyco-proxy-studio'
     test -x \"\${BIN}.prev\" || { echo '未找到 .prev 回滚备份'; exit 1; }
     mv -f \"\${BIN}.prev\" \"\${BIN}\"
     systemctl restart '${SERVICE_NAME}'
@@ -125,19 +125,20 @@ if [[ "$MODE" == "web" || "$MODE" == "all" ]]; then
 fi
 
 if [[ "$MODE" == "backend" || "$MODE" == "all" ]]; then
-  info "正在 rsync 同步源码到 ${REMOTE_HOST}（不依赖远端 GitHub 网络）..."
-  rsync -az --delete "${LOCAL_DIR}/src/" "${REMOTE_HOST}:${REMOTE_DIR}/src/"
-  rsync -az "${LOCAL_DIR}/Cargo.toml" "${LOCAL_DIR}/Cargo.lock" "${REMOTE_HOST}:${REMOTE_DIR}/"
-  info "正在 ${REMOTE_HOST} 增量编译新版本并执行原子热替换（绝不触碰 sing-box）..."
+  info "正在本机编译静态 musl 二进制（零占生产服务器 CPU/内存）..."
+  (cd "${LOCAL_DIR}" && cargo build --release --locked --target x86_64-unknown-linux-musl)
+  LOCAL_BIN="${LOCAL_DIR}/target/x86_64-unknown-linux-musl/release/lilyco-proxy-studio"
+  info "正在上传 3MB 静态二进制到 ${REMOTE_HOST}:${REMOTE_DIR}/lilyco-proxy-studio.new ..."
+  rsync -az --chmod=755 "${LOCAL_BIN}" "${REMOTE_HOST}:${REMOTE_DIR}/lilyco-proxy-studio.new"
+  info "正在 ${REMOTE_HOST} 执行预检 + 备份 .prev + 原子替换 + 优雅排空重启（绝不触碰 sing-box）..."
   ssh "$REMOTE_HOST" "set -euo pipefail
-    cd '${REMOTE_DIR}'
-    CUR_BIN='${REMOTE_DIR}/target/release/lilyco-proxy-studio'
+    CUR_BIN='${REMOTE_DIR}/lilyco-proxy-studio'
+    NEW_BIN='${REMOTE_DIR}/lilyco-proxy-studio.new'
+    \"\${NEW_BIN}\" --version
     if [[ -x \"\${CUR_BIN}\" ]]; then
       cp -f \"\${CUR_BIN}\" \"\${CUR_BIN}.prev\"
     fi
-    export PATH=\"\$HOME/.cargo/bin:\$PATH\"
-    cargo build --release --locked
-    \"\${CUR_BIN}\" --version
+    mv -f \"\${NEW_BIN}\" \"\${CUR_BIN}\"
     systemctl restart '${SERVICE_NAME}'
 
     # 5 秒健康门禁：失败则自动回滚
