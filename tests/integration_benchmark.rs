@@ -1,0 +1,461 @@
+use axum::body::Body;
+use axum::http::{header, Method, Request, StatusCode};
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
+use http_body_util::BodyExt;
+use lilyco_proxy_studio::config::AppConfig;
+use lilyco_proxy_studio::routes::{build_router, AppState};
+use lilyco_proxy_studio::store::{Store, BYTES_PER_GB};
+use serde_json::{json, Value};
+use std::sync::Arc;
+use tempfile::NamedTempFile;
+use tower::ServiceExt;
+
+const TEST_ADMIN_TOKEN: &str = "audit_secret_token_2026_x9z";
+
+fn make_app(admin_token: &str) -> (axum::Router, Store, NamedTempFile) {
+    let tmp = NamedTempFile::new().expect("temp db");
+    let db_path = tmp.path().to_string_lossy().to_string();
+    let store = Store::open(&db_path).expect("open sqlite store");
+    let cfg = Arc::new(AppConfig {
+        db_path,
+        admin_token: admin_token.to_string(),
+        static_dir: "/nonexistent".into(),
+        rate_limit_per_min: 1000,
+        ..AppConfig::default()
+    });
+    let app = build_router(AppState::new(store.clone(), cfg));
+    (app, store, tmp)
+}
+
+async fn send_json(
+    app: &axum::Router,
+    method: Method,
+    uri: &str,
+    body: Option<Value>,
+    extra_headers: &[(&str, &str)],
+) -> (StatusCode, axum::http::HeaderMap, String) {
+    let mut builder = Request::builder().method(method).uri(uri);
+    for (k, v) in extra_headers {
+        builder = builder.header(*k, *v);
+    }
+    let req = if let Some(json_body) = body {
+        builder
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(json_body.to_string()))
+            .expect("build json req")
+    } else {
+        builder.body(Body::empty()).expect("build empty req")
+    };
+
+    let resp = app.clone().oneshot(req).await.expect("oneshot");
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let bytes = resp
+        .into_body()
+        .collect()
+        .await
+        .expect("collect")
+        .to_bytes();
+    (status, headers, String::from_utf8_lossy(&bytes).to_string())
+}
+
+#[tokio::test]
+async fn clash_verge_ua_returns_yaml_userinfo_and_security_headers() {
+    let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let (status, headers, body) = send_json(
+        &app,
+        Method::GET,
+        "/sub/demo_token_2026",
+        None,
+        &[("user-agent", "clash-verge/v2.2.3")],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(headers
+        .get(header::CONTENT_TYPE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("text/yaml"));
+    assert_eq!(headers.get("x-content-type-options").unwrap(), "nosniff");
+    assert_eq!(headers.get("x-frame-options").unwrap(), "DENY");
+    assert_eq!(headers.get("cache-control").unwrap(), "no-store");
+    let ui = headers
+        .get("subscription-userinfo")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(ui.starts_with("upload=2147483648; download=15032385536; total=107374182400; expire="));
+    assert!(body.contains("proxies:"));
+}
+
+#[tokio::test]
+async fn singbox_and_shadowrocket_ua_auto_detect() {
+    let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+
+    let (st_sb, hdr_sb, body_sb) = send_json(
+        &app,
+        Method::GET,
+        "/sub/demo_token_2026",
+        None,
+        &[("user-agent", "sing-box 1.10.2")],
+    )
+    .await;
+    assert_eq!(st_sb, StatusCode::OK);
+    assert!(hdr_sb
+        .get(header::CONTENT_TYPE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("application/json"));
+    let parsed: Value = serde_json::from_str(&body_sb).expect("valid sing-box json");
+    assert!(parsed["outbounds"].as_array().unwrap().len() >= 5);
+
+    let (st_sr, _, body_sr) = send_json(
+        &app,
+        Method::GET,
+        "/sub/demo_token_2026",
+        None,
+        &[("user-agent", "Shadowrocket/2.2.50")],
+    )
+    .await;
+    assert_eq!(st_sr, StatusCode::OK);
+    let decoded = String::from_utf8(STANDARD.decode(body_sr.trim()).unwrap()).unwrap();
+    assert!(decoded.contains("vless://"));
+    assert!(decoded.contains("hysteria2://"));
+}
+
+#[tokio::test]
+async fn checkout_creates_pending_order_and_idempotent_confirm_prevents_double_spend() {
+    let (app, store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let before = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+
+    // 1. Public checkout MUST only create a pending order (NO free quota!)
+    let (st_co, _, body_co) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/orders/checkout",
+        Some(json!({ "sub_token": "demo_token_2026", "plan_code": "ultra_220g" })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_co, StatusCode::OK);
+    let co_val: Value = serde_json::from_str(&body_co).unwrap();
+    assert_eq!(co_val["data"]["status"], "pending");
+    let order_no = co_val["data"]["order_no"].as_str().unwrap().to_string();
+
+    let after_pending = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+    assert_eq!(after_pending.total_bytes, before.total_bytes);
+
+    // 2. Unauthenticated confirm MUST be rejected with 401
+    let (st_unauth, _, _) = send_json(
+        &app,
+        Method::POST,
+        &format!("/api/v1/orders/{order_no}/confirm"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(st_unauth, StatusCode::UNAUTHORIZED);
+
+    // 3. Authenticated confirm credits quota exactly ONCE
+    let (st_ok, _, _) = send_json(
+        &app,
+        Method::POST,
+        &format!("/api/v1/orders/{order_no}/confirm"),
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_ok, StatusCode::OK);
+    let after_confirm = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        after_confirm.total_bytes,
+        before.total_bytes + 220 * BYTES_PER_GB
+    );
+
+    // 4. Replaying confirm MUST return 409 Conflict and NOT double-credit!
+    let (st_replay, _, _) = send_json(
+        &app,
+        Method::POST,
+        &format!("/api/v1/orders/{order_no}/confirm"),
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_replay, StatusCode::CONFLICT);
+    let after_replay = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+    assert_eq!(after_replay.total_bytes, after_confirm.total_bytes);
+}
+
+#[tokio::test]
+async fn fail_closed_admin_auth_rejects_empty_and_wrong_tokens() {
+    let (app, _store, _tmp) = make_app("");
+    let (st, _, _) = send_json(&app, Method::GET, "/api/v1/admin/users", None, &[]).await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    let (app2, _store2, _tmp2) = make_app(TEST_ADMIN_TOKEN);
+    let (st_wrong, _, _) = send_json(
+        &app2,
+        Method::GET,
+        "/api/v1/nodes/active-users",
+        None,
+        &[("x-admin-token", "wrong")],
+    )
+    .await;
+    assert_eq!(st_wrong, StatusCode::UNAUTHORIZED);
+
+    let (st_bearer, _, _) = send_json(
+        &app2,
+        Method::GET,
+        "/api/v1/nodes/active-users",
+        None,
+        &[("authorization", &format!("Bearer {TEST_ADMIN_TOKEN}"))],
+    )
+    .await;
+    assert_eq!(st_bearer, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn oversized_body_is_rejected_with_413() {
+    let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let huge = "A".repeat(100 * 1024);
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/api/v1/orders/checkout")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(huge))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[tokio::test]
+async fn quota_exhaustion_expiry_disable_and_token_reset() {
+    let (app, store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let demo = store
+        .find_user_by_token("demo_token_2026")
+        .unwrap()
+        .unwrap();
+
+    // Exhaust quota
+    store
+        .report_traffic("demo_token_2026", 0, 100 * BYTES_PER_GB, 1.0)
+        .unwrap();
+    let (_, _, body_exh) = send_json(&app, Method::GET, "/sub/demo_token_2026", None, &[]).await;
+    assert!(body_exh.contains("流量已用尽"));
+    assert!(!body_exh.contains("hk01.example.com"));
+
+    // Reset token invalidates old token immediately
+    let (st_rst, _, body_rst) = send_json(
+        &app,
+        Method::POST,
+        &format!("/api/v1/admin/users/{}/reset-token", demo.id),
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_rst, StatusCode::OK);
+    let v: Value = serde_json::from_str(&body_rst).unwrap();
+    let new_tok = v["data"]["sub_token"].as_str().unwrap();
+
+    let (old_st, _, _) = send_json(&app, Method::GET, "/sub/demo_token_2026", None, &[]).await;
+    assert_eq!(old_st, StatusCode::NOT_FOUND);
+    let (new_st, _, _) = send_json(&app, Method::GET, &format!("/sub/{new_tok}"), None, &[]).await;
+    assert_eq!(new_st, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn concurrent_multiplier_traffic_reporting_is_exact() {
+    let (app, store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let u = store.create_user("conc_sec", "", 500, 30, "Pro").unwrap();
+
+    let mut handles = Vec::new();
+    for _ in 0..20 {
+        let app_clone = app.clone();
+        let token = u.sub_token.clone();
+        handles.push(tokio::spawn(async move {
+            let (st, _, _) = send_json(
+                &app_clone,
+                Method::POST,
+                "/api/v1/nodes/report",
+                Some(json!({
+                    "uuid_or_token": token,
+                    "upload_bytes": 2_000_000,
+                    "download_bytes": 4_000_000,
+                    "multiplier": 0.5
+                })),
+                &[("x-admin-token", TEST_ADMIN_TOKEN)],
+            )
+            .await;
+            assert_eq!(st, StatusCode::OK);
+        }));
+    }
+    for h in handles {
+        h.await.unwrap();
+    }
+    let updated = store.find_user_by_id(u.id).unwrap().unwrap();
+    assert_eq!(updated.upload_bytes, 20_000_000);
+    assert_eq!(updated.download_bytes, 40_000_000);
+}
+
+#[tokio::test]
+async fn rejects_invalid_node_port_and_malicious_username() {
+    let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+    let (st_user, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/users",
+        Some(json!({ "username": "bad user; DROP TABLE", "traffic_gb": 10, "duration_days": 30 })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_user, StatusCode::BAD_REQUEST);
+
+    let (st_node, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/nodes",
+        Some(json!({ "name": "BadPort", "region": "HK", "host": "1.2.3.4", "port": 99999 })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_node, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn commercial_plan_crud_coupon_discount_and_announcements() {
+    let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
+
+    // 1. Create custom plan + update its price & traffic GB
+    let (st_p, _, body_p) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/plans",
+        Some(json!({
+            "code": "quarter_500g",
+            "name": "季卡 500GB",
+            "tagline": "90天大流量",
+            "price_cny": 100.0,
+            "traffic_gb": 500,
+            "duration_days": 90
+        })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_p, StatusCode::OK);
+    let plan_id = serde_json::from_str::<Value>(&body_p).unwrap()["data"]["id"]
+        .as_i64()
+        .unwrap();
+
+    let (st_up, _, body_up) = send_json(
+        &app,
+        Method::PUT,
+        &format!("/api/v1/admin/plans/{plan_id}"),
+        Some(json!({ "price_cny": 80.0, "traffic_gb": 600 })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_up, StatusCode::OK);
+    let up_val: Value = serde_json::from_str(&body_up).unwrap();
+    assert_eq!(up_val["data"]["price_cny"], 80.0);
+    assert_eq!(up_val["data"]["traffic_gb"], 600);
+
+    // 2. Create single-use 25% coupon -> 80.0 * 0.75 = 60.0 -> 2nd use returns 409
+    let (st_cp, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/coupons",
+        Some(json!({
+            "code": "LAUNCH25",
+            "discount_type": "percent",
+            "discount_value": 25.0,
+            "max_uses": 1
+        })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_cp, StatusCode::OK);
+
+    let (st_co1, _, body_co1) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/orders/checkout",
+        Some(json!({
+            "sub_token": "demo_token_2026",
+            "plan_code": "quarter_500g",
+            "coupon_code": "launch25"
+        })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_co1, StatusCode::OK);
+    let co1: Value = serde_json::from_str(&body_co1).unwrap();
+    assert_eq!(co1["data"]["amount_cny"], 60.0);
+
+    let (st_co2, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/orders/checkout",
+        Some(json!({
+            "sub_token": "demo_token_2026",
+            "plan_code": "quarter_500g",
+            "coupon_code": "LAUNCH25"
+        })),
+        &[],
+    )
+    .await;
+    assert_eq!(st_co2, StatusCode::CONFLICT);
+
+    // 3. Announcement create -> public list -> delete
+    let (st_ann, _, body_ann) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/admin/announcements",
+        Some(json!({ "title": "新节点上线", "body": "香港 IEPL 现已可用", "level": "promo" })),
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_ann, StatusCode::OK);
+    let ann_id = serde_json::from_str::<Value>(&body_ann).unwrap()["data"]["id"]
+        .as_i64()
+        .unwrap();
+
+    let (st_list, _, body_list) =
+        send_json(&app, Method::GET, "/api/v1/announcements", None, &[]).await;
+    assert_eq!(st_list, StatusCode::OK);
+    assert!(body_list.contains("新节点上线"));
+
+    let (st_del_ann, _, _) = send_json(
+        &app,
+        Method::DELETE,
+        &format!("/api/v1/admin/announcements/{ann_id}"),
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_del_ann, StatusCode::OK);
+
+    let (st_del_p, _, _) = send_json(
+        &app,
+        Method::DELETE,
+        &format!("/api/v1/admin/plans/{plan_id}"),
+        None,
+        &[("x-admin-token", TEST_ADMIN_TOKEN)],
+    )
+    .await;
+    assert_eq!(st_del_p, StatusCode::OK);
+}

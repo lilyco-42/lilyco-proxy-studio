@@ -1,0 +1,9 @@
+/target
+/data
+/web/node_modules
+/web/dist
+*.db
+*.db-shm
+*.db-wal
+.admin_token
+.DS_Store
