@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import {
+  proxyApi,
+  type AdminOverview,
+  type AnnouncementRecord,
+  type AuditLogRecord,
+  type CouponRecord,
+  type GiftCardRecord,
+  type NodeRecord,
+  type OrderRecord,
+  type PlanRecord,
+  type SubscriberPortal,
+  type TicketRecord,
+  type UserRecord,
+} from "../api";
+
+export interface StudioData {
+  subToken: string;
+  setSubToken: (token: string) => void;
+  adminToken: string;
+  adminAuthed: boolean;
+  unlockAdmin: (token: string) => Promise<boolean>;
+  lockAdmin: () => void;
+
+  portal: SubscriberPortal | null;
+  plans: PlanRecord[];
+  nodes: NodeRecord[];
+  announcements: AnnouncementRecord[];
+  publicLoading: boolean;
+  publicError: string | null;
+
+  overview: AdminOverview | null;
+  adminOrders: OrderRecord[];
+  adminGiftCards: GiftCardRecord[];
+  adminTickets: TicketRecord[];
+  adminAuditLogs: AuditLogRecord[];
+  users: UserRecord[];
+  adminNodes: NodeRecord[];
+  adminPlans: PlanRecord[];
+  coupons: CouponRecord[];
+  adminLoading: boolean;
+  adminError: string | null;
+
+  refreshAll: () => Promise<void>;
+}
+
+const ADMIN_TOKEN_KEY = "proxy_admin_token";
+
+export function useStudioData(): StudioData {
+  const [subToken, setSubToken] = useState("demo_token_2026");
+  const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? "");
+  const [adminAuthed, setAdminAuthed] = useState(false);
+
+  const [portal, setPortal] = useState<SubscriberPortal | null>(null);
+  const [plans, setPlans] = useState<PlanRecord[]>([]);
+  const [nodes, setNodes] = useState<NodeRecord[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
+  const [publicLoading, setPublicLoading] = useState(true);
+  const [publicError, setPublicError] = useState<string | null>(null);
+
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [adminOrders, setAdminOrders] = useState<OrderRecord[]>([]);
+  const [adminGiftCards, setAdminGiftCards] = useState<GiftCardRecord[]>([]);
+  const [adminTickets, setAdminTickets] = useState<TicketRecord[]>([]);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [users, setUsers] = useState<UserRecord[]>([]);
+  const [adminNodes, setAdminNodes] = useState<NodeRecord[]>([]);
+  const [adminPlans, setAdminPlans] = useState<PlanRecord[]>([]);
+  const [coupons, setCoupons] = useState<CouponRecord[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
+
+  const fetchPublic = useCallback(async () => {
+    setPublicLoading(true);
+    setPublicError(null);
+    try {
+      const [p, pl, nd, anns] = await Promise.all([
+        proxyApi.getPortal(subToken).catch(() => null),
+        proxyApi.listPlans(),
+        proxyApi.listNodes(),
+        proxyApi.listAnnouncements().catch(() => []),
+      ]);
+      setPortal(p);
+      setPlans(pl);
+      setNodes(nd);
+      setAnnouncements(anns);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "加载公共数据失败";
+      setPublicError(msg);
+      toast.error(msg);
+    } finally {
+      setPublicLoading(false);
+    }
+  }, [subToken]);
+
+  const fetchAdmin = useCallback(async (tok: string) => {
+    const trimmed = tok.trim();
+    if (!trimmed) {
+      setAdminAuthed(false);
+      setAdminError(null);
+      return;
+    }
+    setAdminLoading(true);
+    setAdminError(null);
+    try {
+      const [ov, ords, us, an, apl, cps, gcs, tks, logs] = await Promise.all([
+        proxyApi.adminOverview(trimmed),
+        proxyApi.adminListOrders(trimmed),
+        proxyApi.adminListUsers(trimmed),
+        proxyApi.adminListNodes(trimmed),
+        proxyApi.adminListPlans(trimmed),
+        proxyApi.adminListCoupons(trimmed),
+        proxyApi.adminListGiftCards(trimmed),
+        proxyApi.adminListTickets(trimmed),
+        proxyApi.adminListAuditLogs(trimmed),
+      ]);
+      setOverview(ov);
+      setAdminOrders(ords);
+      setUsers(us);
+      setAdminNodes(an);
+      setAdminPlans(apl);
+      setCoupons(cps);
+      setAdminGiftCards(gcs);
+      setAdminTickets(tks);
+      setAdminAuditLogs(logs);
+      setAdminAuthed(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "管理员鉴权失败";
+      setAdminAuthed(false);
+      setAdminError(msg);
+    } finally {
+      setAdminLoading(false);
+    }
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    await Promise.all([fetchPublic(), fetchAdmin(adminToken)]);
+  }, [fetchPublic, fetchAdmin, adminToken]);
+
+  useEffect(() => {
+    void fetchPublic();
+  }, [fetchPublic]);
+
+  useEffect(() => {
+    void fetchAdmin(adminToken);
+  }, [fetchAdmin, adminToken]);
+
+  const unlockAdmin = useCallback(async (tok: string): Promise<boolean> => {
+    const trimmed = tok.trim();
+    if (!trimmed) return false;
+    try {
+      await proxyApi.adminOverview(trimmed);
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, trimmed);
+      setAdminToken(trimmed);
+      setAdminAuthed(true);
+      setAdminError(null);
+      toast.success("管理员令牌验证通过");
+      return true;
+    } catch {
+      toast.error("管理员令牌无效（401 Unauthorized）");
+      return false;
+    }
+  }, []);
+
+  const lockAdmin = useCallback(() => {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    setAdminToken("");
+    setAdminAuthed(false);
+    setOverview(null);
+    setAdminOrders([]);
+    setUsers([]);
+    setAdminNodes([]);
+    setAdminPlans([]);
+    setCoupons([]);
+    setAdminGiftCards([]);
+    setAdminTickets([]);
+    setAdminAuditLogs([]);
+    toast.info("已锁定管理后台会话");
+  }, []);
+
+  return {
+    subToken,
+    setSubToken,
+    adminToken,
+    adminAuthed,
+    unlockAdmin,
+    lockAdmin,
+    portal,
+    plans,
+    nodes,
+    announcements,
+    publicLoading,
+    publicError,
+    overview,
+    adminOrders,
+    adminGiftCards,
+    adminTickets,
+    adminAuditLogs,
+    users,
+    adminNodes,
+    adminPlans,
+    coupons,
+    adminLoading,
+    adminError,
+    refreshAll,
+  };
+}

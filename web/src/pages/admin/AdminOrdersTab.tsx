@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { ReceiptText } from "lucide-react";
+import { toast } from "sonner";
+import { formatDateTime, proxyApi, type OrderRecord } from "../../api";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardHeader,
+  EmptyState,
+  SkeletonTable,
+  Table,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableTd,
+  TableTh,
+} from "../../components/ui";
+
+interface AdminOrdersTabProps {
+  adminToken: string;
+  orders: OrderRecord[];
+  loading: boolean;
+  onRefresh: () => Promise<void>;
+}
+
+export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: AdminOrdersTabProps) {
+  const [filter, setFilter] = useState<"all" | "pending" | "paid" | "cancelled">("all");
+  const filtered = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+
+  const handleConfirm = async (orderNo: string) => {
+    try {
+      const res = await proxyApi.confirmOrder(adminToken, orderNo);
+      toast.success(`订单 ${res.order.order_no} 已确认收款并发货`);
+      await onRefresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "确认订单失败");
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title={`全部订单 (${filtered.length})`}
+        description="对接 GET /api/v1/admin/orders 与 POST /api/v1/orders/{no}/confirm"
+        icon={<ReceiptText className="h-4 w-4 text-emerald-400" />}
+        action={
+          <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+            {(["all", "pending", "paid", "cancelled"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setFilter(s)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                  filter === s ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {s === "all" ? "全部" : s}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      <CardContent>
+        {loading && orders.length === 0 ? (
+          <SkeletonTable rows={5} />
+        ) : filtered.length === 0 ? (
+          <EmptyState title="暂无符合条件的订单" />
+        ) : (
+          <Table>
+            <TableHead>
+              <tr>
+                <TableTh>订单号</TableTh>
+                <TableTh>用户 ID</TableTh>
+                <TableTh>套餐</TableTh>
+                <TableTh>金额 / 额度</TableTh>
+                <TableTh>状态</TableTh>
+                <TableTh>创建时间</TableTh>
+                <TableTh className="text-right">操作</TableTh>
+              </tr>
+            </TableHead>
+            <TableBody>
+              {filtered.map((o) => (
+                <TableRow key={o.id}>
+                  <TableTd className="font-mono font-semibold text-white">{o.order_no}</TableTd>
+                  <TableTd className="font-mono text-slate-400">#{o.user_id}</TableTd>
+                  <TableTd>{o.plan_name}</TableTd>
+                  <TableTd className="font-mono">
+                    <span className="font-semibold text-emerald-300">
+                      ¥{o.amount_cny.toFixed(2)}
+                    </span>
+                    <span className="ml-1.5 text-[11px] text-slate-400">
+                      +{o.traffic_gb}GB / +{o.duration_days}天
+                    </span>
+                  </TableTd>
+                  <TableTd>
+                    <Badge
+                      tone={
+                        o.status === "paid"
+                          ? "success"
+                          : o.status === "pending"
+                            ? "warning"
+                            : "default"
+                      }
+                      dot
+                    >
+                      {o.status}
+                    </Badge>
+                  </TableTd>
+                  <TableTd className="font-mono text-slate-400">
+                    {formatDateTime(o.created_at)}
+                  </TableTd>
+                  <TableTd className="text-right">
+                    {o.status === "pending" ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleConfirm(o.order_no)}
+                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                      >
+                        确认收款
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-slate-500">—</span>
+                    )}
+                  </TableTd>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

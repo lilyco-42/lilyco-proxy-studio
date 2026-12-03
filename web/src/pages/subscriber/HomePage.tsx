@@ -1,0 +1,274 @@
+import { Copy, Zap } from "lucide-react";
+import { toast } from "sonner";
+import {
+  API_BASE,
+  copyText,
+  formatBytes,
+  formatDate,
+  proxyApi,
+  type NodeRecord,
+  type SubscriberPortal,
+} from "../../api";
+import type { RoutePath } from "../../lib/router";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardHeader,
+  EmptyState,
+  ErrorState,
+  SkeletonCard,
+} from "../../components/ui";
+import { SubscriberExtras } from "./SubscriberExtras";
+
+interface HomePageProps {
+  subToken: string;
+  portal: SubscriberPortal | null;
+  nodes: NodeRecord[];
+  loading: boolean;
+  error: string | null;
+  onNavigate: (path: RoutePath) => void;
+  onSwitchToken: (nextToken: string) => void;
+  onRefresh: () => Promise<void>;
+}
+
+export function HomePage({
+  subToken,
+  portal,
+  nodes,
+  loading,
+  error,
+  onNavigate,
+  onSwitchToken,
+  onRefresh,
+}: HomePageProps) {
+  if (loading && !portal) {
+    return (
+      <div className="space-y-4">
+        <SkeletonCard />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      </div>
+    );
+  }
+
+  if (!portal) {
+    return (
+      <ErrorState
+        title="无法加载订阅门户"
+        message={error ?? `未找到令牌 ${subToken} 对应的订阅账户`}
+        onRetry={() => void onRefresh()}
+      />
+    );
+  }
+
+  const isRunning = portal.user.enabled && portal.remaining_bytes > 0;
+  const fullSubUrl = `${window.location.origin}${API_BASE}${portal.sub_path}`;
+  const clashVergeUri = `clash://install-config?url=${encodeURIComponent(fullSubUrl)}&name=${encodeURIComponent("Lilyco-Proxy")}`;
+
+  const handleCancelOrder = async (orderNo: string) => {
+    try {
+      await proxyApi.cancelPendingOrder(subToken, orderNo);
+      toast.success(`已取消待支付订单 ${orderNo}`);
+      await onRefresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "取消订单失败");
+    }
+  };
+
+  const handleResetMySub = async () => {
+    if (!window.confirm("重置订阅链接后旧链接立即失效，确认重置？")) return;
+    try {
+      const updated = await proxyApi.resetMySecurity(subToken);
+      onSwitchToken(updated.sub_token);
+      toast.success("已重置专属订阅链接与 UUID，请重新导入客户端");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "重置失败");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* ChatGPT-style Calm Hero Card */}
+      <section className="rounded-3xl border border-white/[0.08] bg-[#2a2a2a]/80 p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  isRunning ? "bg-[#10a37f]" : "bg-amber-400"
+                }`}
+              />
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#ececec]">
+                {portal.user.plan_name}
+              </h2>
+              <Badge tone={isRunning ? "success" : "warning"}>
+                {isRunning ? "运行中" : "已暂停"}
+              </Badge>
+            </div>
+            <p className="mt-2 text-[13px] text-[#9b9b9b]">
+              账号 <span className="text-[#ececec]">{portal.user.username}</span> · 到期日{" "}
+              <span className="text-[#ececec]">{formatDate(portal.user.expire_at)}</span> · 在线节点{" "}
+              <span className="text-[#ececec]">{nodes.length}</span> 个
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href={clashVergeUri}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              一键导入 Clash Verge
+            </a>
+            <button
+              type="button"
+              onClick={() => copyText(fullSubUrl, "订阅链接")}
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[#ececec] transition hover:bg-white/[0.06]"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              复制链接
+            </button>
+          </div>
+        </div>
+
+        {/* Clean Thin Usage Bar */}
+        <div className="mt-8 space-y-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+            <span className="text-[#9b9b9b]">
+              已用流量{" "}
+              <span className="font-mono font-medium text-[#ececec] tabular-nums">
+                {formatBytes(portal.used_bytes)}
+              </span>{" "}
+              / <span className="font-mono tabular-nums">{formatBytes(portal.user.total_bytes)}</span>
+            </span>
+            <span className="font-mono text-xs text-[#b4b4b4] tabular-nums">
+              剩余 {formatBytes(portal.remaining_bytes)} ({(100 - portal.usage_pct).toFixed(1)}%)
+            </span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                portal.usage_pct > 85 ? "bg-rose-400" : "bg-white/90"
+              }`}
+              style={{ width: `${Math.min(100, Math.max(2, portal.usage_pct))}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Minimal Share-style Subscription Link Pill */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#171717] px-4 py-3">
+          <div className="min-w-0 flex-1 font-mono text-xs text-[#d4d4d4] truncate">
+            {fullSubUrl}
+          </div>
+          <div className="flex items-center gap-3 shrink-0 text-xs">
+            <button
+              type="button"
+              onClick={() => copyText(fullSubUrl, "订阅链接")}
+              className="font-medium text-[#ececec] hover:underline"
+            >
+              复制
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleResetMySub()}
+              className="text-[#8e8e8e] hover:text-rose-400"
+            >
+              重置
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/shop")}
+              className="font-medium text-[#10a37f] hover:underline"
+            >
+              续费扩容 →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Clean Recent Orders */}
+      <Card>
+        <CardHeader
+          title="最近订单"
+          description={`共 ${portal.orders.length} 笔记录`}
+          action={
+            <button
+              type="button"
+              onClick={() => onNavigate("/guide")}
+              className="text-xs font-medium text-[#b4b4b4] transition hover:text-[#ececec]"
+            >
+              客户端教程 →
+            </button>
+          }
+        />
+        <CardContent>
+          {portal.orders.length === 0 ? (
+            <EmptyState
+              title="暂无购买记录"
+              description="前往「购买套餐」选择适合你的方案"
+              action={
+                <button
+                  type="button"
+                  onClick={() => onNavigate("/shop")}
+                  className="rounded-full bg-white px-4 py-2 text-xs font-medium text-[#171717] hover:bg-[#e3e3e3]"
+                >
+                  查看方案
+                </button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-white/[0.06]">
+              {portal.orders.slice(0, 4).map((o) => (
+                <div
+                  key={o.id}
+                  className="flex items-center justify-between py-3 first:pt-0 last:pb-0 text-xs"
+                >
+                  <div>
+                    <div className="font-medium text-[#ececec]">{o.plan_name}</div>
+                    <div className="mt-0.5 font-mono text-[11px] text-[#8e8e8e]">{o.order_no}</div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono font-medium text-[#ececec] tabular-nums">
+                      ¥{o.amount_cny.toFixed(2)}
+                    </span>
+                    <Badge
+                      tone={
+                        o.status === "paid"
+                          ? "success"
+                          : o.status === "pending"
+                            ? "warning"
+                            : "default"
+                      }
+                    >
+                      {o.status}
+                    </Badge>
+                    {o.status === "pending" && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCancelOrder(o.order_no)}
+                        className="text-[11px] text-[#8e8e8e] hover:text-rose-400"
+                      >
+                        取消
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <SubscriberExtras
+        subToken={subToken}
+        referral={portal.referral}
+        tickets={portal.tickets}
+        onSwitchToken={onSwitchToken}
+        onRefresh={onRefresh}
+      />
+    </div>
+  );
+}

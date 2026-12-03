@@ -1,0 +1,113 @@
+import { useEffect, useState } from "react";
+
+export type RoutePath =
+  | "/home"
+  | "/shop"
+  | "/nodes"
+  | "/guide"
+  | "/admin/overview"
+  | "/admin/plans"
+  | "/admin/nodes"
+  | "/admin/commerce"
+  | "/admin/users"
+  | "/admin/audit";
+
+export interface RouteMeta {
+  path: RoutePath;
+  title: string;
+  subtitle: string;
+  section: "subscriber" | "admin";
+}
+
+export const ROUTES: Record<RoutePath, RouteMeta> = {
+  "/home": {
+    path: "/home",
+    title: "我的订阅",
+    subtitle: "专线状态、实时流量账本与客户端一键导入",
+    section: "subscriber",
+  },
+  "/shop": {
+    path: "/shop",
+    title: "购买套餐",
+    subtitle: "选择高速专线套餐，支持优惠码自动折算",
+    section: "subscriber",
+  },
+  "/nodes": {
+    path: "/nodes",
+    title: "节点状态",
+    subtitle: "全网在线线路与实时延迟负载监测",
+    section: "subscriber",
+  },
+  "/guide": {
+    path: "/guide",
+    title: "使用引导",
+    subtitle: "Clash Verge / FlClash / Shadowrocket 极速配置",
+    section: "subscriber",
+  },
+  "/admin/overview": {
+    path: "/admin/overview",
+    title: "运营概览",
+    subtitle: "核心营收、活跃用户与待确认收款队列",
+    section: "admin",
+  },
+  "/admin/plans": {
+    path: "/admin/plans",
+    title: "套餐管理",
+    subtitle: "套餐 CRUD、定价策略、流量额度与上下架控制",
+    section: "admin",
+  },
+  "/admin/nodes": {
+    path: "/admin/nodes",
+    title: "节点与流量",
+    subtitle: "线路增删启停、主动测速巡检与全网流量消费统计",
+    section: "admin",
+  },
+  "/admin/commerce": {
+    path: "/admin/commerce",
+    title: "订单 · 工单 · 卡密",
+    subtitle: "订单确认发货、工单客服处理与礼品卡批量发卡",
+    section: "admin",
+  },
+  "/admin/users": {
+    path: "/admin/users",
+    title: "用户与营销",
+    subtitle: "用户额度调配、优惠码与全站公告发布",
+    section: "admin",
+  },
+  "/admin/audit": {
+    path: "/admin/audit",
+    title: "审计日志",
+    subtitle: "管理员关键操作流水追踪与检索",
+    section: "admin",
+  },
+};
+
+function parseHash(): RoutePath {
+  const raw = window.location.hash.replace(/^#/, "").trim();
+  if (raw === "" || raw === "/") return "/home";
+  if (raw === "/admin") return "/admin/overview";
+  if (raw in ROUTES) return raw as RoutePath;
+  return "/home";
+}
+
+export function navigate(path: RoutePath): void {
+  const target = `#${path}`;
+  if (window.location.hash !== target) {
+    window.location.hash = target;
+  }
+}
+
+export function useHashRoute(): [RoutePath, (path: RoutePath) => void] {
+  const [route, setRoute] = useState<RoutePath>(() => parseHash());
+
+  useEffect(() => {
+    if (!window.location.hash) {
+      window.location.hash = "#/home";
+    }
+    const onHashChange = () => setRoute(parseHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  return [route, navigate];
+}

@@ -1,0 +1,140 @@
+export interface PlanRecord {
+  id: number;
+  code: string;
+  name: string;
+  tagline: string;
+  price_cny: number;
+  traffic_gb: number;
+  duration_days: number;
+  speed_limit_mbps: number;
+  featured: boolean;
+  enabled: boolean;
+}
+
+export interface UserRecord {
+  id: number;
+  username: string;
+  email: string;
+  uuid: string;
+  sub_token: string;
+  plan_name: string;
+  upload_bytes: number;
+  download_bytes: number;
+  total_bytes: number;
+  expire_at: number;
+  enabled: boolean;
+  created_at: number;
+}
+
+export interface NodeRecord {
+  id: number;
+  name: string;
+  region: string;
+  protocol: string;
+  host: string;
+  port: number;
+  sni: string;
+  latency_ms: number;
+  load_pct: number;
+  multiplier: number;
+  enabled: boolean;
+}
+
+export interface OrderRecord {
+  id: number;
+  order_no: string;
+  user_id: number;
+  plan_code: string;
+  plan_name: string;
+  amount_cny: number;
+  traffic_gb: number;
+  duration_days: number;
+  status: string;
+  created_at: number;
+}
+
+export interface GiftCardRecord {
+  id: number;
+  code: string;
+  traffic_gb: number;
+  duration_days: number;
+  plan_name: string;
+  redeemed_by: number | null;
+  redeemed_at: number | null;
+  created_at: number;
+}
+
+export interface ReferralSummary {
+  invite_code: string;
+  invited_count: number;
+  total_commission_cny: number;
+}
+
+export interface TicketRecord {
+  id: number;
+  user_id: number;
+  username: string;
+  subject: string;
+  message: string;
+  reply: string;
+  status: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface AuditLogRecord {
+  id: number;
+  action: string;
+  target: string;
+  detail: string;
+  created_at: number;
+}
+
+export interface SubscriberPortal {
+  user: UserRecord;
+  used_bytes: number;
+  remaining_bytes: number;
+  usage_pct: number;
+  subscription_userinfo: string;
+  sub_path: string;
+  orders: OrderRecord[];
+  referral: ReferralSummary;
+  tickets: TicketRecord[];
+}
+
+export interface CouponRecord {
+  id: number;
+  code: string;
+  discount_type: string;
+  discount_value: number;
+  max_uses: number;
+  used_count: number;
+  enabled: boolean;
+  created_at: number;
+}
+
+export interface AnnouncementRecord {
+  id: number;
+  title: string;
+  body: string;
+  level: string;
+  pinned: boolean;
+  created_at: number;
+}
+
+export interface AdminOverview {
+  total_users: number;
+  active_users: number;
+  active_nodes: number;
+  total_orders: number;
+  total_revenue_cny: number;
+  total_used_bytes: number;
+}
+
+export interface NodeProbeResult {
+  node_id: number;
+  name: string;
+  reachable: boolean;
+  latency_ms: number;
+  action: string;
+}

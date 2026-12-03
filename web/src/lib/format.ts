@@ -1,0 +1,40 @@
+import { toast } from "sonner";
+
+export function formatBytes(bytes: number): string {
+  if (bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let idx = 0;
+  let val = bytes;
+  while (val >= 1024 && idx < units.length - 1) {
+    val /= 1024;
+    idx += 1;
+  }
+  return `${val.toFixed(idx >= 2 ? 2 : 0)} ${units[idx]}`;
+}
+
+export function formatDate(unixSec: number): string {
+  if (!unixSec) return "长期有效";
+  return new Date(unixSec * 1000).toLocaleDateString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
+
+export function formatDateTime(unixSec: number): string {
+  if (!unixSec) return "-";
+  return new Date(unixSec * 1000).toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function copyText(text: string, label: string): void {
+  navigator.clipboard.writeText(text).then(
+    () => toast.success(`已复制${label}`),
+    () => toast.error("复制失败，请手动选中复制"),
+  );
+}
