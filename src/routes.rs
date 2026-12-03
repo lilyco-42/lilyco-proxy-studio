@@ -35,6 +35,63 @@ pub struct ApiEvolutionMetrics {
     pub modern_v1_hits: AtomicU64,
 }
 
+/// 轻量化商业风控引擎：按 IP 滑动窗口防批量注册刷号与恶意刷单，拦截记录自动落盘 `audit_logs`。
+pub struct RiskGuard {
+    register_per_hour: u32,
+    checkout_per_hour: u32,
+    reg_buckets: Mutex<HashMap<String, (Instant, u32)>>,
+    checkout_buckets: Mutex<HashMap<String, (Instant, u32)>>,
+    pub blocked_total: AtomicU64,
+}
+
+impl RiskGuard {
+    pub fn new(register_per_hour: u32, checkout_per_hour: u32) -> Self {
+        Self {
+            register_per_hour: register_per_hour.max(1),
+            checkout_per_hour: checkout_per_hour.max(1),
+            reg_buckets: Mutex::new(HashMap::new()),
+            checkout_buckets: Mutex::new(HashMap::new()),
+            blocked_total: AtomicU64::new(0),
+        }
+    }
+
+    fn check_bucket(buckets: &Mutex<HashMap<String, (Instant, u32)>>, key: &str, limit: u32) -> bool {
+        let Ok(mut map) = buckets.lock() else {
+            return true;
+        };
+        let now = Instant::now();
+        if map.len() > 10_000 {
+            map.retain(|_, (start, _)| now.duration_since(*start).as_secs() < 3600);
+        }
+        let entry = map.entry(key.to_string()).or_insert((now, 0));
+        if now.duration_since(entry.0).as_secs() >= 3600 {
+            *entry = (now, 1);
+            true
+        } else if entry.1 < limit {
+            entry.1 += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn allow_register(&self, ip: &str) -> bool {
+        let ok = Self::check_bucket(&self.reg_buckets, ip, self.register_per_hour);
+        if !ok {
+            self.blocked_total.fetch_add(1, Ordering::Relaxed);
+        }
+        ok
+    }
+
+    pub fn allow_checkout(&self, ip: &str) -> bool {
+        let ok = Self::check_bucket(&self.checkout_buckets, ip, self.checkout_per_hour);
+        if !ok {
+            self.blocked_total.fetch_add(1, Ordering::Relaxed);
+        }
+        ok
+    }
+}
+
 #[derive(Clone)]
 pub struct AppState {
     pub store: Store,
@@ -42,6 +99,7 @@ pub struct AppState {
     pub limiter: Arc<RateLimiter>,
     pub health: HealthTracker,
     pub evolution: Arc<ApiEvolutionMetrics>,
+    pub risk: Arc<RiskGuard>,
 }
 
 impl AppState {
@@ -53,6 +111,7 @@ impl AppState {
             limiter: Arc::new(RateLimiter::new(limit)),
             health: HealthTracker::new(),
             evolution: Arc::new(ApiEvolutionMetrics::default()),
+            risk: Arc::new(RiskGuard::new(5, 15)),
         }
     }
 }
@@ -238,6 +297,28 @@ async fn security_and_ratelimit_middleware(
             "rate limit exceeded".into(),
             "Slow down and retry in a few seconds",
         );
+    }
+
+    // 风控引擎：按 IP 拦截批量注册刷号与恶意刷单
+    if !is_trusted_admin && req.method() == Method::POST {
+        if path == "/api/v1/auth/register" && !st.risk.allow_register(&client_key) {
+            st.store.record_audit("risk.blocked", &client_key, "register hourly cap exceeded");
+            return err_resp(
+                StatusCode::TOO_MANY_REQUESTS,
+                "E_RISK_BLOCKED",
+                "too many registrations from this IP; try again later".into(),
+                "Anti-abuse protection active (5 registrations/hour/IP)",
+            );
+        }
+        if path == "/api/v1/orders/checkout" && !st.risk.allow_checkout(&client_key) {
+            st.store.record_audit("risk.blocked", &client_key, "checkout hourly cap exceeded");
+            return err_resp(
+                StatusCode::TOO_MANY_REQUESTS,
+                "E_RISK_BLOCKED",
+                "too many pending orders from this IP; complete or cancel existing orders first".into(),
+                "Anti-abuse protection active (15 checkouts/hour/IP)",
+            );
+        }
     }
 
     let mut resp = next.run(req).await;
@@ -930,6 +1011,21 @@ async fn admin_list_audit_logs(State(st): State<AppState>, headers: HeaderMap) -
         Ok(logs) => Json(serde_json::json!({ "ok": true, "data": logs })).into_response(),
         Err(e) => map_store_err(e),
     }
+}
+
+async fn admin_risk_stats(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(resp) = check_admin(&headers, &st.config) {
+        return *resp;
+    }
+    Json(serde_json::json!({
+        "ok": true,
+        "data": {
+            "blocked_total": st.risk.blocked_total.load(Ordering::Relaxed),
+            "register_limit_per_hour_per_ip": 5,
+            "checkout_limit_per_hour_per_ip": 15
+        }
+    }))
+    .into_response()
 }
 
 /// 公开下单接口：仅创建 `pending` 待支付订单（支持优惠码折算，不直接增加流量）。
@@ -1657,6 +1753,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/admin/tickets", get(admin_list_tickets))
         .route("/api/v1/admin/tickets/{id}", put(admin_reply_ticket))
         .route("/api/v1/admin/audit-logs", get(admin_list_audit_logs))
+        .route("/api/v1/admin/risk/stats", get(admin_risk_stats))
         .route(
             "/api/v1/admin/plans",
             get(admin_list_plans).post(admin_create_plan),
