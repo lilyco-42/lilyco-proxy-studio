@@ -70,6 +70,8 @@ pub struct NodeRecord {
     pub enabled: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dialer_proxy: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_json: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -230,7 +232,8 @@ impl Store {
                 load_pct INTEGER NOT NULL DEFAULT 18,
                 multiplier REAL NOT NULL DEFAULT 1.0,
                 enabled INTEGER NOT NULL DEFAULT 1,
-                dialer_proxy TEXT
+                dialer_proxy TEXT,
+                extra_json TEXT
             );
             CREATE TABLE IF NOT EXISTS orders (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -263,16 +266,19 @@ impl Store {
                 created_at INTEGER NOT NULL
             );",
         )?;
-        // 兼容已有 SQLite 库：自动补充 dialer_proxy 列（链式跳板字段）
-        let has_dialer_proxy = {
+        // 兼容已有 SQLite 库：自动补充 dialer_proxy 与 extra_json 列（链式跳板 / Reality / VMess WS）
+        let node_cols: Vec<String> = {
             let mut stmt = conn.prepare("PRAGMA table_info(nodes)")?;
             let cols = stmt
                 .query_map([], |r| r.get::<_, String>(1))?
                 .collect::<Result<Vec<_>, _>>()?;
-            cols.iter().any(|c| c == "dialer_proxy")
+            cols
         };
-        if !has_dialer_proxy {
+        if !node_cols.iter().any(|c| c == "dialer_proxy") {
             conn.execute("ALTER TABLE nodes ADD COLUMN dialer_proxy TEXT", [])?;
+        }
+        if !node_cols.iter().any(|c| c == "extra_json") {
+            conn.execute("ALTER TABLE nodes ADD COLUMN extra_json TEXT", [])?;
         }
         Ok(())
     }
@@ -426,14 +432,15 @@ impl Store {
     pub fn list_nodes(&self, only_enabled: bool) -> Result<Vec<NodeRecord>, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         let sql = if only_enabled {
-            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy FROM nodes WHERE enabled = 1 ORDER BY id ASC"
+            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy, extra_json FROM nodes WHERE enabled = 1 ORDER BY id ASC"
         } else {
-            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy FROM nodes ORDER BY id ASC"
+            "SELECT id, name, region, protocol, host, port, sni, latency_ms, load_pct, multiplier, enabled, dialer_proxy, extra_json FROM nodes ORDER BY id ASC"
         };
         let mut stmt = conn.prepare(sql)?;
         let rows = stmt
             .query_map([], |r| {
                 let dp: Option<String> = r.get(11)?;
+                let ej: Option<String> = r.get(12)?;
                 Ok(NodeRecord {
                     id: r.get(0)?,
                     name: r.get(1)?,
@@ -447,6 +454,7 @@ impl Store {
                     multiplier: r.get(9)?,
                     enabled: r.get::<_, i64>(10)? != 0,
                     dialer_proxy: dp.filter(|s| !s.trim().is_empty()),
+                    extra_json: ej.filter(|s| !s.trim().is_empty()),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -679,8 +687,9 @@ impl Store {
              FROM users u
              LEFT JOIN plans p ON p.name = u.plan_name OR p.code = u.plan_name
              WHERE u.enabled = 1
-               AND (u.expire_at = 0 OR u.expire_at > ?1)
-               AND (u.total_bytes <= 0 OR (u.upload_bytes + u.download_bytes) < u.total_bytes)
+               AND u.expire_at > ?1
+               AND u.total_bytes > 0
+               AND (u.upload_bytes + u.download_bytes) < u.total_bytes
              ORDER BY u.id ASC",
         )?;
         let rows = stmt
@@ -1514,8 +1523,9 @@ impl Store {
              FROM users u
              LEFT JOIN plans p ON p.name = u.plan_name OR p.code = u.plan_name
              WHERE u.enabled = 1
-               AND (u.expire_at = 0 OR u.expire_at > ?1)
-               AND (u.total_bytes <= 0 OR (u.upload_bytes + u.download_bytes) < u.total_bytes)
+               AND u.expire_at > ?1
+               AND u.total_bytes > 0
+               AND (u.upload_bytes + u.download_bytes) < u.total_bytes
              ORDER BY u.id ASC",
         )?;
         let rows = stmt

@@ -61,6 +61,37 @@ async fn send_json(
 }
 
 #[tokio::test]
+async fn rule_provider_files_are_served_publicly() {
+    let tmp = NamedTempFile::new().expect("temp db");
+    let db_path = tmp.path().to_string_lossy().to_string();
+    let store = Store::open(&db_path).expect("open sqlite store");
+    let rules = tempfile::tempdir().expect("rules tempdir");
+    std::fs::write(
+        rules.path().join("anti-ad.yaml"),
+        "payload:\n  - '+.ads.example.com'\n",
+    )
+    .expect("write rule file");
+    let cfg = Arc::new(AppConfig {
+        db_path,
+        admin_token: TEST_ADMIN_TOKEN.to_string(),
+        static_dir: "/nonexistent".into(),
+        rules_dir: rules.path().to_string_lossy().to_string(),
+        rate_limit_per_min: 1000,
+        ..AppConfig::default()
+    });
+    let app = build_router(AppState::new(store, cfg));
+    let (status, headers, body) =
+        send_json(&app, Method::GET, "/rules/anti-ad.yaml", None, &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("ads.example.com"));
+    assert!(headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .contains("yaml"));
+}
+
+#[tokio::test]
 async fn clash_verge_ua_returns_yaml_userinfo_and_security_headers() {
     let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
     let (status, headers, body) = send_json(
@@ -526,7 +557,7 @@ async fn xboard_parity_gift_cards_referrals_tickets_and_audit_logs() {
     .await;
     assert_eq!(st_rd1, StatusCode::OK);
     let bob_after_rd = store.find_user_by_token(&bob_tok).unwrap().unwrap();
-    assert_eq!(bob_after_rd.total_bytes, 52 * BYTES_PER_GB);
+    assert_eq!(bob_after_rd.total_bytes, 50 * BYTES_PER_GB);
 
     let (st_rd2, _, _) = send_json(
         &app,
@@ -899,10 +930,7 @@ async fn lain42_migration_compat_dialer_proxy_quality_and_legacy_sub() {
     let (st_q, hdrs_q, body_q) =
         send_json(&app, Method::GET, "/api/proxy/quality", None, &[]).await;
     assert_eq!(st_q, StatusCode::OK);
-    assert_eq!(
-        hdrs_q.get("deprecation").unwrap().to_str().unwrap(),
-        "true"
-    );
+    assert_eq!(hdrs_q.get("deprecation").unwrap().to_str().unwrap(), "true");
     assert!(hdrs_q
         .get("link")
         .unwrap()

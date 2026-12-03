@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync anti-AD (MIT) rule mirror for Lilyco Proxy Studio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lilyco-proxy-studio
+ExecStart=/usr/bin/python3 /opt/lilyco-proxy-studio/scripts/sync_ad_rules.py --out-dir /opt/lilyco-proxy-studio/data/rules
+Nice=10

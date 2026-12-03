@@ -273,7 +273,7 @@ impl Store {
         email: &str,
         invite_code: Option<&str>,
     ) -> Result<UserRecord, StoreError> {
-        let user = self.create_user(username, email, 2, 3, "新手体验版")?;
+        let user = self.create_user(username, email, 0, 0, "未开通")?;
 
         if let Some(raw_inv) = invite_code.map(str::trim).filter(|s| !s.is_empty()) {
             let inviter_id: Option<i64> =

@@ -11,6 +11,9 @@ pub struct AppConfig {
     pub db_path: String,
     #[serde(default = "default_static_dir")]
     pub static_dir: String,
+    /// 规则集文件目录（由 scripts/sync_ad_rules.py 每日同步，经 `/rules/*` 对外提供）。
+    #[serde(default = "default_rules_dir")]
+    pub rules_dir: String,
     #[serde(default)]
     pub public_base_url: String,
     /// Fail-closed admin token: always non-empty after `AppConfig::load()`.
@@ -37,6 +40,10 @@ fn default_static_dir() -> String {
     "web/dist".to_string()
 }
 
+fn default_rules_dir() -> String {
+    "data/rules".to_string()
+}
+
 fn default_rate_limit() -> u32 {
     120
 }
@@ -51,6 +58,7 @@ impl Default for AppConfig {
             bind_addr: default_bind(),
             db_path: default_db_path(),
             static_dir: default_static_dir(),
+            rules_dir: default_rules_dir(),
             public_base_url: String::new(),
             admin_token: String::new(),
             cors_origins: Vec::new(),
@@ -84,6 +92,11 @@ impl AppConfig {
         if let Ok(dir) = std::env::var("PROXY_STUDIO_STATIC_DIR") {
             if !dir.trim().is_empty() {
                 cfg.static_dir = dir;
+            }
+        }
+        if let Ok(dir) = std::env::var("PROXY_STUDIO_RULES_DIR") {
+            if !dir.trim().is_empty() {
+                cfg.rules_dir = dir;
             }
         }
         if let Ok(url) = std::env::var("PROXY_STUDIO_PUBLIC_URL") {

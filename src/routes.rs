@@ -55,7 +55,11 @@ impl RiskGuard {
         }
     }
 
-    fn check_bucket(buckets: &Mutex<HashMap<String, (Instant, u32)>>, key: &str, limit: u32) -> bool {
+    fn check_bucket(
+        buckets: &Mutex<HashMap<String, (Instant, u32)>>,
+        key: &str,
+        limit: u32,
+    ) -> bool {
         let Ok(mut map) = buckets.lock() else {
             return true;
         };
@@ -302,7 +306,8 @@ async fn security_and_ratelimit_middleware(
     // 风控引擎：按 IP 拦截批量注册刷号与恶意刷单
     if !is_trusted_admin && req.method() == Method::POST {
         if path == "/api/v1/auth/register" && !st.risk.allow_register(&client_key) {
-            st.store.record_audit("risk.blocked", &client_key, "register hourly cap exceeded");
+            st.store
+                .record_audit("risk.blocked", &client_key, "register hourly cap exceeded");
             return err_resp(
                 StatusCode::TOO_MANY_REQUESTS,
                 "E_RISK_BLOCKED",
@@ -311,11 +316,13 @@ async fn security_and_ratelimit_middleware(
             );
         }
         if path == "/api/v1/orders/checkout" && !st.risk.allow_checkout(&client_key) {
-            st.store.record_audit("risk.blocked", &client_key, "checkout hourly cap exceeded");
+            st.store
+                .record_audit("risk.blocked", &client_key, "checkout hourly cap exceeded");
             return err_resp(
                 StatusCode::TOO_MANY_REQUESTS,
                 "E_RISK_BLOCKED",
-                "too many pending orders from this IP; complete or cancel existing orders first".into(),
+                "too many pending orders from this IP; complete or cancel existing orders first"
+                    .into(),
                 "Anti-abuse protection active (15 checkouts/hour/IP)",
             );
         }
@@ -1436,6 +1443,7 @@ async fn admin_create_node(
         multiplier: body.multiplier,
         enabled: true,
         dialer_proxy: body.dialer_proxy,
+        extra_json: None,
     };
     match st.store.create_node(&rec) {
         Ok(node) => Json(serde_json::json!({ "ok": true, "data": node })).into_response(),
@@ -1555,7 +1563,9 @@ async fn admin_import_extras_nodes(
         let host = item.host.unwrap_or_default();
         let protocol = item.protocol.unwrap_or_else(|| "vless".to_string());
         let sni = item.sni.unwrap_or_else(|| "www.cloudflare.com".to_string());
-        let region = item.region.unwrap_or_else(|| infer_region_from_name(&item.name));
+        let region = item
+            .region
+            .unwrap_or_else(|| infer_region_from_name(&item.name));
         let rec = NodeRecord {
             id: 0,
             name: item.name,
@@ -1569,6 +1579,7 @@ async fn admin_import_extras_nodes(
             multiplier: item.multiplier.unwrap_or(1.0),
             enabled: item.enabled.unwrap_or(true),
             dialer_proxy: item.dialer_proxy,
+            extra_json: None,
         };
         match st.store.upsert_node(&rec) {
             Ok((node, was_inserted)) => {
@@ -1704,6 +1715,7 @@ async fn admin_delete_node(
 
 pub fn build_router(state: AppState) -> Router {
     let static_dir = state.config.static_dir.clone();
+    let rules_dir = state.config.rules_dir.clone();
     let max_body = state.config.max_body_bytes;
     let allowed_origins: Vec<HeaderValue> = state
         .config
@@ -1807,7 +1819,8 @@ pub fn build_router(state: AppState) -> Router {
             "/api/v1/admin/nodes/{id}",
             put(admin_toggle_node).delete(admin_delete_node),
         )
-        .merge(crate::xboard_v1::xboard_v1_router());
+        .merge(crate::xboard_v1::xboard_v1_router())
+        .nest_service("/rules", ServeDir::new(&rules_dir));
 
     if FsPath::new(&static_dir).is_dir() {
         let index_file = format!("{}/index.html", static_dir.trim_end_matches('/'));
