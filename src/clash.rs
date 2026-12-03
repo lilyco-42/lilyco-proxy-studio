@@ -182,7 +182,13 @@ pub fn render_clash_yaml(
         "proxy-groups:\n\
          - name: \"🚀 节点选择\"\n\
            type: select\n\
-           proxies: [\"⚡ 自动测速\", \"♻️ 故障转移\", {members}, DIRECT]\n\
+           proxies: [\"⚡ 自动测速\", \"🎮 游戏低延迟\", \"♻️ 故障转移\", {members}, DIRECT]\n\
+         - name: \"🎮 游戏低延迟\"\n\
+           type: url-test\n\
+           url: https://www.gstatic.com/generate_204\n\
+           interval: 60\n\
+           tolerance: 20\n\
+           proxies: [{members}]\n\
          - name: \"⚡ 自动测速\"\n\
            type: url-test\n\
            url: https://www.gstatic.com/generate_204\n\
@@ -195,6 +201,21 @@ pub fn render_clash_yaml(
            interval: 120\n\
            proxies: [{members}]\n\
          rules:\n\
+         - DOMAIN-SUFFIX,steampowered.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,steamcommunity.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,riotgames.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,valorant.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,epicgames.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,blizzard.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,battle.net,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,ea.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,discord.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,discord.gg,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,vrchat.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,minecraft.net,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,xboxlive.com,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,playstation.net,🎮 游戏低延迟\n\
+         - DOMAIN-SUFFIX,nintendo.net,🎮 游戏低延迟\n\
          - DOMAIN-SUFFIX,cn,DIRECT\n\
          - GEOIP,CN,DIRECT,no-resolve\n\
          - MATCH,🚀 节点选择\n"
@@ -301,9 +322,15 @@ pub fn render_singbox_json(
         }
     }
 
-    let mut selector_members = vec!["auto".to_string()];
+    let mut selector_members = vec!["auto".to_string(), "game-auto".to_string()];
     selector_members.extend(tags.clone());
     selector_members.push("direct".to_string());
+
+    let auto_members = if tags.is_empty() {
+        vec!["direct".to_string()]
+    } else {
+        tags
+    };
 
     let mut full_outbounds = vec![
         serde_json::json!({
@@ -315,9 +342,17 @@ pub fn render_singbox_json(
         serde_json::json!({
             "type": "urltest",
             "tag": "auto",
-            "outbounds": if tags.is_empty() { vec!["direct".to_string()] } else { tags },
+            "outbounds": auto_members.clone(),
             "url": "https://www.gstatic.com/generate_204",
             "interval": "3m"
+        }),
+        serde_json::json!({
+            "type": "urltest",
+            "tag": "game-auto",
+            "outbounds": auto_members,
+            "url": "https://www.gstatic.com/generate_204",
+            "interval": "1m",
+            "tolerance": 20
         }),
     ];
     full_outbounds.extend(outbounds);
@@ -326,7 +361,20 @@ pub fn render_singbox_json(
     let doc = serde_json::json!({
         "log": { "level": "info" },
         "outbounds": full_outbounds,
-        "route": { "final": "proxy" }
+        "route": {
+            "rules": [
+                {
+                    "domain_suffix": [
+                        "steampowered.com", "steamcommunity.com", "riotgames.com",
+                        "valorant.com", "epicgames.com", "blizzard.com", "battle.net",
+                        "ea.com", "discord.com", "discord.gg", "vrchat.com",
+                        "minecraft.net", "xboxlive.com", "playstation.net", "nintendo.net"
+                    ],
+                    "outbound": "game-auto"
+                }
+            ],
+            "final": "proxy"
+        }
     });
     serde_json::to_string_pretty(&doc).unwrap_or_else(|_| "{}".to_string())
 }

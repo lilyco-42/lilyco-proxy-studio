@@ -284,17 +284,39 @@ impl Store {
             conn.execute(
                 "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["starter_40g", "轻量体验版", "适合日常查阅文档与轻量 AI 对话", 6.0, 40, 30, 100, 0],
+                params!["starter_40g", "轻量体验版", "低门槛入门 · 日常查文档 & 轻量 AI 对话", 6.0, 40, 30, 100, 0],
             )?;
             conn.execute(
                 "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["pro_100g", "标准极速版", "主力推荐 · 全节点解锁 + Clash Verge 秒级同步", 15.0, 100, 30, 300, 1],
+                params!["pro_100g", "标准极速版", "主力推荐 · AI 编程 + 流媒体 + Clash 秒级同步", 15.0, 100, 30, 300, 1],
             )?;
             conn.execute(
                 "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["ultra_220g", "尊享旗舰版", "重度开发 & 4K 流媒体 · 不限速优先通道", 30.0, 220, 30, 0, 0],
+                params!["game_pro_30d", "🎮 游戏加速专线月卡", "比 UU 便宜 34% · UDP Full-Cone 低抖动 + Steam/Valorant/CS2/VRChat 自动分流", 19.9, 80, 30, 200, 1],
+            )?;
+            conn.execute(
+                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
+                params!["ultra_220g", "尊享旗舰版", "重度开发 & 4K 流媒体 & 游戏全能 · 不限速优先通道", 30.0, 220, 30, 0, 0],
+            )?;
+            conn.execute(
+                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
+                params!["game_season_90d", "🏆 游戏+AI 全能季卡", "折合 ¥16.6/月（比 UU 季卡省 ¥38）· 90 天不限速高性价比锁客", 49.9, 300, 90, 0, 1],
+            )?;
+        } else {
+            // 兼容已有库：幂等补充游戏加速专线与全能季卡高 ROI 套餐
+            conn.execute(
+                "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
+                params!["game_pro_30d", "🎮 游戏加速专线月卡", "比 UU 便宜 34% · UDP Full-Cone 低抖动 + Steam/Valorant/CS2/VRChat 自动分流", 19.9, 80, 30, 200, 1],
+            )?;
+            conn.execute(
+                "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
+                params!["game_season_90d", "🏆 游戏+AI 全能季卡", "折合 ¥16.6/月（比 UU 季卡省 ¥38）· 90 天不限速高性价比锁客", 49.9, 300, 90, 0, 1],
             )?;
         }
 
