@@ -80,10 +80,13 @@ snapshot_wal_bundle() {
 snapshot_sqlite_online "lain42-ip" "/opt/studio-billing/billing.db" "$STAGE_DIR/lain42-prod/billing.db"
 snapshot_sqlite_online "lain42-ip" "/opt/proxy-panel/proxpanel.db" "$STAGE_DIR/lain42-prod/proxpanel.db"
 snapshot_sqlite_online "lain42-ip" "/opt/studio-billing/marketing.db" "$STAGE_DIR/lain42-prod/marketing.db"
+snapshot_sqlite_online "lain42-ip" "/opt/lilyco-proxy-studio/data/proxy-studio.db" "$STAGE_DIR/lain42-prod/proxy-studio.db"
+snapshot_sqlite_online "lain42-ip" "/opt/lilyco-biz-core/data/campus-mvp.db" "$STAGE_DIR/lain42-prod/campus-mvp.db"
 
-# 2. dev.lain42.top (Server B - Turso/libSQL WAL bundle, zero lock wait)
+# 2. dev.lain42.top (Server B - Turso/libSQL WAL bundle + SQLite online backup)
 snapshot_wal_bundle "lain42-dev" "/var/lib/lain42-portal/dev.db" "$STAGE_DIR/lain42-dev/dev-db-wal.tar.gz"
 snapshot_wal_bundle "lain42-dev" "/opt/lilyco-relay/data/lilyco-relay.db" "$STAGE_DIR/lain42-dev/lilyco-relay-db-wal.tar.gz"
+snapshot_sqlite_online "lain42-dev" "/opt/lilyco-biz-core/data/campus-mvp.db" "$STAGE_DIR/lain42-dev/campus-mvp-dev.db"
 
 # 3. Pack master tarball + SHA-256
 ARCHIVE="${BACKUP_ROOT}/lain42-dbs-${TS}.tar.gz"
