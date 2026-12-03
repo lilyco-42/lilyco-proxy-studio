@@ -623,18 +623,41 @@ impl Store {
     }
 
     /// 导出当前所有有效（已启用、未到期、未超额）用户的 UUID，兼容 `lain42-node-sync` 节点同步协议。
-    pub fn list_active_sync_users(&self, now_ts: i64) -> Result<Vec<(String, String)>, StoreError> {
+    /// 查询用户所属套餐的限速档位（Mbps，0 表示不限速）。
+    pub fn get_user_speed_limit_mbps(&self, user: &UserRecord) -> i64 {
+        let Ok(conn) = self.conn.lock() else {
+            return 0;
+        };
+        conn.query_row(
+            "SELECT speed_limit_mbps FROM plans WHERE name = ?1 OR code = ?1 LIMIT 1",
+            params![user.plan_name],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0)
+        .max(0)
+    }
+
+    pub fn list_active_sync_users(
+        &self,
+        now_ts: i64,
+    ) -> Result<Vec<(String, String, i64)>, StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         let mut stmt = conn.prepare(
-            "SELECT username, uuid FROM users
-             WHERE enabled = 1
-               AND (expire_at = 0 OR expire_at > ?1)
-               AND (total_bytes <= 0 OR (upload_bytes + download_bytes) < total_bytes)
-             ORDER BY id ASC",
+            "SELECT u.username, u.uuid, COALESCE(p.speed_limit_mbps, 0)
+             FROM users u
+             LEFT JOIN plans p ON p.name = u.plan_name OR p.code = u.plan_name
+             WHERE u.enabled = 1
+               AND (u.expire_at = 0 OR u.expire_at > ?1)
+               AND (u.total_bytes <= 0 OR (u.upload_bytes + u.download_bytes) < u.total_bytes)
+             ORDER BY u.id ASC",
         )?;
         let rows = stmt
             .query_map(params![now_ts], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?.max(0),
+                ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(rows)
@@ -1452,18 +1475,24 @@ impl Store {
         Ok((plan_price, final_price, coupon))
     }
 
-    pub fn list_uniproxy_users(&self, now_ts: i64) -> Result<Vec<(i64, String)>, StoreError> {
+    pub fn list_uniproxy_users(&self, now_ts: i64) -> Result<Vec<(i64, String, i64)>, StoreError> {
         let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
-            "SELECT id, uuid FROM users
-             WHERE enabled = 1
-               AND (expire_at = 0 OR expire_at > ?1)
-               AND (total_bytes <= 0 OR (upload_bytes + download_bytes) < total_bytes)
-             ORDER BY id ASC",
+            "SELECT u.id, u.uuid, COALESCE(p.speed_limit_mbps, 0)
+             FROM users u
+             LEFT JOIN plans p ON p.name = u.plan_name OR p.code = u.plan_name
+             WHERE u.enabled = 1
+               AND (u.expire_at = 0 OR u.expire_at > ?1)
+               AND (u.total_bytes <= 0 OR (u.upload_bytes + u.download_bytes) < u.total_bytes)
+             ORDER BY u.id ASC",
         )?;
         let rows = stmt
             .query_map(params![now_ts], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?.max(0),
+                ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(rows)

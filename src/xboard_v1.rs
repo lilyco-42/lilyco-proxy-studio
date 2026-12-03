@@ -126,15 +126,16 @@ async fn client_subscribe(
     let fmt = detect_sub_format(q.format.as_deref().or(q.flag.as_deref()), ua);
     let now = Utc::now().timestamp();
     let userinfo = format_subscription_userinfo(&user);
+    let speed_limit_mbps = st.store.get_user_speed_limit_mbps(&user);
 
     let (body, content_type, filename) = match fmt {
         SubFormat::ClashYaml => (
-            render_clash_yaml(&user, &nodes, now),
+            render_clash_yaml(&user, &nodes, now, speed_limit_mbps),
             "text/yaml; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.yaml\"",
         ),
         SubFormat::SingBoxJson => (
-            render_singbox_json(&user, &nodes, now),
+            render_singbox_json(&user, &nodes, now, speed_limit_mbps),
             "application/json; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.json\"",
         ),
@@ -272,9 +273,14 @@ async fn uniproxy_users(
         Ok(rows) => {
             let users: Vec<serde_json::Value> = rows
                 .into_iter()
-                .map(
-                    |(id, uuid)| serde_json::json!({ "id": id, "uuid": uuid, "speed_limit": null }),
-                )
+                .map(|(id, uuid, speed_limit_mbps)| {
+                    let speed_limit = if speed_limit_mbps > 0 {
+                        Some(speed_limit_mbps)
+                    } else {
+                        None
+                    };
+                    serde_json::json!({ "id": id, "uuid": uuid, "speed_limit": speed_limit })
+                })
                 .collect();
             Json(serde_json::json!({ "users": users })).into_response()
         }

@@ -87,8 +87,13 @@ fn unavailability_reason(user: &UserRecord, now_ts: i64) -> Option<&'static str>
     }
 }
 
-/// 生成标准 Clash Verge / Mihomo YAML 订阅配置（防 YAML 注入）。
-pub fn render_clash_yaml(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -> String {
+/// 生成标准 Clash Verge / Mihomo YAML 订阅配置（防 YAML 注入，支持 Hysteria2 分档限速）。
+pub fn render_clash_yaml(
+    user: &UserRecord,
+    nodes: &[NodeRecord],
+    now_ts: i64,
+    speed_limit_mbps: i64,
+) -> String {
     let mut yaml = String::from(
         "mixed-port: 7890\n\
          allow-lan: false\n\
@@ -128,8 +133,13 @@ pub fn render_clash_yaml(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -
                 .unwrap_or_default();
             match node.protocol.as_str() {
                 "hysteria2" => {
+                    let speed_part = if speed_limit_mbps > 0 {
+                        format!(", up: \"{speed_limit_mbps} Mbps\", down: \"{speed_limit_mbps} Mbps\"")
+                    } else {
+                        String::new()
+                    };
                     yaml.push_str(&format!(
-                        "  - {{ name: \"{name}\", type: hysteria2, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", skip-cert-verify: true{dialer_part} }}\n",
+                        "  - {{ name: \"{name}\", type: hysteria2, server: \"{host}\", port: {}, password: \"{safe_uuid}\", sni: \"{sni}\", skip-cert-verify: true{speed_part}{dialer_part} }}\n",
                         node.port
                     ));
                 }
@@ -193,8 +203,13 @@ pub fn render_clash_yaml(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -
     yaml
 }
 
-/// 生成 sing-box 1.10+ / Hiddify 原生 JSON 订阅配置（可通过 `sing-box check` 实机校验）。
-pub fn render_singbox_json(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64) -> String {
+/// 生成 sing-box 1.10+ / Hiddify 原生 JSON 订阅配置（支持 Hysteria2 分档限速 `up_mbps`/`down_mbps`）。
+pub fn render_singbox_json(
+    user: &UserRecord,
+    nodes: &[NodeRecord],
+    now_ts: i64,
+    speed_limit_mbps: i64,
+) -> String {
     let mut outbounds: Vec<serde_json::Value> = Vec::new();
     let mut tags: Vec<String> = Vec::new();
     let safe_uuid = sanitize_yaml_scalar(&user.uuid);
@@ -217,14 +232,23 @@ pub fn render_singbox_json(user: &UserRecord, nodes: &[NodeRecord], now_ts: i64)
             }
             tags.push(name.clone());
             let mut outbound = match node.protocol.as_str() {
-                "hysteria2" => serde_json::json!({
-                    "type": "hysteria2",
-                    "tag": name,
-                    "server": host,
-                    "server_port": node.port,
-                    "password": safe_uuid,
-                    "tls": { "enabled": true, "server_name": sni, "insecure": true }
-                }),
+                "hysteria2" => {
+                    let mut hy2 = serde_json::json!({
+                        "type": "hysteria2",
+                        "tag": name,
+                        "server": host,
+                        "server_port": node.port,
+                        "password": safe_uuid,
+                        "tls": { "enabled": true, "server_name": sni, "insecure": true }
+                    });
+                    if speed_limit_mbps > 0 {
+                        if let Some(obj) = hy2.as_object_mut() {
+                            obj.insert("up_mbps".to_string(), serde_json::json!(speed_limit_mbps));
+                            obj.insert("down_mbps".to_string(), serde_json::json!(speed_limit_mbps));
+                        }
+                    }
+                    hy2
+                }
                 "tuic" => serde_json::json!({
                     "type": "tuic",
                     "tag": name,

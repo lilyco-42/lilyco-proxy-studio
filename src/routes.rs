@@ -492,6 +492,7 @@ pub struct SubQuery {
 pub struct SyncUserItem {
     pub username: String,
     pub uuid: String,
+    pub speed_limit_mbps: i64,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -725,15 +726,16 @@ fn render_subscription_response(
     let fmt = detect_sub_format(explicit_format, ua);
     let now = Utc::now().timestamp();
     let userinfo = format_subscription_userinfo(&user);
+    let speed_limit_mbps = st.store.get_user_speed_limit_mbps(&user);
 
     let (body, content_type, filename) = match fmt {
         SubFormat::ClashYaml => (
-            render_clash_yaml(&user, &nodes, now),
+            render_clash_yaml(&user, &nodes, now, speed_limit_mbps),
             "text/yaml; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.yaml\"",
         ),
         SubFormat::SingBoxJson => (
-            render_singbox_json(&user, &nodes, now),
+            render_singbox_json(&user, &nodes, now, speed_limit_mbps),
             "application/json; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.json\"",
         ),
@@ -1181,7 +1183,11 @@ async fn list_active_sync_users(State(st): State<AppState>, headers: HeaderMap) 
         Ok(rows) => {
             let users: Vec<SyncUserItem> = rows
                 .into_iter()
-                .map(|(username, uuid)| SyncUserItem { username, uuid })
+                .map(|(username, uuid, speed_limit_mbps)| SyncUserItem {
+                    username,
+                    uuid,
+                    speed_limit_mbps,
+                })
                 .collect();
             Json(serde_json::json!({
                 "ok": true,
