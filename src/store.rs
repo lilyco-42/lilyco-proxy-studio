@@ -306,8 +306,13 @@ impl Store {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
                 params!["game_season_90d", "🏆 游戏+AI 全能季卡", "折合 ¥16.6/月（比 UU 季卡省 ¥38）· 90 天不限速高性价比锁客", 49.9, 300, 90, 0, 1],
             )?;
+            conn.execute(
+                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
+                params!["evergreen_120g", "💎 不限时按量包（365天）", "对标雷神可暂停体验 · 轻度/周末游戏与备用防失联首选，用完为止不浪费", 39.9, 120, 365, 0, 1],
+            )?;
         } else {
-            // 兼容已有库：幂等补充游戏加速专线与全能季卡高 ROI 套餐
+            // 兼容已有库：幂等补充游戏加速专线、全能季卡与不限时按量包高 ROI 套餐
             conn.execute(
                 "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
@@ -317,6 +322,11 @@ impl Store {
                 "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
                 params!["game_season_90d", "🏆 游戏+AI 全能季卡", "折合 ¥16.6/月（比 UU 季卡省 ¥38）· 90 天不限速高性价比锁客", 49.9, 300, 90, 0, 1],
+            )?;
+            conn.execute(
+                "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
+                params!["evergreen_120g", "💎 不限时按量包（365天）", "对标雷神可暂停体验 · 轻度/周末游戏与备用防失联首选，用完为止不浪费", 39.9, 120, 365, 0, 1],
             )?;
         }
 
