@@ -2,8 +2,9 @@
 //! Allows existing V2bX, XrayR, Clash Verge, sing-box, and Xboard clients to connect seamlessly.
 
 use crate::clash::{
-    detect_sub_format, format_subscription_userinfo, render_base64_uris, render_clash_yaml,
-    render_singbox_json, SubFormat,
+    detect_sub_format, format_subscription_userinfo, render_base64_uris,
+    render_clash_yaml_with_rules, render_singbox_json_with_rules, rule_provider_url, SubFormat,
+    SubscriptionRenderOptions,
 };
 use crate::routes::{check_admin_token, map_store_error, AppState};
 use axum::extract::{Query, State};
@@ -126,16 +127,21 @@ async fn client_subscribe(
     let fmt = detect_sub_format(q.format.as_deref().or(q.flag.as_deref()), ua);
     let now = Utc::now().timestamp();
     let userinfo = format_subscription_userinfo(&user);
-    let speed_limit_mbps = st.store.get_user_speed_limit_mbps(&user);
+    let rules = rule_provider_url(&st.config.public_base_url);
+    let options = SubscriptionRenderOptions {
+        now_ts: now,
+        speed_limit_mbps: st.store.get_user_speed_limit_mbps(&user),
+        rule_provider_url: &rules,
+    };
 
     let (body, content_type, filename) = match fmt {
         SubFormat::ClashYaml => (
-            render_clash_yaml(&user, &nodes, now, speed_limit_mbps),
+            render_clash_yaml_with_rules(&user, &nodes, options),
             "text/yaml; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.yaml\"",
         ),
         SubFormat::SingBoxJson => (
-            render_singbox_json(&user, &nodes, now, speed_limit_mbps),
+            render_singbox_json_with_rules(&user, &nodes, options),
             "application/json; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.json\"",
         ),
@@ -162,20 +168,16 @@ async fn client_subscribe(
 
 async fn passport_login(State(st): State<AppState>, Json(body): Json<LoginBody>) -> Response {
     let key = body.username_or_token.trim();
-    if let Ok(Some(u)) = st.store.find_user_by_token(key) {
-        return Json(serde_json::json!({ "ok": true, "data": u })).into_response();
-    }
-    if let Ok(users) = st.store.list_users() {
-        if let Some(u) = users
-            .into_iter()
-            .find(|u| u.username == key || (!u.email.is_empty() && u.email == key))
-        {
-            return Json(serde_json::json!({ "ok": true, "data": u })).into_response();
+    match st.store.find_user_by_token(key) {
+        Ok(Some(user)) => {
+            return Json(serde_json::json!({ "ok": true, "data": user })).into_response();
         }
+        Ok(None) => {}
+        Err(error) => return map_store_error(error),
     }
     (
-        StatusCode::NOT_FOUND,
-        Json(serde_json::json!({ "ok": false, "code": "E_NOT_FOUND", "message": "account not found" })),
+        StatusCode::UNAUTHORIZED,
+        Json(serde_json::json!({ "ok": false, "code": "E_UNAUTHORIZED", "message": "invalid subscription token" })),
     )
         .into_response()
 }

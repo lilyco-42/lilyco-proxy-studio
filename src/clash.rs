@@ -61,6 +61,19 @@ pub fn sanitize_yaml_scalar(input: &str) -> String {
 /// 采用 anti-AD（MIT）：https://github.com/privacy-protection-tools/anti-AD
 const RULE_PROVIDER_BASE_URL: &str = "https://lain42.top/proxy-studio/rules";
 
+pub(crate) struct SubscriptionRenderOptions<'a> {
+    pub now_ts: i64,
+    pub speed_limit_mbps: i64,
+    pub rule_provider_url: &'a str,
+}
+
+pub(crate) fn rule_provider_url(public_base_url: &str) -> String {
+    if public_base_url.is_empty() {
+        return RULE_PROVIDER_BASE_URL.to_owned();
+    }
+    format!("{}/rules", public_base_url.trim_end_matches('/'))
+}
+
 /// 后台遥测 / 崩溃日志 / 埋点域名：默认拦截以节省代理额度（Clash 端为可切换的「🛡️ 遥测省流拦截」组）。
 /// 只放确认纯上报的域名，绝不放 ChatGPT / Gemini / GitHub 等业务域名。
 const TELEMETRY_BLOCK_SUFFIXES: &[&str] = &[
@@ -181,6 +194,27 @@ pub fn render_clash_yaml(
     now_ts: i64,
     speed_limit_mbps: i64,
 ) -> String {
+    render_clash_yaml_with_rules(
+        user,
+        nodes,
+        SubscriptionRenderOptions {
+            now_ts,
+            speed_limit_mbps,
+            rule_provider_url: RULE_PROVIDER_BASE_URL,
+        },
+    )
+}
+
+pub(crate) fn render_clash_yaml_with_rules(
+    user: &UserRecord,
+    nodes: &[NodeRecord],
+    options: SubscriptionRenderOptions<'_>,
+) -> String {
+    let SubscriptionRenderOptions {
+        now_ts,
+        speed_limit_mbps,
+        rule_provider_url,
+    } = options;
     let mut yaml = String::from(
         "mixed-port: 7890\n\
          allow-lan: false\n\
@@ -446,7 +480,7 @@ pub fn render_clash_yaml(
         auto_members = auto_members,
         tcp_members = tcp_members,
         traffic_rules = traffic_rules,
-        rule_provider_url = RULE_PROVIDER_BASE_URL,
+        rule_provider_url = rule_provider_url,
     ));
 
     yaml
@@ -459,6 +493,27 @@ pub fn render_singbox_json(
     now_ts: i64,
     speed_limit_mbps: i64,
 ) -> String {
+    render_singbox_json_with_rules(
+        user,
+        nodes,
+        SubscriptionRenderOptions {
+            now_ts,
+            speed_limit_mbps,
+            rule_provider_url: RULE_PROVIDER_BASE_URL,
+        },
+    )
+}
+
+pub(crate) fn render_singbox_json_with_rules(
+    user: &UserRecord,
+    nodes: &[NodeRecord],
+    options: SubscriptionRenderOptions<'_>,
+) -> String {
+    let SubscriptionRenderOptions {
+        now_ts,
+        speed_limit_mbps,
+        rule_provider_url,
+    } = options;
     let mut outbounds: Vec<serde_json::Value> = Vec::new();
     let mut tags: Vec<String> = Vec::new();
     let safe_uuid = sanitize_yaml_scalar(&user.uuid);
@@ -671,7 +726,7 @@ pub fn render_singbox_json(
                     "tag": "anti-ad",
                     "type": "remote",
                     "format": "source",
-                    "url": format!("{RULE_PROVIDER_BASE_URL}/anti-ad-singbox.json"),
+                    "url": format!("{rule_provider_url}/anti-ad-singbox.json"),
                     "download_detour": "direct",
                     "update_interval": "24h"
                 },
@@ -679,7 +734,7 @@ pub fn render_singbox_json(
                     "tag": "cn-domains",
                     "type": "remote",
                     "format": "source",
-                    "url": format!("{RULE_PROVIDER_BASE_URL}/cn-domains-singbox.json"),
+                    "url": format!("{rule_provider_url}/cn-domains-singbox.json"),
                     "download_detour": "direct",
                     "update_interval": "24h"
                 }

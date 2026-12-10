@@ -1,6 +1,7 @@
 use crate::clash::{
-    detect_sub_format, format_subscription_userinfo, render_base64_uris, render_clash_yaml,
-    render_singbox_json, SubFormat,
+    detect_sub_format, format_subscription_userinfo, render_base64_uris,
+    render_clash_yaml_with_rules, render_singbox_json_with_rules, rule_provider_url, SubFormat,
+    SubscriptionRenderOptions,
 };
 use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRecord};
 use crate::config::AppConfig;
@@ -814,16 +815,21 @@ fn render_subscription_response(
     let fmt = detect_sub_format(explicit_format, ua);
     let now = Utc::now().timestamp();
     let userinfo = format_subscription_userinfo(&user);
-    let speed_limit_mbps = st.store.get_user_speed_limit_mbps(&user);
+    let rules = rule_provider_url(&st.config.public_base_url);
+    let options = SubscriptionRenderOptions {
+        now_ts: now,
+        speed_limit_mbps: st.store.get_user_speed_limit_mbps(&user),
+        rule_provider_url: &rules,
+    };
 
     let (body, content_type, filename) = match fmt {
         SubFormat::ClashYaml => (
-            render_clash_yaml(&user, &nodes, now, speed_limit_mbps),
+            render_clash_yaml_with_rules(&user, &nodes, options),
             "text/yaml; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.yaml\"",
         ),
         SubFormat::SingBoxJson => (
-            render_singbox_json(&user, &nodes, now, speed_limit_mbps),
+            render_singbox_json_with_rules(&user, &nodes, options),
             "application/json; charset=utf-8",
             "attachment; filename=\"Lilyco-Proxy.json\"",
         ),
@@ -859,7 +865,12 @@ async fn list_plans(State(st): State<AppState>) -> Response {
 #[utoipa::path(get, path = "/api/v1/nodes", responses((status = 200, body = Vec<NodeRecord>)))]
 async fn list_nodes(State(st): State<AppState>) -> Response {
     match st.store.list_nodes(true) {
-        Ok(nodes) => Json(serde_json::json!({ "ok": true, "data": nodes })).into_response(),
+        Ok(mut nodes) => {
+            for node in &mut nodes {
+                node.extra_json = None;
+            }
+            Json(serde_json::json!({ "ok": true, "data": nodes })).into_response()
+        }
         Err(e) => map_store_err(e),
     }
 }

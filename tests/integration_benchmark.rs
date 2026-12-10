@@ -92,6 +92,55 @@ async fn rule_provider_files_are_served_publicly() {
 }
 
 #[tokio::test]
+async fn configured_subscription_origin_is_used_by_both_route_families() {
+    let temp = NamedTempFile::new().expect("temp db");
+    let path = temp.path().to_string_lossy().into_owned();
+    let store = Store::open(&path).expect("open sqlite store");
+    let config = Arc::new(AppConfig {
+        db_path: path,
+        static_dir: "/nonexistent".into(),
+        public_base_url: "https://lilyco42.top".into(),
+        ..AppConfig::default()
+    });
+    let app = build_router(AppState::new(store, config));
+    for path in [
+        "/sub/demo_token_2026?format=clash",
+        "/api/v1/client/subscribe?token=demo_token_2026&flag=singbox",
+    ] {
+        let (status, _, body) = send_json(&app, Method::GET, path, None, &[]).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("https://lilyco42.top/rules/anti-ad"));
+        assert!(!body.contains("https://lain42.top/proxy-studio/rules/"));
+    }
+}
+
+#[tokio::test]
+async fn subscriber_login_requires_the_subscription_token() {
+    let (app, _, _db) = make_app(TEST_ADMIN_TOKEN);
+    for id in ["demo", "demo@lilyco.dev"] {
+        let (status, _, body) = send_json(
+            &app,
+            Method::POST,
+            "/api/v1/passport/auth/login",
+            Some(json!({ "username_or_token": id })),
+            &[],
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert!(!body.contains("sub_token"));
+    }
+    let (status, _, _) = send_json(
+        &app,
+        Method::POST,
+        "/api/v1/passport/auth/login",
+        Some(json!({ "username_or_token": "demo_token_2026" })),
+        &[],
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn clash_verge_ua_returns_yaml_userinfo_and_security_headers() {
     let (app, _store, _tmp) = make_app(TEST_ADMIN_TOKEN);
     let (status, headers, body) = send_json(
