@@ -198,7 +198,7 @@ export function SubscriberExtras({
                 <input
                   value={loginInput}
                   onChange={(e) => setLoginInput(e.target.value)}
-                  placeholder="输入用户名或订阅 Token"
+                  placeholder="输入订阅 Token"
                   className={`${INPUT_CLS} flex-1 font-mono`}
                 />
                 <button

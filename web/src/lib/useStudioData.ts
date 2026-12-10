@@ -48,7 +48,7 @@ export interface StudioData {
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
 
 export function useStudioData(): StudioData {
-  const [subToken, setSubToken] = useState("demo_token_2026");
+  const [subToken, setSubToken] = useState("");
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? "");
   const [adminAuthed, setAdminAuthed] = useState(false);
 
@@ -76,7 +76,7 @@ export function useStudioData(): StudioData {
     setPublicError(null);
     try {
       const [p, pl, nd, anns] = await Promise.all([
-        proxyApi.getPortal(subToken).catch(() => null),
+        subToken ? proxyApi.getPortal(subToken).catch(() => null) : Promise.resolve(null),
         proxyApi.listPlans(),
         proxyApi.listNodes(),
         proxyApi.listAnnouncements().catch(() => []),
