@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { showWallet } from "./wallet";
 import {
   proxyApi,
   type AdminOverview,
@@ -46,9 +47,12 @@ export interface StudioData {
 }
 
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
+const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
 
 export function useStudioData(): StudioData {
-  const [subToken, setSubToken] = useState("");
+  const [subToken, setSubToken] = useState(
+    () => showWallet ? sessionStorage.getItem(WALLET_SESSION_TOKEN) ?? "" : "",
+  );
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? "");
   const [adminAuthed, setAdminAuthed] = useState(false);
 
@@ -70,6 +74,12 @@ export function useStudioData(): StudioData {
   const [coupons, setCoupons] = useState<CouponRecord[]>([]);
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!showWallet) return;
+    if (subToken) sessionStorage.setItem(WALLET_SESSION_TOKEN, subToken);
+    else sessionStorage.removeItem(WALLET_SESSION_TOKEN);
+  }, [subToken]);
 
   const fetchPublic = useCallback(async () => {
     setPublicLoading(true);

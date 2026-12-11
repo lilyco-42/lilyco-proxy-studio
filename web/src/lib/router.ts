@@ -84,6 +84,7 @@ export const ROUTES: Record<RoutePath, RouteMeta> = {
 
 function parseHash(): RoutePath {
   const raw = window.location.hash.replace(/^#/, "").trim();
+  if (!raw && new URLSearchParams(window.location.search).has("order_no")) return "/shop";
   if (raw === "" || raw === "/") return "/home";
   if (raw === "/admin") return "/admin/overview";
   if (raw in ROUTES) return raw as RoutePath;
@@ -102,7 +103,7 @@ export function useHashRoute(): [RoutePath, (path: RoutePath) => void] {
 
   useEffect(() => {
     if (!window.location.hash) {
-      window.location.hash = "#/home";
+      window.location.hash = `#${parseHash()}`;
     }
     const onHashChange = () => setRoute(parseHash());
     window.addEventListener("hashchange", onHashChange);
