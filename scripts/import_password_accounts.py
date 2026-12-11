@@ -12,8 +12,9 @@ and an existing subscription is linked by email only when that email maps to exa
 user (shared addresses are never auto-linked).
 
 Usage:
-    # Dry run against a local copy
-    python3 scripts/import_password_accounts.py --source /tmp/dev-copy2.db --dry-run
+    # Dry run against local copies (dev.db first so newer passwords win over billing.db)
+    python3 scripts/import_password_accounts.py --source /tmp/dev-copy2.db \
+        --source /tmp/billing.db --target /tmp/proxy-copy.db --dry-run
 
     # Real import (run on the production host, DB path is local there)
     python3 scripts/import_password_accounts.py \
@@ -37,13 +38,22 @@ class Account:
     password_hash: str
 
 
-def load_source(path: str) -> list[Account]:
+def load_source(path: str) -> tuple[list[Account], set[str]]:
+    """Reads dev.lain42.top `studio_users` or lain42.top billing `users`."""
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    rows = conn.execute(
-        "SELECT username, email, password_hash FROM studio_users ORDER BY id"
-    ).fetchall()
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "studio_users" in tables:
+        query = "SELECT username, email, password_hash FROM studio_users ORDER BY id"
+    elif "users" in tables and "pass_salt" in {r[1] for r in conn.execute("PRAGMA table_info(users)")}:
+        # The billing service stores the same Python scrypt output split into two columns.
+        query = "SELECT username, email, 'scrypt$' || pass_salt || '$' || pass_hash FROM users ORDER BY id"
+    else:
+        conn.close()
+        raise SystemExit(f"[fail] {path}: no studio_users or billing users table")
+    rows = conn.execute(query).fetchall()
     conn.close()
     accounts: list[Account] = []
+    seen = {(row[0] or "").strip().lower() for row in rows}
     for username, email, password_hash in rows:
         username = (username or "").strip()
         email = (email or "").strip()
@@ -55,7 +65,7 @@ def load_source(path: str) -> list[Account]:
         if not password_hash.startswith("scrypt$"):
             continue
         accounts.append(Account(username=username, email=email, password_hash=password_hash))
-    return accounts
+    return accounts, seen
 
 
 def ensure_tables(conn: sqlite3.Connection) -> None:
@@ -80,26 +90,34 @@ def linkable_user(conn: sqlite3.Connection, email: str) -> int | None:
     if not email:
         return None
     rows = conn.execute(
-        "SELECT id FROM users WHERE lower(trim(email))=?1 LIMIT 2", (email,)
+        "SELECT id FROM users WHERE lower(trim(email))=? LIMIT 2", (email,)
     ).fetchall()
     if len(rows) != 1:
         return None
     user_id = rows[0][0]
     # `user_id` is unique, so a subscription can be claimed by only one credential.
     taken = conn.execute(
-        "SELECT 1 FROM account_credentials WHERE user_id=?1 LIMIT 1", (user_id,)
+        "SELECT 1 FROM account_credentials WHERE user_id=? LIMIT 1", (user_id,)
     ).fetchone()
     return None if taken else user_id
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", required=True, help="old portal dev.db (or a copy of it)")
+    parser.add_argument("--source", required=True, action="append",
+                        help="dev.lain42.top dev.db or lain42.top billing.db; repeat to merge, first wins")
     parser.add_argument("--target", required=True, help="production proxy-studio.db")
     parser.add_argument("--dry-run", action="store_true", help="report only, never write")
     args = parser.parse_args()
 
-    accounts = load_source(args.source)
+    # An earlier source owns its usernames even when its hash is not portable, so an
+    # older billing.db password never revives an account changed on dev.lain42.top.
+    accounts: list[Account] = []
+    owned: set[str] = set()
+    for path in args.source:
+        loaded, seen = load_source(path)
+        accounts += [a for a in loaded if a.username.lower() not in owned]
+        owned |= seen
     print(f"[source] {len(accounts)} portable scrypt accounts")
 
     conn = sqlite3.connect(args.target, timeout=10)
@@ -107,12 +125,15 @@ def main() -> int:
     if not args.dry_run:
         ensure_tables(conn)
 
+    has_table = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_credentials'"
+    ).fetchone()
     existing = (
         {
             row["username"].strip().lower()
             for row in conn.execute("SELECT username FROM account_credentials")
         }
-        if not args.dry_run
+        if has_table
         else set()
     )
 
@@ -124,9 +145,10 @@ def main() -> int:
             if key in existing:
                 skipped += 1
                 continue
-            user_id = linkable_user(conn, account.email)
+            user_id = linkable_user(conn, account.email) if has_table or not args.dry_run else None
             if args.dry_run:
                 print(f"  would import {account.username!r} <{account.email or '-'}> -> user {user_id}")
+                existing.add(key)
                 inserted += 1
                 if user_id:
                     linked += 1
@@ -134,8 +156,8 @@ def main() -> int:
             conn.execute(
                 """INSERT INTO account_credentials
                    (username, email, password_hash, user_id, source, created_at, updated_at)
-                   VALUES (?1, ?2, ?3, ?4, 'lain42', ?5, ?5)""",
-                (account.username, account.email, account.password_hash, user_id, now),
+                   VALUES (?, ?, ?, ?, 'lain42', ?, ?)""",
+                (account.username, account.email, account.password_hash, user_id, now, now),
             )
             existing.add(key)
             inserted += 1
