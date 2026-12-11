@@ -15,6 +15,7 @@ export type WalletStatus = {
   afdian: boolean;
 };
 
+export type WalletQuote = { amount_fen: number; points: number };
 export type WalletBalance = { balance: number; paid_balance: number; bonus_balance: number };
 export type StripePack = { product: string; price_cny: number; points_credit: number };
 export type UsdtQuote = {
@@ -75,7 +76,7 @@ export const wallet = {
   usdtStatus: (token: string, order: string) =>
     call<{ data: Pick<UsdtQuote, "status"> }>(`/usdt/intents/${encodeURIComponent(order)}`, token),
   price: (token: string, planCode: string, coupon: string) =>
-    call<{ data: { points: number } }>("/purchase/quote", token, { plan_code: planCode, coupon }),
+    call<{ data: WalletQuote }>("/purchase/quote", token, { plan_code: planCode, coupon }),
   purchase: (token: string, order: { plan_code: string; coupon: string; reference: string; max_points: number }) =>
     call<{ data: { order_no: string; points_spent: number; node_delivery: string } }>("/purchase", token, order),
 };
