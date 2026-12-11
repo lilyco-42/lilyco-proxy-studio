@@ -335,53 +335,78 @@ impl Store {
     fn seed_defaults(&self) -> Result<(), StoreError> {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         let plan_count: i64 = conn.query_row("SELECT COUNT(*) FROM plans", [], |r| r.get(0))?;
-        if plan_count == 0 {
-            conn.execute(
-                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["starter_40g", "轻量体验版", "低门槛入门 · 日常查文档 & 轻量 AI 对话", 6.0, 40, 30, 100, 0],
-            )?;
-            conn.execute(
-                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["pro_100g", "标准极速版", "主力推荐 · AI 编程 + 流媒体 + Clash 秒级同步", 15.0, 100, 30, 300, 1],
-            )?;
-            conn.execute(
-                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["game_pro_30d", "🎮 游戏加速专线月卡", "比 UU 便宜 34% · UDP Full-Cone 低抖动 + Steam/Valorant/CS2/VRChat 自动分流", 19.9, 80, 30, 200, 1],
-            )?;
-            conn.execute(
-                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["ultra_220g", "尊享旗舰版", "重度开发 & 4K 流媒体 & 游戏全能 · 不限速优先通道", 30.0, 220, 30, 0, 0],
-            )?;
-            conn.execute(
-                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["game_season_90d", "🏆 游戏+AI 全能季卡", "折合 ¥16.6/月（比 UU 季卡省 ¥38）· 90 天不限速高性价比锁客", 49.9, 300, 90, 0, 1],
-            )?;
-            conn.execute(
-                "INSERT INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["evergreen_120g", "💎 不限时按量包（365天）", "对标雷神可暂停体验 · 轻度/周末游戏与备用防失联首选，用完为止不浪费", 39.9, 120, 365, 0, 1],
-            )?;
-        } else {
-            // 兼容已有库：幂等补充游戏加速专线、全能季卡与不限时按量包高 ROI 套餐
+        // Retail catalog is the Go / Plus / Pro ladder, anchored at ¥30 / 220 GB.
+        // Higher tiers get a volume discount (¥0.136 -> ¥0.091 per GB) so an
+        // upgrade is always cheaper per gigabyte than stacking Go purchases.
+        for (code, name, tagline, price, gb, days, speed, featured) in [
+            (
+                "go_30d",
+                "Go",
+                "入门首选 · 日常查资料、AI 对话与轻量流媒体",
+                30.0,
+                220,
+                30,
+                300,
+                0,
+            ),
+            (
+                "plus_30d",
+                "Plus",
+                "主力推荐 · AI 编程 + 4K 流媒体 + 全节点秒级同步",
+                100.0,
+                800,
+                30,
+                0,
+                1,
+            ),
+            (
+                "pro_200_30d",
+                "Pro",
+                "重度开发 · 多设备并发与大流量下载",
+                200.0,
+                1800,
+                30,
+                0,
+                0,
+            ),
+            (
+                "pro_500_30d",
+                "Pro",
+                "团队与工作室 · 长期高负载不限速通道",
+                500.0,
+                5000,
+                30,
+                0,
+                0,
+            ),
+            (
+                "pro_1000_30d",
+                "Pro",
+                "旗舰满配 · 最大流量与优先线路",
+                1000.0,
+                11000,
+                30,
+                0,
+                0,
+            ),
+        ] {
+            // `INSERT OR IGNORE` keeps an admin-edited price intact on restart
+            // while still adding tiers that a fresh or older database lacks.
             conn.execute(
                 "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["game_pro_30d", "🎮 游戏加速专线月卡", "比 UU 便宜 34% · UDP Full-Cone 低抖动 + Steam/Valorant/CS2/VRChat 自动分流", 19.9, 80, 30, 200, 1],
+                params![code, name, tagline, price, gb, days, speed, featured],
             )?;
+        }
+        if plan_count > 0 {
+            // Retire the pre-Go/Plus/Pro catalog from the shop. Rows stay so
+            // `orders.plan_code` history keeps resolving; existing subscribers
+            // are unaffected because plan_name/total_bytes/expire_at are
+            // snapshotted on their user row.
             conn.execute(
-                "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["game_season_90d", "🏆 游戏+AI 全能季卡", "折合 ¥16.6/月（比 UU 季卡省 ¥38）· 90 天不限速高性价比锁客", 49.9, 300, 90, 0, 1],
-            )?;
-            conn.execute(
-                "INSERT OR IGNORE INTO plans (code, name, tagline, price_cny, traffic_gb, duration_days, speed_limit_mbps, featured, enabled)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
-                params!["evergreen_120g", "💎 不限时按量包（365天）", "对标雷神可暂停体验 · 轻度/周末游戏与备用防失联首选，用完为止不浪费", 39.9, 120, 365, 0, 1],
+                "UPDATE plans SET enabled=0 WHERE code IN
+                 ('starter_40g','pro_100g','game_pro_30d','ultra_220g','game_season_90d','evergreen_120g')",
+                [],
             )?;
         }
 

@@ -64,7 +64,7 @@ def run_cycle(idx: int):
         before, _ = parse_userinfo(SUB_URL)
         checks_ok = (
             check_text(f"{API_BASE}/api/v1/nodes/quality", '"ok":true')
-            and check_text(f"{API_BASE}/api/v1/plans", "game_pro_30d")
+            and check_text(f"{API_BASE}/api/v1/plans", "go_30d")
             and check_text(f"{API_BASE}/sub/demo_token_2026", "🎮 游戏低延迟")
         )
 

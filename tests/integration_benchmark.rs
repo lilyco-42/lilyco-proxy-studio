@@ -219,7 +219,7 @@ async fn checkout_creates_pending_order_and_idempotent_confirm_prevents_double_s
         &app,
         Method::POST,
         "/api/v1/orders/checkout",
-        Some(json!({ "sub_token": "demo_token_2026", "plan_code": "ultra_220g" })),
+        Some(json!({ "sub_token": "demo_token_2026", "plan_code": "go_30d" })),
         &[],
     )
     .await;
@@ -685,26 +685,26 @@ async fn xboard_v1_compat_subscribe_coupon_cancel_reset_and_uniproxy() {
     assert!(hdr_sub.get("subscription-userinfo").is_some());
     assert!(body_sub.contains("proxies:"));
 
-    // 2. Coupon preview (/api/v1/user/coupon/check): pro_100g (15.0) with WELCOME20 (20%) -> 12.0
+    // 2. Coupon preview (/api/v1/user/coupon/check): go_30d (30.0) with WELCOME20 (20%) -> 24.0
     let (st_cp, _, body_cp) = send_json(
         &app,
         Method::POST,
         "/api/v1/user/coupon/check",
-        Some(json!({ "plan_code": "pro_100g", "code": "welcome20" })),
+        Some(json!({ "plan_code": "go_30d", "code": "welcome20" })),
         &[],
     )
     .await;
     assert_eq!(st_cp, StatusCode::OK);
     let cp_val: Value = serde_json::from_str(&body_cp).unwrap();
-    assert_eq!(cp_val["data"]["final_price"], 12.0);
-    assert_eq!(cp_val["data"]["saved_cny"], 3.0);
+    assert_eq!(cp_val["data"]["final_price"], 24.0);
+    assert_eq!(cp_val["data"]["saved_cny"], 6.0);
 
     // 3. Create pending order -> user cancels it via /api/v1/user/order/cancel
     let (st_co, _, body_co) = send_json(
         &app,
         Method::POST,
         "/api/v1/orders/checkout",
-        Some(json!({ "sub_token": "demo_token_2026", "plan_code": "starter_40g" })),
+        Some(json!({ "sub_token": "demo_token_2026", "plan_code": "plus_30d" })),
         &[],
     )
     .await;
