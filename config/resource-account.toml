@@ -5,3 +5,4 @@ code_seconds = 60
 [callbacks]
 moji = "https://moji.lilyco42.top/api/account/lilyco/callback"
 music = "https://music.lilyco42.top/api/account/callback"
+cutout = "https://cutout.lilyco42.top/api/auth/lilyco/callback"
