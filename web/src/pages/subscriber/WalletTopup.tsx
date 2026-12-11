@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type StripePack, type UsdtQuote, type WalletBalance, type WalletStatus, wallet } from "../../lib/wallet";
+import { LocalTopup } from "./LocalTopup";
 
 const button = "min-h-11 rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50";
 
@@ -92,6 +93,8 @@ export function WalletTopup({ token, status, balance, onRefresh }: WalletTopupPr
       {balance && status?.mode !== "disabled" && (
         <p className="text-sm text-[#b4b4b4]">可用于套餐的实付积分 <strong className="text-[#ececec]">{balance.paid_balance}</strong></p>
       )}
+      {token && status && (status.alipay || status.afdian) &&
+        <LocalTopup token={token} status={status} onRefresh={onRefresh} />}
       {status?.stripe && token && (
         <div className="flex flex-wrap gap-2">
           <select aria-label="Stripe 充值档位" value={product} onChange={(e) => setProduct(e.target.value)}

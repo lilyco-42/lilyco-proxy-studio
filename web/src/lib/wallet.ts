@@ -6,6 +6,8 @@ export type WalletStatus = {
   mode: "disabled" | "test" | "live";
   stripe: boolean;
   usdt: boolean;
+  alipay: boolean;
+  afdian: boolean;
 };
 
 export type WalletBalance = { balance: number; paid_balance: number; bonus_balance: number };
@@ -38,6 +40,8 @@ async function call<T>(path: string, token?: string, body?: object): Promise<T> 
 }
 
 const stripe = "/api/payments/stripe";
+const alipay = "/api/payments/alipay";
+const afdian = "/api/payments/afdian";
 
 export const wallet = {
   status: () => call<WalletStatus>("/status"),
@@ -47,6 +51,20 @@ export const wallet = {
     call<{ order_no: string; url: string }>(`${stripe}/intents`, token, { product, reference }),
   stripeCheck: (token: string, order: string) =>
     call<{ status: string }>(`${stripe}/orders/${encodeURIComponent(order)}/check`, token, {}),
+  alipayTiers: () => call<{ topup_tiers_cny: number[] }>(alipay).then((r) => r.topup_tiers_cny),
+  alipayCheckout: (token: string, amount: number, reference: string) =>
+    call<{ order_no: string; payment_url: string }>(`${alipay}/intents`, token, {
+      product: "points_topup", amount_cny: amount, reference,
+    }),
+  alipayCheck: (token: string, order: string) =>
+    call<{ status: string }>(`${alipay}/orders/${encodeURIComponent(order)}/check`, token, {}),
+  afdianPacks: () => call<{ products: StripePack[] }>(afdian).then((r) => r.products),
+  afdianCheckout: (token: string, product: string, reference: string) =>
+    call<{ intent_id: string; remark: string; automatic_checkout_url: string }>(
+      `${afdian}/intents`, token, { product, reference },
+    ),
+  afdianCheck: (token: string, intent: string) =>
+    call<{ status: string }>(`${afdian}/intents/${encodeURIComponent(intent)}/check`, token, {}),
   usdtQuote: (token: string, wholeUsdt: number, reference: string) =>
     call<{ data: UsdtQuote }>("/usdt/intents", token, { whole_usdt: wholeUsdt, reference }),
   usdtStatus: (token: string, order: string) =>
