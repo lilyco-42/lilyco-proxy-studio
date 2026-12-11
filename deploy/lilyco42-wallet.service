@@ -1,0 +1,31 @@
+[Unit]
+Description=Lilyco42 wallet and payment callbacks
+# `Wants` (not `Requires`) on purpose: the wallet opens the same SQLite ledger
+# directly and does not need the proxy process. With `Requires`, stopping the
+# proxy to swap its binary also stopped the wallet, and every /wallet-api call
+# returned 502 until it was started by hand.
+After=lilyco42-proxy.service
+Wants=lilyco42-proxy.service
+
+[Service]
+Type=exec
+User=lilyco42-proxy
+Group=lilyco42-proxy
+WorkingDirectory=/opt/lilyco42-wallet/app
+Environment=WALLET_MODE=disabled
+Environment=WALLET_DB=/var/lib/lilyco42-proxy/proxy-studio.db
+Environment=WALLET_STRIPE_CONFIG=/etc/lilyco42-wallet/stripe.json
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/lilyco42-wallet/legacy.env
+EnvironmentFile=-/etc/lilyco42-wallet/runtime.env
+ExecStart=/opt/lilyco42-wallet/.venv/bin/python -m uvicorn wallet_api:application --factory --host 127.0.0.1 --port 14821 --no-access-log
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/lilyco42-proxy
+
+[Install]
+WantedBy=multi-user.target
