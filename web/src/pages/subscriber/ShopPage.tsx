@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ShoppingBag, TicketPercent } from "lucide-react";
 import { toast } from "sonner";
-import { proxyApi, type PlanRecord } from "../../api";
+import { proxyApi, type CouponRecord, type PlanRecord } from "../../api";
 import type { RoutePath } from "../../lib/router";
 import { EmptyState, SkeletonCard } from "../../components/ui";
-import { type WalletBalance, type WalletStatus, showWallet, wallet } from "../../lib/wallet";
+import { type WalletBalance, type WalletQuote, type WalletStatus, showWallet, wallet } from "../../lib/wallet";
 import { WalletTopup } from "./WalletTopup";
 
 interface ShopPageProps {
@@ -15,13 +15,16 @@ interface ShopPageProps {
   onRefresh: () => Promise<void>;
 }
 
+type CouponCheck =
+  | { status: "checking" }
+  | { status: "invalid"; message: string }
+  | { status: "wallet"; quotes: Record<string, WalletQuote> }
+  | { status: "legacy"; coupon: Pick<CouponRecord, "discount_type" | "discount_value"> };
+
 export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: ShopPageProps) {
   const [couponInput, setCouponInput] = useState("");
-  const [couponPreview, setCouponPreview] = useState<{
-    code: string;
-    discount_type: string;
-    discount_value: number;
-  } | null>(null);
+  const [couponCheck, setCouponCheck] = useState<CouponCheck | null>(null);
+  const couponRequest = useRef(0);
   const [checkingOut, setCheckingOut] = useState<number | null>(null);
   const [walletStatus, setWalletStatus] = useState<WalletStatus | null>(null);
   const [walletBalance, setWalletBalance] = useState<WalletBalance | null>(null);
@@ -37,6 +40,8 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
   }, [subToken]);
 
   useEffect(() => {
+    couponRequest.current += 1;
+    setCouponCheck(null);
     if (!showWallet) return;
     let mounted = true;
     setWalletError(false);
@@ -52,27 +57,31 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
     return () => { mounted = false; };
   }, [subToken]);
 
+  const canQuote = walletStatus && walletStatus.mode !== "disabled" && walletBalance && !walletError;
+  const couponCode = couponInput.trim().toUpperCase();
+
   const handleCheckCoupon = async () => {
-    const code = couponInput.trim();
     const firstPlan = plans[0];
-    if (!code || !firstPlan) return;
+    if (!couponCode || !firstPlan || (showWallet && !canQuote)) return;
+    const request = ++couponRequest.current;
+    setCouponCheck({ status: "checking" });
     try {
-      const res = await proxyApi.checkCoupon(firstPlan.code, code);
-      setCouponPreview({
-        code: res.coupon.code,
-        discount_type: res.coupon.discount_type,
-        discount_value: res.coupon.discount_value,
-      });
-      toast.success(
-        `优惠码 ${res.coupon.code} 可用（${
-          res.coupon.discount_type === "fixed"
-            ? `立减 ¥${res.coupon.discount_value}`
-            : `享 ${(10 - res.coupon.discount_value / 10).toFixed(1)} 折`
-        }）`,
-      );
+      let result: CouponCheck;
+      if (showWallet) {
+        const quotes = await Promise.all(plans.map(async ({ code }) => {
+          const { data } = await wallet.price(subToken, code, couponCode);
+          return [code, data] as const;
+        }));
+        result = { status: "wallet", quotes: Object.fromEntries(quotes) };
+      } else {
+        const { coupon } = await proxyApi.checkCoupon(firstPlan.code, couponCode);
+        result = { status: "legacy", coupon };
+      }
+      if (couponRequest.current === request) setCouponCheck(result);
     } catch (err) {
-      setCouponPreview(null);
-      toast.error(err instanceof Error ? err.message : "优惠码无效");
+      if (couponRequest.current !== request) return;
+      const message = err instanceof Error ? err.message : "暂时无法验证优惠码";
+      setCouponCheck({ status: "invalid", message });
     }
   };
 
@@ -80,7 +89,7 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
     setCheckingOut(plan.id);
     try {
       if (showWallet) {
-        const coupon = couponInput.trim().toUpperCase();
+        const coupon = couponCode;
         const key = `${plan.code}:${coupon}`;
         if (checkoutAttempt.current?.key !== key) {
           const quote = await wallet.price(subToken, plan.code, coupon);
@@ -95,6 +104,7 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
         });
         checkoutAttempt.current = null;
         setCouponInput("");
+        setCouponCheck(null);
         toast.success(order.data.node_delivery === "delivered" ? "套餐已开通" : "套餐已支付，节点正在同步");
         await Promise.allSettled([onRefresh(), refreshWallet()]);
         return;
@@ -118,25 +128,44 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
             全协议自动适配，游戏低延迟专线，随时扩容续费
           </p>
         </div>
-        <div className="flex max-w-full items-center gap-2 rounded-full border border-white/[0.1] bg-[#171717] p-1 pl-3.5">
-          <TicketPercent className="h-3.5 w-3.5 text-[#8e8e8e]" />
-          <input
-            value={couponInput}
-            onChange={(e) => {
-              setCouponInput(e.target.value);
-              setCouponPreview(null);
-            }}
-            placeholder="优惠码（如 WELCOME20）"
-            className="w-40 min-w-0 bg-transparent font-mono text-base text-[#ececec] uppercase placeholder:text-[#737373] outline-none"
-          />
-          {!showWallet && <button
-            type="button"
-            onClick={() => void handleCheckCoupon()}
-            className="rounded-full bg-white/[0.1] px-3.5 py-1.5 text-xs font-medium text-[#ececec] transition hover:bg-white/[0.18]"
-          >
-            验证
-          </button>}
-        </div>
+        <form className="w-72 max-w-full space-y-2" onSubmit={(event) => {
+          event.preventDefault();
+          void handleCheckCoupon();
+        }}>
+          <label htmlFor="coupon-code" className="block text-sm font-medium text-[#ececec]">优惠码</label>
+          <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#171717] p-1 pl-3.5 focus-within:border-white/40">
+            <TicketPercent className="h-3.5 w-3.5 shrink-0 text-[#8e8e8e]" aria-hidden="true" />
+            <input
+              id="coupon-code"
+              value={couponInput}
+              onChange={(event) => {
+                couponRequest.current += 1;
+                setCouponInput(event.target.value);
+                setCouponCheck(null);
+              }}
+              placeholder="WELCOME20"
+              maxLength={64}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={checkingOut !== null}
+              aria-describedby="coupon-status"
+              className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-base text-[#ececec] uppercase placeholder:text-[#737373] outline-none"
+            />
+            <button type="submit"
+              disabled={!couponCode || !plans.length || checkingOut !== null ||
+                couponCheck?.status === "checking" || (showWallet && !canQuote)}
+              className="min-h-11 shrink-0 rounded-full bg-white/[0.1] px-3.5 text-sm font-medium text-[#ececec] transition hover:bg-white/[0.18] disabled:opacity-50">
+              {couponCheck?.status === "checking" ? "验证中…" : "验证"}
+            </button>
+          </div>
+          <p id="coupon-status" role="status"
+            className={couponCheck?.status === "invalid" ? "text-sm text-amber-300" : "text-sm text-[#b4b4b4]"}>
+            {couponCheck?.status === "invalid" ? couponCheck.message
+              : couponCheck?.status === "wallet" || couponCheck?.status === "legacy"
+                ? "优惠码可用，套餐已显示折后价格。"
+                : "WELCOME20 的末位是数字 0。"}
+          </p>
+        </form>
       </div>
 
       {showWallet && (walletError ? (
@@ -161,7 +190,9 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {plans.map((plan) => {
-            const discountedPrice = couponPreview
+            const walletQuote = couponCheck?.status === "wallet" ? couponCheck.quotes[plan.code] : undefined;
+            const couponPreview = couponCheck?.status === "legacy" ? couponCheck.coupon : null;
+            const discountedPrice = walletQuote ? walletQuote.amount_fen / 100 : couponPreview
               ? couponPreview.discount_type === "fixed"
                 ? Math.max(0.01, plan.price_cny - couponPreview.discount_value)
                 : Math.max(0.01, plan.price_cny * (1 - couponPreview.discount_value / 100))
@@ -207,11 +238,13 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
                     <span className="text-xs text-[#8e8e8e]">/ {plan.duration_days} 天</span>
                   </div>
 
+                  {walletQuote && (
+                    <p className="mt-2 text-sm text-[#b4b4b4]">折后 {walletQuote.points} 实付积分</p>
+                  )}
+
                   <button
                     type="button"
-                    disabled={checkingOut === plan.id || (showWallet && (
-                      !walletStatus || walletStatus.mode === "disabled" || !walletBalance || walletError
-                    ))}
+                    disabled={checkingOut !== null || couponCheck?.status === "checking" || (showWallet && !canQuote)}
                     onClick={() => void handleCheckout(plan)}
                     className={`mt-6 w-full rounded-full py-2.5 text-[13px] font-medium transition disabled:opacity-50 ${
                       plan.featured
