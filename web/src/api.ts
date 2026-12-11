@@ -34,23 +34,27 @@ async function request<T>(path: string, init?: RequestInit, adminToken?: string)
     ...init,
     headers,
   });
-  // A bot-check or proxy error page can answer 200 with HTML. Treating that as
-  // JSON would surface a bare "HTTP 200", so report the real cause instead.
-  const contentType = resp.headers.get("content-type") ?? "";
-  if (!contentType.includes("application/json")) {
-    const body = await resp.text().catch(() => "");
+  // Read the body once as text so a bot-check or proxy error page (which can even
+  // answer 200 with HTML) is reported as the real cause instead of "HTTP 200".
+  // Axum also returns plain-text 4xx bodies, so only the HTML case is special.
+  const body = await resp.text().catch(() => "");
+  let payload: { ok?: boolean; data?: T; message?: string } | null = null;
+  try {
+    payload = JSON.parse(body) as { ok?: boolean; data?: T; message?: string } | null;
+  } catch {
+    payload = null;
+  }
+  if (payload === null) {
     if (body.includes("within.website") || body.includes("Making sure you")) {
       throw new Error("请求被人机验证拦截，请刷新页面后重试。");
     }
-    throw new Error(`服务返回了非预期内容（HTTP ${resp.status}），请稍后重试。`);
+    if (!resp.ok) {
+      throw new Error(`请求失败（HTTP ${resp.status}），请稍后重试。`);
+    }
+    throw new Error("服务返回了非预期内容，请稍后重试。");
   }
-  const payload = (await resp.json().catch(() => null)) as {
-    ok?: boolean;
-    data?: T;
-    message?: string;
-  } | null;
-  if (!resp.ok || !payload?.ok) {
-    throw new Error(payload?.message ?? `HTTP ${resp.status}`);
+  if (!resp.ok || !payload.ok) {
+    throw new Error(payload.message ?? `HTTP ${resp.status}`);
   }
   return payload.data as T;
 }
