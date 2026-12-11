@@ -13,6 +13,9 @@ android {
         versionCode 1
         versionName '0.1.0'
         testInstrumentationRunner 'top.lilyco42.proxy.VpnSmoke'
+        if (providers.gradleProperty('lilycoAndroidAbi').isPresent()) {
+            ndk { abiFilters providers.gradleProperty('lilycoAndroidAbi').get() }
+        }
     }
 
     compileOptions {

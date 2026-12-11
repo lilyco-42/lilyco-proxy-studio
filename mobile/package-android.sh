@@ -24,8 +24,8 @@ fi
 
 : "${LILYCO_ANDROID_KEYSTORE:?Set a release keystore}"
 : "${LILYCO_ANDROID_KEYSTORE_PASSWORD_FILE:?Set a keystore password file}"
-"$gradle_cli" -p "$root" :app:assembleRelease
-archive="Lilyco-Proxy-0.1.0-android.apk"
+"$gradle_cli" -p "$root" -PlilycoAndroidAbi=arm64-v8a :app:assembleRelease
+archive="Lilyco-Proxy-0.1.0-android-arm64.apk"
 "$apksigner" sign --ks "$LILYCO_ANDROID_KEYSTORE" --ks-key-alias lilyco-android \
   --ks-pass "file:$LILYCO_ANDROID_KEYSTORE_PASSWORD_FILE" --out "$dist_dir/$archive" \
   "$root/app/build/outputs/apk/release/app-release-unsigned.apk"

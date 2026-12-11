@@ -20,7 +20,7 @@ export function GuidePage({ fullSubUrl }: { fullSubUrl?: string }) {
             下载 Android、Windows 和 Linux 版本
           </a>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-[#b4b4b4]">
-            <li>Android 安装 APK。Windows 和 Linux 解压便携包后运行 Lilyco Proxy。</li>
+            <li>Android ARM64 设备安装 APK。Windows 和 Linux 解压便携包后运行 Lilyco Proxy。</li>
             <li>使用已有邮箱或订阅令牌登录。在「套餐与充值」可开通套餐并查询到账。</li>
             <li>Android 点击「连接 VPN」。桌面端点击「连接代理」，把显示的 HTTP / SOCKS5 地址填入需要使用代理的应用。</li>
           </ol>

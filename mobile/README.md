@@ -1,6 +1,6 @@
 # Lilyco Proxy for Android
 
-安装 Lilyco Proxy APK 后可在应用内进入「我的订阅」或「套餐与充值」。连接时 Android 会请求系统 VPN 权限。Lilyco 账号和收银台使用 HTTPS 直连，VPN 负责其他应用的流量。
+在 ARM64 Android 设备上安装 Lilyco Proxy APK 后，可在应用内进入「我的订阅」或「套餐与充值」。连接时 Android 会请求系统 VPN 权限。Lilyco 账号和收银台使用 HTTPS 直连，VPN 负责其他应用的流量。
 
 项目需要 Android SDK 35、JDK 17 和 Gradle 8.13。运行 `bash package-android.sh` 获取签名 APK。发布时保管同一签名密钥。
 
