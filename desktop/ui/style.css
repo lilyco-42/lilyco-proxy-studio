@@ -1,0 +1,20 @@
+:root {
+  color-scheme: dark;
+  font: 15px/1.4 system-ui, sans-serif;
+  background: #171b22;
+  color: #ecf0f6;
+}
+
+body { margin: 0; }
+header { box-sizing: border-box; height: 100px; padding: 10px 18px; border-bottom: 1px solid #343d4b; }
+.toolbar, .actions, .status { display: flex; align-items: center; gap: 8px; }
+.toolbar { justify-content: space-between; }
+strong { font-size: 20px; letter-spacing: -.02em; }
+.status { height: 32px; color: #b7c5d8; }
+.status span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+button { font: inherit; min-height: 44px; border: 1px solid #455266; border-radius: 7px; padding: 0 13px; background: #252f3c; color: inherit; cursor: pointer; }
+button:hover { background: #314359; }
+button:focus-visible { outline: 2px solid #77dbbb; outline-offset: 2px; }
+button:disabled { opacity: .55; }
+#connection { color: #142720; font-weight: 700; background: #83dbbb; border-color: #83dbbb; }
+#copy { font-size: 13px; min-height: 24px; padding: 0 8px; background: transparent; }

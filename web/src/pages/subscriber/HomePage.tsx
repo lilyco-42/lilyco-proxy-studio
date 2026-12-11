@@ -1,4 +1,4 @@
-import { Copy, Zap } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
@@ -21,6 +21,7 @@ import {
 } from "../../components/ui";
 import { SubscriberExtras } from "./SubscriberExtras";
 import { EmailAccountAccess } from "./EmailAccountAccess";
+import { desktopDownloadUrl } from "./GuidePage";
 
 interface HomePageProps {
   subToken: string;
@@ -151,7 +152,6 @@ export function HomePage({
 
   const isRunning = portal.user.enabled && portal.remaining_bytes > 0;
   const fullSubUrl = `${window.location.origin}${API_BASE}${portal.sub_path}`;
-  const clashVergeUri = `clash://install-config?url=${encodeURIComponent(fullSubUrl)}&name=${encodeURIComponent("Lilyco-Proxy")}`;
 
   const handleCancelOrder = async (orderNo: string) => {
     try {
@@ -219,11 +219,13 @@ export function HomePage({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
-              href={clashVergeUri}
+              href={desktopDownloadUrl}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
             >
-              <Zap className="h-3.5 w-3.5" />
-              一键导入 Clash Verge
+              <Download className="h-3.5 w-3.5" />
+              下载 Lilyco Proxy
             </a>
             <button
               type="button"
