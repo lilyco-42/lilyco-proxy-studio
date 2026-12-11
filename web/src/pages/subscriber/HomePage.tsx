@@ -21,7 +21,6 @@ import {
 } from "../../components/ui";
 import { SubscriberExtras } from "./SubscriberExtras";
 import { EmailAccountAccess } from "./EmailAccountAccess";
-import { desktopDownloadUrl } from "./GuidePage";
 
 interface HomePageProps {
   subToken: string;
@@ -219,9 +218,7 @@ export function HomePage({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
-              href={desktopDownloadUrl}
-              target="_blank"
-              rel="noreferrer"
+              href="#/guide"
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
             >
               <Download className="h-3.5 w-3.5" />

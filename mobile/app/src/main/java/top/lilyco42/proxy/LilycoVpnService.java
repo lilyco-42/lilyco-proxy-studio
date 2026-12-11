@@ -85,7 +85,7 @@ public final class LilycoVpnService extends VpnService implements PlatformInterf
         options.setFixAndroidStack(true);
         options.setCommandServerSecret(UUID.randomUUID().toString());
         options.setLogMaxLines(64);
-        options.setAppVersion("0.1.0");
+        options.setAppVersion("0.1.1");
         Libbox.setup(options);
         setup = true;
     }
@@ -213,7 +213,9 @@ public final class LilycoVpnService extends VpnService implements PlatformInterf
     @Override public boolean usePlatformBridge() { return false; }
     @Override public boolean usePlatformShell() { return false; }
     @Override public LocalDNSTransport localDNSTransport() { return null; }
-    @Override public ConnectionOwner findConnectionOwner(int protocol, String source, int sourcePort, String destination, int destinationPort) { return null; }
+    @Override public ConnectionOwner findConnectionOwner(int protocol, String source, int sourcePort, String destination, int destinationPort) throws IOException {
+        throw new IOException("Connection owner attribution is unavailable");
+    }
     @Override public WIFIState readWIFIState() { return null; }
     @Override public String tailscaleHostname() { return ""; }
     @Override public void registerMyInterface(String name) {}

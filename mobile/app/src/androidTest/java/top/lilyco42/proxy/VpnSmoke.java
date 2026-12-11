@@ -5,6 +5,7 @@ import android.app.Instrumentation;
 import android.os.Bundle;
 import io.nekohasekai.libbox.Libbox;
 import io.nekohasekai.libbox.SetupOptions;
+import java.io.IOException;
 import org.json.JSONObject;
 
 public final class VpnSmoke extends Instrumentation {
@@ -16,6 +17,7 @@ public final class VpnSmoke extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            verifyMissingConnectionOwner();
             var context = getTargetContext();
             var options = new SetupOptions();
             options.setBasePath(context.getFilesDir().getAbsolutePath());
@@ -32,6 +34,15 @@ public final class VpnSmoke extends Instrumentation {
         } catch (Exception | LinkageError error) {
             result.putString("stream", error.toString());
             finish(Activity.RESULT_CANCELED, result);
+        }
+    }
+
+    private static void verifyMissingConnectionOwner() {
+        try {
+            new LilycoVpnService().findConnectionOwner(6, "127.0.0.1", 12000, "127.0.0.1", 443);
+            throw new IllegalStateException("The platform callback must report unavailable connection attribution");
+        } catch (IOException expected) {
+            // libbox handles a platform error before reading the connection owner.
         }
     }
 }
