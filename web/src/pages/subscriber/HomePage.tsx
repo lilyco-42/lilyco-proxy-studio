@@ -1,4 +1,5 @@
 import { Copy, Zap } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
   API_BASE,
@@ -16,7 +17,6 @@ import {
   CardContent,
   CardHeader,
   EmptyState,
-  ErrorState,
   SkeletonCard,
 } from "../../components/ui";
 import { SubscriberExtras } from "./SubscriberExtras";
@@ -42,7 +42,38 @@ export function HomePage({
   onSwitchToken,
   onRefresh,
 }: HomePageProps) {
-  if (loading && !portal) {
+  const [credential, setCredential] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+
+  async function login(event: FormEvent) {
+    event.preventDefault();
+    let token = credential.trim();
+    if (token.startsWith("https://")) {
+      try {
+        const url = new URL(token);
+        const path = url.pathname.match(/^\/(?:proxy-studio\/)?(?:studio\/api\/sub|panel\/api\/sub|api\/sub|sub)\/([^/]+)(?:\/[^/]+)?\/?$/);
+        token = path ? decodeURIComponent(path[1]) : "";
+      } catch { token = ""; }
+    }
+    if (!token || /[\s/?#]/.test(token)) {
+      setAuthError("请输入可用的订阅链接或令牌。");
+      return;
+    }
+    setSigningIn(true);
+    setAuthError("");
+    try {
+      const account = await proxyApi.loginSubscriber(token);
+      onSwitchToken(account.sub_token);
+      setCredential("");
+    } catch {
+      setAuthError("登录失败，请核对订阅凭证后重试。");
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  if (loading && !portal && subToken) {
     return (
       <div className="space-y-4">
         <SkeletonCard />
@@ -56,11 +87,27 @@ export function HomePage({
 
   if (!portal) {
     return (
-      <ErrorState
-        title="无法加载订阅门户"
-        message={error ?? `未找到令牌 ${subToken} 对应的订阅账户`}
-        onRetry={() => void onRefresh()}
-      />
+      <Card>
+        <CardHeader title="登录我的订阅" description="粘贴已有的订阅链接或订阅令牌，查看套餐、额度与订单。" />
+        <CardContent>
+          <form onSubmit={login} className="space-y-3">
+            <label htmlFor="subscription-login" className="block text-sm">订阅链接或令牌</label>
+            <div className="flex flex-wrap gap-2">
+              <input id="subscription-login" type="password" value={credential}
+                onChange={(event) => setCredential(event.target.value)} autoComplete="off"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#171717] px-3 text-base" />
+              <button type="submit" disabled={signingIn || !credential.trim()}
+                className="min-h-11 rounded-lg bg-white px-4 text-sm font-medium text-[#171717] disabled:opacity-50">
+                {signingIn ? "正在登录…" : "登录"}
+              </button>
+            </div>
+            {(authError || subToken) && <p role="status" className="text-sm text-amber-300">
+              {authError || (error ? "暂时无法读取订阅，请刷新或重新登录。" : "当前会话已失效，请重新登录。")}
+            </p>}
+            <a href="#/shop" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">前往购买套餐与充值</a>
+          </form>
+        </CardContent>
+      </Card>
     );
   }
 
