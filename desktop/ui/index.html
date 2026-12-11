@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Lilyco Proxy</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="toolbar">
+      <strong>Lilyco Proxy</strong>
+      <div class="actions">
+        <button type="button" data-action="home">我的订阅</button>
+        <button type="button" data-action="shop">套餐与充值</button>
+        <button type="button" id="connection" data-action="connect">连接代理</button>
+      </div>
+    </div>
+    <div class="status">
+      <span id="state" role="status">登录 Lilyco 账户后可连接代理</span>
+      <button type="button" id="copy" data-action="copy" hidden>复制地址</button>
+    </div>
+  </header>
+</body>
+</html>

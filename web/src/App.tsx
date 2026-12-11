@@ -24,7 +24,7 @@ export function App() {
   const openTicketCount = data.adminTickets.filter((t) => t.status === "open").length;
   const fullSubUrl = data.portal
     ? `${window.location.origin}${API_BASE}${data.portal.sub_path}`
-    : `${window.location.origin}${API_BASE}/sub/${data.subToken}`;
+    : undefined;
 
   const renderPage = () => {
     if (isAdminRoute && !data.adminAuthed) {

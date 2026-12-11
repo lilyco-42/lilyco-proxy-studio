@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Lilyco Proxy</string>
+    <string name="account">我的订阅</string>
+    <string name="shop">套餐与充值</string>
+    <string name="connect">连接 VPN</string>
+    <string name="disconnect">断开 VPN</string>
+    <string name="connecting">正在启动 VPN…</string>
+    <string name="connected">Lilyco VPN 已连接</string>
+    <string name="disconnected">登录 Lilyco 账户后可连接 VPN</string>
+    <string name="login_required">请先在「我的订阅」登录。</string>
+    <string name="vpn_permission">需要允许 Android VPN 连接才能继续。</string>
+    <string name="vpn_failed">暂时无法启动 VPN。请检查网络及套餐状态后重试。</string>
+</resources>
