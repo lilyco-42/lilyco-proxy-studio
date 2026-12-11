@@ -1,0 +1,23 @@
+title = "我的资源"
+account_title = "Lilyco 账号"
+account_pending = "正在检查登录状态…"
+account_ready = "已登录 Lilyco 账号"
+account_guest = "登录后可使用你的 Lilyco 账号。"
+account_error = "暂时无法读取账号状态。"
+sign_in = "登录 Lilyco 账号"
+open = "打开"
+
+[[items]]
+name = "墨页漫画"
+description = "阅读漫画、管理收藏和参与社区。"
+href = "https://moji.lilyco42.top/"
+
+[[items]]
+name = "Lyco Music"
+description = "听音乐，查看收藏和音乐会员。"
+href = "https://music.lilyco42.top/"
+
+[[items]]
+name = "抠图作品库"
+description = "浏览和发布作品，管理收藏。"
+href = "https://cutout.lilyco42.top/"

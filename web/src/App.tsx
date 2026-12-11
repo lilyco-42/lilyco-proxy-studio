@@ -1,3 +1,4 @@
+import { ResourcesPage } from "./pages/subscriber/ResourcesPage";
 import { Toaster, toast } from "sonner";
 import { Layout } from "./components/Layout";
 import { ROUTES, useHashRoute } from "./lib/router";
@@ -69,6 +70,8 @@ export function App() {
         );
       case "/nodes":
         return <NodesPage nodes={data.nodes} loading={data.publicLoading} />;
+      case "/resources":
+        return <ResourcesPage />;
       case "/guide":
         return <GuidePage fullSubUrl={fullSubUrl} />;
 
