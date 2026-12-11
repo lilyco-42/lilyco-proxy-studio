@@ -5,6 +5,7 @@ import { copyText, proxyApi, type ReferralSummary, type TicketRecord } from "../
 import { Badge, Card, CardContent, CardHeader, EmptyState } from "../../components/ui";
 
 interface SubscriberExtrasProps {
+  emailEnabled: boolean;
   subToken: string;
   referral: ReferralSummary;
   tickets: TicketRecord[];
@@ -16,6 +17,7 @@ const INPUT_CLS =
   "h-9 rounded-xl border border-white/[0.1] bg-[#171717] px-3 text-xs text-[#ececec] placeholder:text-[#737373] outline-none transition focus:border-white/30";
 
 export function SubscriberExtras({
+  emailEnabled,
   subToken,
   referral,
   tickets,
@@ -157,7 +159,7 @@ export function SubscriberExtras({
 
         <Card>
           <CardHeader
-            title="账号切换 / 新用户注册"
+            title={emailEnabled ? "切换账号" : "账号切换 / 新用户注册"}
             icon={
               authTab === "login" ? (
                 <KeyRound className="h-4 w-4 text-cyan-400" />
@@ -165,7 +167,9 @@ export function SubscriberExtras({
                 <UserPlus className="h-4 w-4 text-[#ececec]" />
               )
             }
-            action={
+            action={emailEnabled ? (
+              <a href="/account/" className="inline-flex min-h-11 items-center text-base text-[#75d6b2] underline">邮箱登录或注册</a>
+            ) : (
               <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#171717] p-0.5 text-[11px]">
                 <button
                   type="button"
@@ -190,10 +194,10 @@ export function SubscriberExtras({
                   自助注册
                 </button>
               </div>
-            }
+            )}
           />
           <CardContent>
-            {authTab === "login" ? (
+            {emailEnabled || authTab === "login" ? (
               <form onSubmit={handleLogin} className="flex gap-2">
                 <input
                   value={loginInput}

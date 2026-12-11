@@ -1,0 +1,7 @@
+bots:
+  - name: subscriber-email-account
+    user_agent_regex: ".*"
+    action: CHALLENGE
+    challenge:
+      algorithm: fast
+      difficulty: 3

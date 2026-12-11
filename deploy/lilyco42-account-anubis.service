@@ -1,0 +1,16 @@
+[Unit]
+Description=Anubis browser challenge for the Lilyco Proxy email account
+After=network.target lilyco42-proxy.service
+
+[Service]
+Type=exec
+DynamicUser=yes
+ExecStart=/usr/local/bin/anubis-lilyco42 -bind 127.0.0.1:14822 -metrics-bind 127.0.0.1:14823 -target http://127.0.0.1:14820 -policy-fname /etc/lilyco42-proxy/anubis-email-policy.yaml -public-url https://lilyco42.top -redirect-domains lilyco42.top -cookie-prefix lilyco42-anubis -cookie-http-only -cookie-same-site Lax -cookie-expiration-time 3h -preserve-referer-query-param=false
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

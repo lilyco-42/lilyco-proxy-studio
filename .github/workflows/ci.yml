@@ -4,6 +4,12 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      build_linux:
+        type: boolean
+        description: Build the Linux x86-64 deployment binary
+        default: false
 
 jobs:
   rust:
@@ -17,6 +23,15 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - if: github.ref == 'refs/heads/main' || inputs.build_linux
+        run: cargo build --locked --release
+      - if: github.ref == 'refs/heads/main' || inputs.build_linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: proxy-studio-linux-x86-64
+          path: target/release/lilyco-proxy-studio
+          if-no-files-found: error
+          retention-days: 7
 
   web:
     runs-on: ubuntu-latest

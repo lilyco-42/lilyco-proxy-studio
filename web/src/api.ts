@@ -61,6 +61,18 @@ export const proxyApi = {
       method: "POST",
       body: JSON.stringify({ username_or_token: usernameOrToken }),
     }),
+  emailAuthSettings: () =>
+    request<{ site_key: string; action: string }>("/api/v1/auth/email/settings"),
+  requestEmailCode: (email: string, turnstileToken: string) =>
+    request<{ challenge_id: string; expires_in: number }>("/api/v1/auth/email/code", {
+      method: "POST",
+      body: JSON.stringify({ email, turnstile_token: turnstileToken }),
+    }),
+  verifyEmailCode: (challengeId: string, code: string) =>
+    request<{ sub_token: string }>("/api/v1/auth/email/verify", {
+      method: "POST",
+      body: JSON.stringify({ challenge_id: challengeId, code }),
+    }),
   checkCoupon: (planCode: string, code: string) =>
     request<{
       original_price: number;

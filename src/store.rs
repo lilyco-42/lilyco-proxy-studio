@@ -220,6 +220,17 @@ impl Store {
                 enabled INTEGER NOT NULL DEFAULT 1,
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS email_challenges (
+                id TEXT PRIMARY KEY,
+                email TEXT NOT NULL,
+                digest BLOB NOT NULL,
+                issued_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                consumed INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS email_challenges_issued ON email_challenges(issued_at);
+            CREATE INDEX IF NOT EXISTS email_challenges_email ON email_challenges(email, issued_at);
             CREATE TABLE IF NOT EXISTS nodes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,

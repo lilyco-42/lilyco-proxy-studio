@@ -196,7 +196,7 @@ export function useStudioData(): StudioData {
     adminAuthed,
     unlockAdmin,
     lockAdmin,
-    portal,
+    portal: portal?.user.sub_token === subToken ? portal : null,
     plans,
     nodes,
     announcements,

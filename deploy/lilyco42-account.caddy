@@ -1,0 +1,19 @@
+(lilyco42-account) {
+	redir /account /account/ 308
+
+	@accountGate path /account/ /api/v1/auth/email/code /api/v1/auth/email/verify /.within.website/x/cmd/anubis/*
+	handle @accountGate {
+		header Cache-Control "private, no-store"
+		reverse_proxy 127.0.0.1:14822 {
+			header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@accountSettings path /api/v1/auth/email/settings
+	handle @accountSettings {
+		header Cache-Control "no-store"
+		reverse_proxy 127.0.0.1:14820
+	}
+}

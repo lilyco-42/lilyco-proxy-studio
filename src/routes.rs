@@ -5,6 +5,7 @@ use crate::clash::{
 };
 use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRecord};
 use crate::config::AppConfig;
+use crate::email_auth::{self, EmailAuth};
 use crate::health_probe::{HealthTracker, NodeProbeResult};
 use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, LegacyUserImport, NodeRecord, OrderRecord,
@@ -105,6 +106,7 @@ pub struct AppState {
     pub health: HealthTracker,
     pub evolution: Arc<ApiEvolutionMetrics>,
     pub risk: Arc<RiskGuard>,
+    pub(crate) email_auth: Option<Arc<EmailAuth>>,
 }
 
 impl AppState {
@@ -117,6 +119,7 @@ impl AppState {
             health: HealthTracker::new(),
             evolution: Arc::new(ApiEvolutionMetrics::default()),
             risk: Arc::new(RiskGuard::new(5, 15)),
+            email_auth: EmailAuth::from_env().map(Arc::new),
         }
     }
 }
@@ -306,7 +309,11 @@ async fn security_and_ratelimit_middleware(
 
     // 风控引擎：按 IP 拦截批量注册刷号与恶意刷单
     if !is_trusted_admin && req.method() == Method::POST {
-        if path == "/api/v1/auth/register" && !st.risk.allow_register(&client_key) {
+        if matches!(
+            path.as_str(),
+            "/api/v1/auth/register" | "/api/v1/auth/email/code"
+        ) && !st.risk.allow_register(&client_key)
+        {
             st.store
                 .record_audit("risk.blocked", &client_key, "register hourly cap exceeded");
             return err_resp(
@@ -655,6 +662,9 @@ fn default_multiplier() -> f64 {
         list_announcements,
         get_subscriber_portal,
         register_subscriber,
+        email_auth::settings,
+        email_auth::request_code,
+        email_auth::verify_code,
         redeem_gift_card,
         create_ticket,
         checkout_order,
@@ -704,6 +714,11 @@ fn default_multiplier() -> f64 {
         AdminOverview,
         SubscriberPortal,
         RegisterRequest,
+        email_auth::EmailSettings,
+        email_auth::CodeRequest,
+        email_auth::VerifyRequest,
+        email_auth::Challenge,
+        email_auth::Account,
         BatchGiftCardRequest,
         RedeemGiftCardRequest,
         CreateTicketRequest,
@@ -919,6 +934,14 @@ async fn register_subscriber(
     State(st): State<AppState>,
     Json(body): Json<RegisterRequest>,
 ) -> Response {
+    if st.email_auth.is_some() {
+        return err_resp(
+            StatusCode::GONE,
+            "E_EMAIL_VERIFICATION_REQUIRED",
+            "请通过邮件验证码注册账户。".into(),
+            "Use /api/v1/auth/email/code",
+        );
+    }
     match st
         .store
         .register_subscriber(&body.username, &body.email, body.invite_code.as_deref())
@@ -1736,6 +1759,7 @@ pub fn build_router(state: AppState) -> Router {
         .collect();
 
     let mut router = Router::new()
+        .merge(email_auth::router())
         .route("/health", get(health))
         .route("/openapi.json", get(openapi_json))
         .route("/docs", get(docs_page))
@@ -1835,8 +1859,12 @@ pub fn build_router(state: AppState) -> Router {
 
     if FsPath::new(&static_dir).is_dir() {
         let index_file = format!("{}/index.html", static_dir.trim_end_matches('/'));
-        let serve = ServeDir::new(&static_dir).not_found_service(ServeFile::new(index_file));
-        router = router.fallback_service(serve);
+        let assets = format!("{}/assets", static_dir.trim_end_matches('/'));
+        let serve = ServeDir::new(&static_dir).not_found_service(ServeFile::new(&index_file));
+        router = router
+            .route_service("/account/", ServeFile::new(index_file))
+            .nest_service("/account/assets", ServeDir::new(assets))
+            .fallback_service(serve);
     }
 
     let mut router = router

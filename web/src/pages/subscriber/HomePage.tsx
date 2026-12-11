@@ -1,5 +1,5 @@
 import { Copy, Zap } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
   API_BASE,
@@ -20,6 +20,7 @@ import {
   SkeletonCard,
 } from "../../components/ui";
 import { SubscriberExtras } from "./SubscriberExtras";
+import { EmailAccountAccess } from "./EmailAccountAccess";
 
 interface HomePageProps {
   subToken: string;
@@ -45,6 +46,18 @@ export function HomePage({
   const [credential, setCredential] = useState("");
   const [authError, setAuthError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [accountPage, setAccountPage] = useState(window.location.pathname === "/account/");
+  const [emailEnabled, setEmailEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!accountPage) {
+      void proxyApi.emailAuthSettings()
+        .then(() => { if (active) setEmailEnabled(true); })
+        .catch(() => { if (active) setEmailEnabled(false); });
+    }
+    return () => { active = false; };
+  }, [accountPage]);
 
   async function login(event: FormEvent) {
     event.preventDefault();
@@ -73,6 +86,14 @@ export function HomePage({
     }
   }
 
+  if (accountPage) {
+    return <EmailAccountAccess onSignIn={(token) => {
+      window.history.replaceState(null, "", "/#/home");
+      onSwitchToken(token);
+      setAccountPage(false);
+    }} />;
+  }
+
   if (loading && !portal && subToken) {
     return (
       <div className="space-y-4">
@@ -88,8 +109,13 @@ export function HomePage({
   if (!portal) {
     return (
       <Card>
-        <CardHeader title="登录我的订阅" description="粘贴已有的订阅链接或订阅令牌，查看套餐、额度与订单。" />
+        <CardHeader title="登录我的订阅" description="登录后可查看套餐、额度与订单。" />
         <CardContent>
+          {emailEnabled && (
+            <a href="/account/" className="mb-5 inline-flex min-h-11 items-center rounded-lg bg-[#75d6b2] px-4 text-base font-semibold text-[#171717]">
+              邮箱登录或注册
+            </a>
+          )}
           <form onSubmit={login} className="space-y-3">
             <label htmlFor="subscription-login" className="block text-sm">订阅链接或令牌</label>
             <div className="flex flex-wrap gap-2">
@@ -177,6 +203,10 @@ export function HomePage({
             >
               <Copy className="h-3.5 w-3.5" />
               复制链接
+            </button>
+            <button type="button" onClick={() => onSwitchToken("")}
+              className="min-h-11 rounded-full border border-white/[0.14] px-4 text-sm text-[#ececec] hover:bg-white/[0.06]">
+              退出登录
             </button>
           </div>
         </div>
@@ -310,6 +340,7 @@ export function HomePage({
       </Card>
 
       <SubscriberExtras
+        emailEnabled={emailEnabled}
         subToken={subToken}
         referral={portal.referral}
         tickets={portal.tickets}
