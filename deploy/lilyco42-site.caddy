@@ -1,0 +1,90 @@
+{
+	admin off
+	auto_https off
+}
+
+import /etc/cloudflared-lilyco42/account.caddy
+
+http://:18842 {
+	bind 127.0.0.1
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+
+	route {
+		@foreignHost not host lilyco42.top
+		respond @foreignHost 421
+
+		@legacyDownloads {
+			method GET HEAD
+			path /lyco/clash /lyco/clash/ /lyco/v2rayn-free /lyco/v2rayn-free/raw /lyco/v2rayn-free/all /downloads/clash-lain42.yaml /downloads/v2rayn-free.txt /downloads/v2rayn-free.raw.txt /downloads/v2rayn-free-all.txt
+		}
+		handle @legacyDownloads {
+			map {path} {legacy_file} {
+				/lyco/clash clash-lain42.yaml
+				/lyco/clash/ clash-lain42.yaml
+				/lyco/v2rayn-free v2rayn-free.txt
+				/lyco/v2rayn-free/raw v2rayn-free.raw.txt
+				/lyco/v2rayn-free/all v2rayn-free-all.txt
+				/downloads/clash-lain42.yaml clash-lain42.yaml
+				/downloads/v2rayn-free.txt v2rayn-free.txt
+				/downloads/v2rayn-free.raw.txt v2rayn-free.raw.txt
+				/downloads/v2rayn-free-all.txt v2rayn-free-all.txt
+				default missing
+			}
+			@yaml path /lyco/clash /lyco/clash/ /downloads/clash-lain42.yaml
+			header @yaml Content-Type "text/x-yaml; charset=utf-8"
+			rewrite * /{legacy_file}
+			root * /opt/lilyco42-proxy/legacy-downloads
+			file_server
+		}
+
+		redir /proxy-studio /proxy-studio/ 308
+		uri strip_prefix /proxy-studio
+
+		@walletApi path /wallet-api/status /wallet-api/balance /wallet-api/usdt/intents /wallet-api/usdt/intents/* /wallet-api/purchase /wallet-api/purchase/quote /wallet-api/api/payments/stripe /wallet-api/api/payments/stripe/intents /wallet-api/api/payments/stripe/orders/*/check /wallet-api/api/payments/stripe/webhook
+		handle @walletApi {
+			uri strip_prefix /wallet-api
+			header Cache-Control "no-store"
+			reverse_proxy 127.0.0.1:14821
+		}
+
+		@localPayments path /wallet-api/api/payments/alipay /wallet-api/api/payments/alipay/intents /wallet-api/api/payments/alipay/orders/*/check /wallet-api/api/payments/alipay/notify /wallet-api/api/payments/afdian /wallet-api/api/payments/afdian/intents /wallet-api/api/payments/afdian/intents/*/check
+		handle @localPayments {
+			uri strip_prefix /wallet-api
+			header Cache-Control "no-store"
+			reverse_proxy 127.0.0.1:14821
+		}
+
+		@nodeRead {
+			method GET HEAD
+			path /internal/node-sync/users
+		}
+		handle @nodeRead {
+			uri strip_prefix /internal/node-sync
+			header Cache-Control "no-store"
+			reverse_proxy 127.0.0.1:18012
+		}
+
+		@nodeWrite {
+			method POST
+			path /internal/node-sync/traffic
+		}
+		handle @nodeWrite {
+			uri strip_prefix /internal/node-sync
+			header Cache-Control "no-store"
+			reverse_proxy 127.0.0.1:18012
+		}
+
+		@internal path /api/v1/admin /api/v1/admin/* /api/v1/nodes/report /api/v1/nodes/active-users /api/v1/server/*
+		respond @internal 404
+
+		import lilyco42-account
+
+		# Everything else reaches the studio backend. The backend enforces its own
+		# authentication, rate limits and the admin token; the edge no longer blanket
+		# rejects writes, so password sign-in, wallet checkouts and order actions work.
+		@sensitive path /sub/* /studio/api/sub/* /api/sub/* /panel/api/sub/* /api/v1/me/* /api/v1/subscriptions/* /api/v1/client/subscribe /api/v1/passport/auth/login
+		header @sensitive Cache-Control "no-store"
+		reverse_proxy 127.0.0.1:14820
+	}
+}

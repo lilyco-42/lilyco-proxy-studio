@@ -1,0 +1,7 @@
+# Email accounts
+
+`/account/` gives subscribers a single email verification flow for sign-in and registration. A verified address reopens its existing subscription, or creates an account with no plan if the address is new. A legacy address shared by several subscriptions still needs the specific subscription link or token. The flow uses the existing subscription credential for the portal and wallet.
+
+Anubis checks the browser at `/account/` and protects the two email POST endpoints. Caddy imports `deploy/lilyco42-account.caddy` inside the site route before the write restrictions. Leave the public subscription routes and payment callbacks outside the Anubis handler. Only the Cloudflare tunnel can reach this Caddy listener so the account routes can trust `CF-Connecting-IP`. Set the Turnstile widget to Managed mode and allow `lilyco42.top`. The server checks the verification result, hostname and action.
+
+Configure the proxy service with `PROXY_STUDIO_TURNSTILE_SITE_KEY`, `PROXY_STUDIO_TURNSTILE_SECRET`, `PROXY_STUDIO_TURNSTILE_HOSTNAME`, `PROXY_STUDIO_RESEND_API_KEY`, `PROXY_STUDIO_EMAIL_FROM` and a randomly generated `PROXY_STUDIO_EMAIL_OTP_PEPPER` of at least 32 characters. The Resend key needs Sending access for the configured verified domain. Keep secrets in the service's private environment file. Build-time settings in `config/email-auth.toml` cover the OTP text, expiry and send limits. SQLite stores the HMAC, throttles email sends across restarts and consumes a correct code in the same transaction that resolves or creates the subscriber.

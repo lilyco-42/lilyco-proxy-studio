@@ -46,8 +46,14 @@ export function App() {
             nodes={data.nodes}
             loading={data.publicLoading}
             error={data.publicError}
+            loginName={data.loginName}
             onNavigate={navigate}
             onSwitchToken={data.setSubToken}
+            onSignIn={(token, login) => {
+              data.setSubToken(token);
+              data.setLoginName(login);
+            }}
+            onSignOut={data.signOut}
             onRefresh={data.refreshAll}
           />
         );
