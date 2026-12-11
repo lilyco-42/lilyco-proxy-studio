@@ -75,14 +75,21 @@ def ensure_tables(conn: sqlite3.Connection) -> None:
 
 
 def linkable_user(conn: sqlite3.Connection, email: str) -> int | None:
-    """Returns the user id when the email maps to exactly one subscription."""
+    """Returns the user id when the email maps to exactly one unclaimed subscription."""
     email = email.strip().lower()
     if not email:
         return None
     rows = conn.execute(
         "SELECT id FROM users WHERE lower(trim(email))=?1 LIMIT 2", (email,)
     ).fetchall()
-    return rows[0][0] if len(rows) == 1 else None
+    if len(rows) != 1:
+        return None
+    user_id = rows[0][0]
+    # `user_id` is unique, so a subscription can be claimed by only one credential.
+    taken = conn.execute(
+        "SELECT 1 FROM account_credentials WHERE user_id=?1 LIMIT 1", (user_id,)
+    ).fetchone()
+    return None if taken else user_id
 
 
 def main() -> int:

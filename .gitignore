@@ -8,3 +8,4 @@
 .admin_token
 .DS_Store
 websearch.log
+__pycache__/

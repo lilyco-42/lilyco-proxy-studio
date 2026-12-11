@@ -1,6 +1,11 @@
 import { API_BASE } from "../api";
 
-export const showWallet = import.meta.env.VITE_LILYCO42_WALLET === "1";
+/**
+ * Wallet checkout is live in production, so it is on unless explicitly disabled.
+ * The old `=== "1"` check silently fell back to the removed `/pay/alipay/create`
+ * route whenever the build did not define the variable, which returned HTTP 405.
+ */
+export const showWallet = import.meta.env.VITE_LILYCO42_WALLET !== "0";
 
 export type WalletStatus = {
   mode: "disabled" | "test" | "live";

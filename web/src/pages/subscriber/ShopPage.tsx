@@ -99,13 +99,7 @@ export function ShopPage({ subToken, plans, loading, onNavigate, onRefresh }: Sh
         await Promise.allSettled([onRefresh(), refreshWallet()]);
         return;
       }
-      const alipay = await proxyApi.createAlipayCheckout(subToken, plan.code, couponInput);
-      toast.success(`正在跳转支付宝收银台（¥${alipay.amount_cny.toFixed(2)}）`, {
-        description: `订单号 ${alipay.order_no} · 支付成功后自动到账流量与天数`,
-      });
-      setCouponInput("");
-      setCouponPreview(null);
-      window.location.href = alipay.pay_url;
+      throw new Error("当前仅支持钱包余额开通，请先在下方充值。");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "发起支付失败");
     } finally {

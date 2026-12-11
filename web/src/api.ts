@@ -34,6 +34,16 @@ async function request<T>(path: string, init?: RequestInit, adminToken?: string)
     ...init,
     headers,
   });
+  // A bot-check or proxy error page can answer 200 with HTML. Treating that as
+  // JSON would surface a bare "HTTP 200", so report the real cause instead.
+  const contentType = resp.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) {
+    const body = await resp.text().catch(() => "");
+    if (body.includes("within.website") || body.includes("Making sure you")) {
+      throw new Error("请求被人机验证拦截，请刷新页面后重试。");
+    }
+    throw new Error(`服务返回了非预期内容（HTTP ${resp.status}），请稍后重试。`);
+  }
   const payload = (await resp.json().catch(() => null)) as {
     ok?: boolean;
     data?: T;
@@ -115,15 +125,6 @@ export const proxyApi = {
     }),
   checkoutPending: (subToken: string, planCode: string, couponCode?: string) =>
     request<OrderRecord>("/api/v1/orders/checkout", {
-      method: "POST",
-      body: JSON.stringify({
-        sub_token: subToken,
-        plan_code: planCode,
-        coupon_code: couponCode?.trim() || undefined,
-      }),
-    }),
-  createAlipayCheckout: (subToken: string, planCode: string, couponCode?: string) =>
-    request<{ order_no: string; amount_cny: number; pay_url: string }>("/pay/alipay/create", {
       method: "POST",
       body: JSON.stringify({
         sub_token: subToken,
