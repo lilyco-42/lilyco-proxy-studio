@@ -1,0 +1,16 @@
+[site]
+hosts = "lain42.top,www.lain42.top"
+developer_host = "dev.lain42.top"
+priority = 20000
+title = "云枢智创 · 商品图工作流、个人工具与独立作品"
+description = "为商家提供商品图整理与软件授权，为个人提供浏览器工具、软件下载与独立作品。"
+
+[downloads]
+path = '~^/(?:lyco/(?:clash|v2rayn-free(?:/[^/]+)?)/?|downloads/(?:clash-lain42\.yaml|v2rayn-free(?:\.raw|-all)?\.txt))$'
+message = "此下载地址已停止提供。"
+
+[payment]
+store_path = '~^/(?:studio/)?api/points/topup/?$'
+compute_path = '~^/compute/+api/v1/(?:usdt/order|withdraw(?:/.*)?|orders/[^/]+/mock-pay)/?$'
+message = "此付款入口暂时不可用，请通过订单帮助查询已有记录。"
+compute_notice = "算力市场试用期间可查询余额、积分流水与任务。历史充值和提现请携带订单号联系支持。"
