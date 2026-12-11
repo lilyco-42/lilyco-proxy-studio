@@ -1,4 +1,4 @@
-import { Copy, Zap } from "lucide-react";
+import { Copy, Smartphone } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
@@ -21,7 +21,7 @@ import {
 } from "../../components/ui";
 import { SubscriberExtras } from "./SubscriberExtras";
 import { EmailAccountAccess } from "./EmailAccountAccess";
-import { clashImportUrl } from "./GuidePage";
+import { clientGuide } from "../../lib/clientGuide";
 
 interface HomePageProps {
   subToken: string;
@@ -143,7 +143,10 @@ export function HomePage({
             {(authError || subToken) && <p role="status" className="text-sm text-amber-300">
               {authError || (error ? "暂时无法读取订阅，请刷新或重新登录。" : "当前会话已失效，请重新登录。")}
             </p>}
-            <a href="#/shop" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">前往购买套餐与充值</a>
+            <div className="flex flex-wrap gap-x-4">
+              <a href="#/shop" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">前往购买套餐与充值</a>
+              <a href="#/guide" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">{clientGuide.title}</a>
+            </div>
           </form>
         </CardContent>
       </Card>
@@ -219,16 +222,16 @@ export function HomePage({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
-              href={clashImportUrl(fullSubUrl)}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
+              href="#/guide"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
             >
-              <Zap className="h-3.5 w-3.5" />
-              一键导入 Clash Verge
+              <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+              {clientGuide.title}
             </a>
             <button
               type="button"
               onClick={() => copyText(fullSubUrl, "订阅链接")}
-              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[#ececec] transition hover:bg-white/[0.06]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/[0.14] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[#ececec] transition hover:bg-white/[0.06]"
             >
               <Copy className="h-3.5 w-3.5" />
               复制链接

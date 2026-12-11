@@ -32,9 +32,13 @@ export function formatDateTime(unixSec: number): string {
   });
 }
 
-export function copyText(text: string, label: string): void {
-  navigator.clipboard.writeText(text).then(
-    () => toast.success(`已复制${label}`),
-    () => toast.error("复制失败，请手动选中复制"),
-  );
+export async function copyText(text: string, label: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`已复制${label}`);
+    return true;
+  } catch {
+    toast.error("复制失败，请手动选中复制");
+    return false;
+  }
 }

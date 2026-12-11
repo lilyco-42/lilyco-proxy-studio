@@ -1,10 +1,15 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { parse } from "smol-toml";
 import { defineConfig } from "vite";
+
+const clientGuide = parse(readFileSync(new URL("./client-guide.toml", import.meta.url), "utf8"));
 
 export default defineConfig({
   base: "./",
+  define: { __CLIENT_GUIDE__: JSON.stringify(clientGuide) },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
