@@ -2,7 +2,8 @@ import { BookOpen, Copy, Download } from "lucide-react";
 import { copyText } from "../../api";
 import { Card, CardContent, CardHeader } from "../../components/ui";
 
-export const desktopDownloadUrl = "https://github.com/lilyco-42/lilyco-proxy-studio/releases/tag/client-v0.1.0";
+const androidDownloadUrl = "https://github.com/lilyco-42/lilyco-proxy-studio/releases/download/android-v0.1.1/Lilyco-Proxy-0.1.1-android-arm64.apk";
+const desktopDownloadUrl = "https://github.com/lilyco-42/lilyco-proxy-studio/releases/tag/client-v0.1.0";
 
 export function GuidePage({ fullSubUrl }: { fullSubUrl?: string }) {
   return (
@@ -14,11 +15,18 @@ export function GuidePage({ fullSubUrl }: { fullSubUrl?: string }) {
           icon={<Download className="h-4 w-4 text-[#ececec]" />}
         />
         <CardContent className="space-y-4">
-          <a href={desktopDownloadUrl} target="_blank" rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-base font-medium text-[#171717]">
-            <Download className="h-4 w-4" />
-            下载 Android、Windows 和 Linux 版本
-          </a>
+          <div className="flex flex-wrap gap-3">
+            <a href={androidDownloadUrl} target="_blank" rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-base font-medium text-[#171717]">
+              <Download className="h-4 w-4" />
+              下载 Android ARM64
+            </a>
+            <a href={desktopDownloadUrl} target="_blank" rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-4 text-base">
+              <Download className="h-4 w-4" />
+              下载 Windows 和 Linux
+            </a>
+          </div>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-[#b4b4b4]">
             <li>Android ARM64 设备安装 APK。Windows 和 Linux 解压便携包后运行 Lilyco Proxy。</li>
             <li>使用已有邮箱或订阅令牌登录。在「套餐与充值」可开通套餐并查询到账。</li>

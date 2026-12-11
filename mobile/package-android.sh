@@ -25,10 +25,13 @@ fi
 : "${LILYCO_ANDROID_KEYSTORE:?Set a release keystore}"
 : "${LILYCO_ANDROID_KEYSTORE_PASSWORD_FILE:?Set a keystore password file}"
 "$gradle_cli" -p "$root" -PlilycoAndroidAbi=arm64-v8a :app:assembleRelease
-archive="Lilyco-Proxy-0.1.0-android-arm64.apk"
+unsigned_apk="$root/app/build/outputs/apk/release/app-release-unsigned.apk"
+version=$("$sdk/build-tools/35.0.0/aapt" dump badging "$unsigned_apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+archive="Lilyco-Proxy-${version}-android-arm64.apk"
 "$apksigner" sign --ks "$LILYCO_ANDROID_KEYSTORE" --ks-key-alias lilyco-android \
   --ks-pass "file:$LILYCO_ANDROID_KEYSTORE_PASSWORD_FILE" --out "$dist_dir/$archive" \
-  "$root/app/build/outputs/apk/release/app-release-unsigned.apk"
+  "$unsigned_apk"
 "$apksigner" verify "$dist_dir/$archive"
 ( cd "$dist_dir" && sha256sum "$archive" > "$archive.sha256" )
 printf '%s\n' "$dist_dir/$archive"

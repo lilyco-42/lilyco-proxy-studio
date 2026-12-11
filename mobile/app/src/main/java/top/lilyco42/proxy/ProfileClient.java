@@ -28,7 +28,7 @@ final class ProfileClient {
         http.setConnectTimeout(12000);
         http.setReadTimeout(12000);
         http.setRequestProperty("Accept", "application/json");
-        http.setRequestProperty("User-Agent", "Lilyco-Proxy-Android/0.1.0");
+        http.setRequestProperty("User-Agent", "Lilyco-Proxy-Android/0.1.1");
         try {
             if (http.getResponseCode() != 200) throw new IOException("Subscription request failed");
             try (var input = http.getInputStream(); var output = new ByteArrayOutputStream()) {
@@ -68,7 +68,7 @@ final class ProfileClient {
 
         JSONObject tun = new JSONObject().put("type", "tun").put("tag", "lilyco-tun")
             .put("address", new JSONArray().put("172.19.0.1/30").put("fdfe:dcba:9876::1/126"))
-            .put("auto_route", true).put("strict_route", true).put("stack", "mixed");
+            .put("auto_route", true).put("strict_route", true).put("stack", "gvisor");
         JSONObject localDns = new JSONObject().put("type", "local").put("tag", "bootstrap");
         JSONObject tunnelDns = new JSONObject().put("type", "https").put("tag", "tunnel-dns")
             .put("server", "1.1.1.1").put("detour", AUTO);
