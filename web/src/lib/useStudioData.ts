@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { showWallet } from "./wallet";
 import {
+  API_BASE,
   proxyApi,
   type AdminOverview,
   type AnnouncementRecord,
@@ -105,7 +106,14 @@ export function useStudioData(): StudioData {
     else localStorage.removeItem(WALLET_LOGIN_KEY);
   }, [loginName]);
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/account/logout`, { method: "POST" });
+      if (!response.ok) throw new Error();
+    } catch {
+      toast.error("统一账号会话未退出，请稍后重试。");
+      return;
+    }
     localStorage.removeItem(WALLET_SESSION_TOKEN);
     localStorage.removeItem(WALLET_LOGIN_KEY);
     sessionStorage.removeItem(WALLET_SESSION_TOKEN);

@@ -7,11 +7,11 @@ use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRec
 use crate::config::AppConfig;
 use crate::email_auth::{self, EmailAuth};
 use crate::health_probe::{HealthTracker, NodeProbeResult};
-use crate::password_auth;
 use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, LegacyUserImport, NodeRecord, OrderRecord,
     PlanRecord, Store, StoreError, UserRecord,
 };
+use crate::{password_auth, resource_account};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -670,6 +670,10 @@ fn default_multiplier() -> f64 {
         email_auth::verify_code,
         password_auth::login,
         password_auth::set_password,
+        resource_account::session,
+        resource_account::logout,
+        resource_account::authorize,
+        resource_account::exchange,
         redeem_gift_card,
         create_ticket,
         checkout_order,
@@ -727,6 +731,8 @@ fn default_multiplier() -> f64 {
         password_auth::LoginRequest,
         password_auth::SetPasswordRequest,
         password_auth::Session,
+        resource_account::Identity,
+        resource_account::ExchangeRequest,
         BatchGiftCardRequest,
         RedeemGiftCardRequest,
         CreateTicketRequest,
@@ -1769,6 +1775,7 @@ pub fn build_router(state: AppState) -> Router {
     let mut router = Router::new()
         .merge(email_auth::router())
         .merge(password_auth::router())
+        .merge(resource_account::router())
         .route("/health", get(health))
         .route("/openapi.json", get(openapi_json))
         .route("/docs", get(docs_page))

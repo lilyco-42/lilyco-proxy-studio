@@ -220,6 +220,25 @@ impl Store {
                 enabled INTEGER NOT NULL DEFAULT 1,
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS resource_identities (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                subject TEXT NOT NULL UNIQUE
+            );
+            CREATE TABLE IF NOT EXISTS resource_sessions (
+                token_hash BLOB PRIMARY KEY NOT NULL,
+                user_id INTEGER NOT NULL REFERENCES resource_identities(user_id) ON DELETE CASCADE,
+                expires_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS resource_sessions_expiry ON resource_sessions(expires_at);
+            CREATE TABLE IF NOT EXISTS resource_codes (
+                code_hash BLOB PRIMARY KEY NOT NULL,
+                session_hash BLOB NOT NULL REFERENCES resource_sessions(token_hash) ON DELETE CASCADE,
+                client_id TEXT NOT NULL,
+                challenge TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS resource_codes_expiry ON resource_codes(expires_at);
+            CREATE INDEX IF NOT EXISTS resource_codes_session ON resource_codes(session_hash);
             CREATE TABLE IF NOT EXISTS email_challenges (
                 id TEXT PRIMARY KEY,
                 email TEXT NOT NULL,

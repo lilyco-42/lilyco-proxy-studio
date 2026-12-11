@@ -8,8 +8,8 @@
 mod tests;
 
 use crate::email_auth::client_ip;
-use crate::routes::AppState;
 use crate::store::{Store, StoreError};
+use crate::{resource_account, routes::AppState};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
@@ -99,7 +99,7 @@ impl IntoResponse for PasswordError {
             Self::Session => (
                 StatusCode::UNAUTHORIZED,
                 "E_SESSION",
-                "登录状态已失效，请重新登录。",
+                "请先使用邮箱验证码或账号密码登录。",
             ),
             Self::Taken => (
                 StatusCode::CONFLICT,
@@ -455,15 +455,25 @@ pub(crate) async fn login(
         body.password,
     )
     .await?;
-    Ok(reply(session))
+    let cookie = resource_account::start(&st, &headers, &session.sub_token)
+        .map_err(|_| PasswordError::Unavailable)?;
+    let mut response = reply(session);
+    response.headers_mut().append(header::SET_COOKIE, cookie);
+    Ok(response)
 }
 
 #[utoipa::path(post, path = "/api/v1/auth/password/set", request_body = SetPasswordRequest,
     responses((status = 200, body = Session), (status = 400), (status = 401), (status = 409)))]
 pub(crate) async fn set_password(
     State(st): State<AppState>,
+    headers: HeaderMap,
     Json(body): Json<SetPasswordRequest>,
 ) -> Result<Response, PasswordError> {
+    if !resource_account::owns_subscription(&st, &headers, body.sub_token.trim())
+        .map_err(|_| PasswordError::Unavailable)?
+    {
+        return Err(PasswordError::Session);
+    }
     let session = set_password_with(
         &st.store,
         &st.password_policy,

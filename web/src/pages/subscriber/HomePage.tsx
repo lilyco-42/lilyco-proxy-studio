@@ -98,8 +98,18 @@ export function HomePage({
 
   if (accountPage) {
     return <EmailAccountAccess onSignIn={(token, login) => {
-      window.history.replaceState(null, "", "/#/home");
+      const params = new URLSearchParams(window.location.search);
+      const continuation = new URLSearchParams();
+      for (const name of ["client_id", "state", "code_challenge"]) {
+        const value = params.get(name);
+        if (value) continuation.set(name, value);
+      }
       onSignIn(token, login);
+      if (continuation.size === 3) {
+        window.location.assign(`/api/v1/account/authorize?${continuation}`);
+        return;
+      }
+      window.history.replaceState(null, "", "/#/home");
       setAccountPage(false);
     }} />;
   }

@@ -4,6 +4,7 @@ pub mod config;
 mod email_auth;
 pub mod health_probe;
 mod password_auth;
+mod resource_account;
 pub mod routes;
 pub mod store;
 pub mod xboard_v1;
