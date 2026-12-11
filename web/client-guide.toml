@@ -1,0 +1,70 @@
+title = "客户端与订阅导入"
+description = "按设备安装客户端。登录后，在下方打开客户端或复制对应的订阅链接。"
+sign_in = "登录后获取订阅链接"
+copy = "复制订阅链接"
+copy_label = "订阅链接"
+manual_copy = "长按链接后选择复制"
+manual = "浏览器未打开客户端时，可复制链接后在应用内导入。"
+open_with = "一键导入"
+download = "下载"
+
+[[platforms]]
+id = "android"
+title = "Android"
+note = "适用于 Android 手机和平板，以及仍支持安装 APK 的旧版鸿蒙设备。"
+
+[[platforms.clients]]
+name = "FlClash"
+download_url = "https://github.com/concord-net/FlClash/releases/latest"
+steps = "在「配置」中添加 URL，粘贴链接并选择新配置。"
+format = "clash"
+import_target = "flclash"
+
+[[platforms.clients]]
+name = "Clash Meta for Android"
+download_url = "https://github.com/MetaCubeX/ClashMetaForAndroid/releases/latest"
+steps = "在「配置」中新增 URL 配置，保存后选中。"
+format = "clash"
+import_target = "clashmeta"
+
+[[platforms]]
+id = "harmony"
+title = "HarmonyOS NEXT"
+note = "使用鸿蒙原生应用。若应用市场当前地区未上架，可查看上游的签名安装说明。"
+
+[[platforms.clients]]
+name = "ClashBox"
+download_url = "https://appgallery.huawei.com/app/detail?id=org.xbgroup.clashbox"
+download_label = "在华为应用市场查看"
+install_guide = "https://github.com/xiaobaigroup/ClashBox#食用方法"
+install_guide_label = "上游安装说明"
+steps = "在「配置」中点「+」→「通过 URL 导入」，粘贴链接，保存后选择新配置。"
+format = "clash"
+
+[[platforms]]
+id = "apple"
+title = "iPhone / iPad"
+
+[[platforms.clients]]
+name = "Shadowrocket"
+download_url = "https://apps.apple.com/app/shadowrocket/id932747118"
+download_label = "在 App Store 查看"
+steps = "在首页点「+」，将类型设为 Subscribe，粘贴订阅链接并保存。应用为付费下载，供应视商店地区而定。"
+format = "shadowrocket"
+
+[[platforms]]
+id = "desktop"
+title = "Windows / macOS / Linux"
+
+[[platforms.clients]]
+name = "Clash Verge Rev"
+download_url = "https://github.com/clash-verge-rev/clash-verge-rev/releases/latest"
+steps = "也可以在「订阅」中粘贴链接，导入并选择新订阅。"
+format = "clash"
+import_target = "verge"
+
+[[platforms.clients]]
+name = "FlClash"
+download_url = "https://github.com/concord-net/FlClash/releases/latest"
+steps = "安装桌面版后，在「配置」中添加 URL，粘贴链接并选择新配置。"
+format = "clash"
