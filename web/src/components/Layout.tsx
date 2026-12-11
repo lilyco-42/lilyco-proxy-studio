@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Globe,
   LayoutDashboard,
+  Library,
   LogOut,
   Megaphone,
   Menu,
@@ -60,6 +61,7 @@ export function Layout({
   const meta = ROUTES[route];
 
   const subscriberNav: NavItem[] = [
+    { path: "/resources", label: ROUTES["/resources"].title, icon: Library },
     { path: "/home", label: "我的订阅", icon: Activity },
     { path: "/shop", label: "购买套餐", icon: ShoppingBag },
     { path: "/nodes", label: "节点状态", icon: Globe },

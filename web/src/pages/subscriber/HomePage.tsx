@@ -109,7 +109,9 @@ export function HomePage({
         window.location.assign(`/api/v1/account/authorize?${continuation}`);
         return;
       }
+      const destination = params.get("from") === "resources" ? "/#/resources" : "/#/home";
       window.history.replaceState(null, "", "/#/home");
+      if (destination === "/#/resources") onNavigate("/resources");
       setAccountPage(false);
     }} />;
   }

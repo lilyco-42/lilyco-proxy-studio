@@ -1,3 +1,4 @@
+import { resourcesCatalog } from "./resources";
 import { useEffect, useState } from "react";
 
 export type RoutePath =
@@ -5,6 +6,7 @@ export type RoutePath =
   | "/shop"
   | "/nodes"
   | "/guide"
+  | "/resources"
   | "/admin/overview"
   | "/admin/plans"
   | "/admin/nodes"
@@ -42,6 +44,12 @@ export const ROUTES: Record<RoutePath, RouteMeta> = {
     path: "/guide",
     title: "使用引导",
     subtitle: "Clash Verge / FlClash / Shadowrocket 极速配置",
+    section: "subscriber",
+  },
+  "/resources": {
+    path: "/resources",
+    title: resourcesCatalog.title,
+    subtitle: "",
     section: "subscriber",
   },
   "/admin/overview": {
