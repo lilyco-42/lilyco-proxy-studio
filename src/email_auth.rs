@@ -2,7 +2,7 @@ mod ledger;
 #[cfg(test)]
 mod tests;
 
-use crate::routes::AppState;
+use crate::{resource_account, routes::AppState};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -335,6 +335,7 @@ pub(crate) async fn request_code(
 #[utoipa::path(post, path = "/api/v1/auth/email/verify", request_body = VerifyRequest, responses((status = 200, body = Account), (status = 401), (status = 409)))]
 pub(crate) async fn verify_code(
     State(st): State<AppState>,
+    headers: HeaderMap,
     Json(body): Json<VerifyRequest>,
 ) -> Result<Response, AuthError> {
     let auth = st.email_auth.as_ref().ok_or(AuthError::Disabled)?;
@@ -347,7 +348,11 @@ pub(crate) async fn verify_code(
     }
     let verifier = auth.code_mac(&body.challenge_id, &body.code);
     let token = ledger::consume(&st.store, &body.challenge_id, verifier, &auth.policy)?;
-    Ok(reply(Account { sub_token: token }))
+    let cookie =
+        resource_account::start(&st, &headers, &token).map_err(|_| AuthError::Unavailable)?;
+    let mut response = reply(Account { sub_token: token });
+    response.headers_mut().append(header::SET_COOKIE, cookie);
+    Ok(response)
 }
 
 pub(crate) fn router() -> Router<AppState> {
