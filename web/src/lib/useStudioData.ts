@@ -19,6 +19,10 @@ import {
 export interface StudioData {
   subToken: string;
   setSubToken: (token: string) => void;
+  /** Username shown after a password sign-in, empty for link/token sign-ins. */
+  loginName: string;
+  setLoginName: (name: string) => void;
+  signOut: () => void;
   adminToken: string;
   adminAuthed: boolean;
   unlockAdmin: (token: string) => Promise<boolean>;
@@ -48,11 +52,25 @@ export interface StudioData {
 
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
 const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
+const WALLET_LOGIN_KEY = "lilyco42_wallet_login";
+
+/** Reads the saved subscriber token, migrating older session-only storage once. */
+function readSubToken(): string {
+  if (!showWallet) return "";
+  const saved = localStorage.getItem(WALLET_SESSION_TOKEN);
+  if (saved) return saved;
+  const legacy = sessionStorage.getItem(WALLET_SESSION_TOKEN);
+  if (legacy) {
+    localStorage.setItem(WALLET_SESSION_TOKEN, legacy);
+    sessionStorage.removeItem(WALLET_SESSION_TOKEN);
+    return legacy;
+  }
+  return "";
+}
 
 export function useStudioData(): StudioData {
-  const [subToken, setSubToken] = useState(
-    () => showWallet ? sessionStorage.getItem(WALLET_SESSION_TOKEN) ?? "" : "",
-  );
+  const [subToken, setSubToken] = useState(readSubToken);
+  const [loginName, setLoginName] = useState(() => (showWallet ? localStorage.getItem(WALLET_LOGIN_KEY) ?? "" : ""));
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? "");
   const [adminAuthed, setAdminAuthed] = useState(false);
 
@@ -77,9 +95,25 @@ export function useStudioData(): StudioData {
 
   useEffect(() => {
     if (!showWallet) return;
-    if (subToken) sessionStorage.setItem(WALLET_SESSION_TOKEN, subToken);
-    else sessionStorage.removeItem(WALLET_SESSION_TOKEN);
+    if (subToken) localStorage.setItem(WALLET_SESSION_TOKEN, subToken);
+    else localStorage.removeItem(WALLET_SESSION_TOKEN);
   }, [subToken]);
+
+  useEffect(() => {
+    if (!showWallet) return;
+    if (loginName) localStorage.setItem(WALLET_LOGIN_KEY, loginName);
+    else localStorage.removeItem(WALLET_LOGIN_KEY);
+  }, [loginName]);
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem(WALLET_SESSION_TOKEN);
+    localStorage.removeItem(WALLET_LOGIN_KEY);
+    sessionStorage.removeItem(WALLET_SESSION_TOKEN);
+    setSubToken("");
+    setLoginName("");
+    setPortal(null);
+    toast.info("已退出登录");
+  }, []);
 
   const fetchPublic = useCallback(async () => {
     setPublicLoading(true);
@@ -192,6 +226,9 @@ export function useStudioData(): StudioData {
   return {
     subToken,
     setSubToken,
+    loginName,
+    setLoginName,
+    signOut,
     adminToken,
     adminAuthed,
     unlockAdmin,

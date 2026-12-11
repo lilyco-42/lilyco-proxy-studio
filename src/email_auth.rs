@@ -3,7 +3,7 @@ mod ledger;
 mod tests;
 
 use crate::routes::AppState;
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{extract::State, Json, Router};
@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::Sha256;
 use std::env;
+use std::net::IpAddr;
 use std::time::Duration;
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -47,6 +48,9 @@ struct Policy {
     email_cooldown_seconds: i64,
     max_attempts: i64,
     daily_send_limit: i64,
+    ip_hourly_limit: i64,
+    assisted_ip_daily_limit: i64,
+    assisted_daily_limit: i64,
     subject: String,
     message: String,
 }
@@ -54,6 +58,8 @@ struct Policy {
 #[derive(Deserialize, ToSchema)]
 pub(crate) struct CodeRequest {
     email: String,
+    /// Empty when the browser could not load Turnstile; stricter send limits then apply.
+    #[serde(default)]
     turnstile_token: String,
 }
 
@@ -272,6 +278,17 @@ fn reply(data: impl Serialize) -> Response {
         .into_response()
 }
 
+/// Client address set by the Anubis proxy from `CF-Connecting-IP`. Only the account
+/// routes are reachable through that proxy, so other values fall back to one shared bucket.
+pub(crate) fn client_ip(headers: &HeaderMap) -> String {
+    headers
+        .get("x-real-ip")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<IpAddr>().ok())
+        .map(|ip| ip.to_string())
+        .unwrap_or_default()
+}
+
 #[utoipa::path(get, path = "/api/v1/auth/email/settings", responses((status = 200, body = EmailSettings), (status = 503)))]
 pub(crate) async fn settings(State(st): State<AppState>) -> Result<Response, AuthError> {
     let auth = st.email_auth.as_ref().ok_or(AuthError::Disabled)?;
@@ -284,11 +301,16 @@ pub(crate) async fn settings(State(st): State<AppState>) -> Result<Response, Aut
 #[utoipa::path(post, path = "/api/v1/auth/email/code", request_body = CodeRequest, responses((status = 200, body = Challenge), (status = 403), (status = 429), (status = 503)))]
 pub(crate) async fn request_code(
     State(st): State<AppState>,
+    headers: HeaderMap,
     Json(body): Json<CodeRequest>,
 ) -> Result<Response, AuthError> {
     let auth = st.email_auth.as_ref().ok_or(AuthError::Disabled)?;
     let email = normalize_email(&body.email).ok_or(AuthError::Email)?;
-    auth.validate_turnstile(&body.turnstile_token).await?;
+    let assisted = body.turnstile_token.is_empty();
+    if !assisted {
+        auth.validate_turnstile(&body.turnstile_token).await?;
+    }
+    let ip = client_ip(&headers);
 
     let id = Uuid::new_v4().simple().to_string();
     let code = format!("{:08}", OsRng.gen_range(0..100_000_000u32));
@@ -299,6 +321,8 @@ pub(crate) async fn request_code(
         email: &email,
         digest: digest.as_slice(),
         now,
+        client_ip: &ip,
+        assisted,
     };
     ledger::reserve(&st.store, record, &auth.policy)?;
     auth.send_code(&email, &id, &code).await?;

@@ -73,6 +73,16 @@ export const proxyApi = {
       method: "POST",
       body: JSON.stringify({ challenge_id: challengeId, code }),
     }),
+  passwordLogin: (account: string, password: string) =>
+    request<{ sub_token: string; login: string }>("/api/v1/auth/password/login", {
+      method: "POST",
+      body: JSON.stringify({ account, password }),
+    }),
+  setPassword: (subToken: string, password: string) =>
+    request<{ sub_token: string; login: string }>("/api/v1/auth/password/set", {
+      method: "POST",
+      body: JSON.stringify({ sub_token: subToken, password }),
+    }),
   checkCoupon: (planCode: string, code: string) =>
     request<{
       original_price: number;

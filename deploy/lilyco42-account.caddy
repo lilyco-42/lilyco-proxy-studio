@@ -1,7 +1,10 @@
 (lilyco42-account) {
 	redir /account /account/ 308
 
-	@accountGate path /account/ /api/v1/auth/email/code /api/v1/auth/email/verify /.within.website/x/cmd/anubis/*
+	# Password sign-in runs on the Anubis-protected listener too: the browser must
+	# pass the lightweight proof-of-work before the credential is checked, which
+	# keeps the brute-force surface off the public edge.
+	@accountGate path /account/ /api/v1/auth/email/code /api/v1/auth/email/verify /api/v1/auth/password/login /api/v1/auth/password/set /.within.website/x/cmd/anubis/*
 	handle @accountGate {
 		header Cache-Control "private, no-store"
 		reverse_proxy 127.0.0.1:14822 {

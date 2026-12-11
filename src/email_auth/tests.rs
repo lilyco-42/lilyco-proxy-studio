@@ -18,7 +18,13 @@ fn signer(id: &str, code: &str) -> Hmac<Sha256> {
     mac
 }
 
-fn issue(store: &Store, email: &str, policy: &Policy) -> String {
+fn reserve(
+    store: &Store,
+    email: &str,
+    ip: &str,
+    assisted: bool,
+    policy: &Policy,
+) -> Result<String, AuthError> {
     let id = Uuid::new_v4().simple().to_string();
     let digest = signer(&id, CODE).finalize().into_bytes();
     let pending = ledger::Pending {
@@ -26,9 +32,17 @@ fn issue(store: &Store, email: &str, policy: &Policy) -> String {
         email,
         digest: &digest,
         now: Utc::now().timestamp(),
+        client_ip: ip,
+        assisted,
     };
-    assert!(ledger::reserve(store, pending, policy).is_ok());
-    id
+    ledger::reserve(store, pending, policy).map(|()| id)
+}
+
+fn issue(store: &Store, email: &str, policy: &Policy) -> String {
+    match reserve(store, email, "198.51.100.7", false, policy) {
+        Ok(id) => id,
+        Err(_) => panic!("code should be issued"),
+    }
 }
 
 #[test]
@@ -96,5 +110,51 @@ fn exhausted_code_cannot_be_used_even_if_later_supplied_correctly() {
     assert!(matches!(
         ledger::consume(&store, &id, signer(&id, CODE), &policy),
         Err(AuthError::Code)
+    ));
+}
+
+#[test]
+fn sends_without_turnstile_use_stricter_per_address_limits() {
+    let store = Store::open(":memory:").unwrap();
+    let policy = policy();
+    let ip = "203.0.113.9";
+    for n in 0..policy.assisted_ip_daily_limit {
+        assert!(reserve(
+            &store,
+            &format!("fallback{n}@example.org"),
+            ip,
+            true,
+            &policy
+        )
+        .is_ok());
+    }
+    assert!(matches!(
+        reserve(&store, "fallback-next@example.org", ip, true, &policy),
+        Err(AuthError::Limited)
+    ));
+    // A browser that completed Turnstile from the same address is still served.
+    assert!(reserve(&store, "verified@example.org", ip, false, &policy).is_ok());
+    // Another address keeps its own fallback allowance.
+    assert!(reserve(&store, "other@example.org", "203.0.113.10", true, &policy).is_ok());
+}
+
+#[test]
+fn one_address_cannot_exceed_the_hourly_send_limit() {
+    let store = Store::open(":memory:").unwrap();
+    let policy = policy();
+    let ip = "2001:db8::1";
+    for n in 0..policy.ip_hourly_limit {
+        assert!(reserve(
+            &store,
+            &format!("hourly{n}@example.org"),
+            ip,
+            false,
+            &policy
+        )
+        .is_ok());
+    }
+    assert!(matches!(
+        reserve(&store, "hourly-next@example.org", ip, false, &policy),
+        Err(AuthError::Limited)
     ));
 }

@@ -23,11 +23,17 @@ function turnstile() {
 
 const inputClass = "min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base";
 const buttonClass = "min-h-11 rounded-lg bg-white px-4 text-base font-medium text-[#171717] disabled:opacity-50";
+const linkClass = "min-h-11 content-center text-base text-[#75d6b2] underline";
 const verificationError = "人机验证未完成，请按组件提示重试。";
 
-export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => void }) {
+type Mode = "password" | "email";
+
+export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, login: string) => void }) {
   const challengeElement = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
+  const [mode, setMode] = useState<Mode>("password");
+  const [account, setAccount] = useState("");
+  const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
   const [proof, setProof] = useState("");
   const [challengeId, setChallengeId] = useState("");
@@ -37,7 +43,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (challengeId) return;
+    if (mode !== "email" || challengeId) return;
     let active = true;
     let resize: ResizeObserver | undefined;
     const script = document.createElement("script");
@@ -97,16 +103,29 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
       if (widget.current) turnstile()?.remove(widget.current);
       widget.current = undefined;
     };
-  }, [challengeId]);
+  }, [mode, challengeId]);
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError("");
+    setProof("");
+    setCode("");
+    setChallengeId("");
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
+      if (mode === "password") {
+        const session = await proxyApi.passwordLogin(account.trim(), password);
+        onSignIn(session.sub_token, session.login);
+        return;
+      }
       if (challengeId) {
-        const account = await proxyApi.verifyEmailCode(challengeId, code);
-        onSignIn(account.sub_token);
+        const session = await proxyApi.verifyEmailCode(challengeId, code);
+        onSignIn(session.sub_token, "");
       } else {
         const challenge = await proxyApi.requestEmailCode(email.trim(), proof);
         setExpiresIn(challenge.expires_in);
@@ -114,7 +133,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
       }
     } catch (error) {
       setError(error instanceof Error ? error.message : "请求失败，请稍后重试。");
-      if (!challengeId) {
+      if (mode === "email" && !challengeId) {
         setProof("");
         if (widget.current) turnstile()?.reset(widget.current);
       }
@@ -125,10 +144,33 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
 
   return (
     <Card className="max-w-xl">
-      <CardHeader title="邮箱登录或注册" description="验证邮箱即可登录已有账户，首次使用此邮箱会创建账户。" />
+      <CardHeader
+        title={mode === "password" ? "登录已有账户" : "邮箱登录或注册"}
+        description={mode === "password"
+          ? "lain42.top 与 dev.lain42.top 的用户名和密码可直接登录。"
+          : "验证邮箱即可登录已有账户，首次使用此邮箱会创建账户。"}
+      />
       <CardContent>
         <form onSubmit={submit} className="space-y-3">
-          {challengeId ? (
+          {mode === "password" ? (
+            <>
+              <label htmlFor="login-account" className="block text-base">用户名或邮箱</label>
+              <input id="login-account" className={inputClass} autoComplete="username" maxLength={254}
+                value={account} onChange={(event) => setAccount(event.target.value)} required />
+              <label htmlFor="login-password" className="block text-base">密码</label>
+              <input id="login-password" className={inputClass} type="password" autoComplete="current-password"
+                maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <button className={buttonClass} disabled={busy || !account.trim() || !password}>
+                {busy ? "正在登录…" : "登录"}
+              </button>
+              <p className="text-sm text-[#9b9b9b]">
+                老站密码无法登录？用邮箱验证码登录一次，登录后即可重新设置密码。
+              </p>
+              <button type="button" className={linkClass} disabled={busy} onClick={() => switchMode("email")}>
+                改用邮箱验证码登录
+              </button>
+            </>
+          ) : challengeId ? (
             <>
               <p role="status" className="break-all text-sm">验证码已发送至 {email}，{Math.ceil(expiresIn / 60)} 分钟内有效。</p>
               <label htmlFor="email-code" className="block text-base">邮箱验证码</label>
@@ -136,7 +178,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
                 value={code} onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} required />
               <div className="flex flex-wrap gap-3">
                 <button className={buttonClass} disabled={busy || code.length !== 8}>{busy ? "正在验证…" : "确认并登录"}</button>
-                <button type="button" className="min-h-11 text-base text-[#75d6b2] underline" disabled={busy}
+                <button type="button" className={linkClass} disabled={busy}
                   onClick={() => { setCode(""); setProof(""); setError(""); setChallengeId(""); }}>
                   返回重发
                 </button>
@@ -151,10 +193,13 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
               <button className={buttonClass} disabled={busy || !proof || !email.trim()}>
                 {busy ? "正在发送…" : "发送验证码"}
               </button>
+              <button type="button" className={linkClass} disabled={busy} onClick={() => switchMode("password")}>
+                改用用户名和密码登录
+              </button>
             </>
           )}
           {error && <p role="alert" className="text-sm text-amber-300">{error}</p>}
-          <a href="/#/home" className="block min-h-11 content-center text-base text-[#75d6b2] underline">使用订阅链接或令牌</a>
+          <a href="/#/home" className={linkClass}>使用订阅链接或令牌</a>
         </form>
       </CardContent>
     </Card>

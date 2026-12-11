@@ -7,6 +7,7 @@ use crate::commerce::{AuditLogRecord, GiftCardRecord, ReferralSummary, TicketRec
 use crate::config::AppConfig;
 use crate::email_auth::{self, EmailAuth};
 use crate::health_probe::{HealthTracker, NodeProbeResult};
+use crate::password_auth;
 use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, LegacyUserImport, NodeRecord, OrderRecord,
     PlanRecord, Store, StoreError, UserRecord,
@@ -107,6 +108,7 @@ pub struct AppState {
     pub evolution: Arc<ApiEvolutionMetrics>,
     pub risk: Arc<RiskGuard>,
     pub(crate) email_auth: Option<Arc<EmailAuth>>,
+    pub(crate) password_policy: Arc<password_auth::Policy>,
 }
 
 impl AppState {
@@ -120,6 +122,7 @@ impl AppState {
             evolution: Arc::new(ApiEvolutionMetrics::default()),
             risk: Arc::new(RiskGuard::new(5, 15)),
             email_auth: EmailAuth::from_env().map(Arc::new),
+            password_policy: Arc::new(password_auth::Policy::load()),
         }
     }
 }
@@ -665,6 +668,8 @@ fn default_multiplier() -> f64 {
         email_auth::settings,
         email_auth::request_code,
         email_auth::verify_code,
+        password_auth::login,
+        password_auth::set_password,
         redeem_gift_card,
         create_ticket,
         checkout_order,
@@ -719,6 +724,9 @@ fn default_multiplier() -> f64 {
         email_auth::VerifyRequest,
         email_auth::Challenge,
         email_auth::Account,
+        password_auth::LoginRequest,
+        password_auth::SetPasswordRequest,
+        password_auth::Session,
         BatchGiftCardRequest,
         RedeemGiftCardRequest,
         CreateTicketRequest,
@@ -1760,6 +1768,7 @@ pub fn build_router(state: AppState) -> Router {
 
     let mut router = Router::new()
         .merge(email_auth::router())
+        .merge(password_auth::router())
         .route("/health", get(health))
         .route("/openapi.json", get(openapi_json))
         .route("/docs", get(docs_page))

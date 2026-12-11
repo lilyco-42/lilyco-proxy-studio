@@ -2,6 +2,11 @@ code_ttl_seconds = 600
 email_cooldown_seconds = 60
 max_attempts = 5
 daily_send_limit = 85
+# Sends from one client address per rolling hour, with or without Turnstile.
+ip_hourly_limit = 6
+# Sends allowed when the browser cannot load Turnstile (Anubis still applies).
+assisted_ip_daily_limit = 3
+assisted_daily_limit = 30
 subject = "Lilyco Proxy 邮箱验证码"
 message = """
 您的 Lilyco Proxy 验证码为 {code}，{minutes} 分钟内有效。

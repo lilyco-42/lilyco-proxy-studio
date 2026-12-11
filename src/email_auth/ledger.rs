@@ -11,6 +11,10 @@ pub(super) struct Pending<'a> {
     pub email: &'a str,
     pub digest: &'a [u8],
     pub now: i64,
+    /// Client address reported by the Anubis proxy, or an empty string when unknown.
+    pub client_ip: &'a str,
+    /// The browser could not load Turnstile, so stricter limits apply.
+    pub assisted: bool,
 }
 
 struct Stored {
@@ -54,6 +58,26 @@ pub(super) fn reserve(
     if recent > 0 || today >= policy.daily_send_limit {
         return Err(AuthError::Limited);
     }
+    let ip_hour: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM email_challenges WHERE client_ip=?1 AND issued_at>?2",
+        params![record.client_ip, record.now - 3_600],
+        |row| row.get(0),
+    )?;
+    if ip_hour >= policy.ip_hourly_limit {
+        return Err(AuthError::Limited);
+    }
+    if record.assisted {
+        let (ip_day, assisted_today): (i64, i64) = tx.query_row(
+            "SELECT COALESCE(SUM(client_ip=?1 AND issued_at>?2),0), COALESCE(SUM(issued_at>=?3),0)
+             FROM email_challenges WHERE assisted=1",
+            params![record.client_ip, record.now - 86_400, day_start],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        if ip_day >= policy.assisted_ip_daily_limit || assisted_today >= policy.assisted_daily_limit
+        {
+            return Err(AuthError::Limited);
+        }
+    }
     tx.execute(
         "DELETE FROM email_challenges WHERE issued_at<?1",
         [record.now - 86_400],
@@ -63,8 +87,8 @@ pub(super) fn reserve(
         [record.email],
     )?;
     tx.execute(
-        "INSERT INTO email_challenges(id,email,digest,issued_at,expires_at) VALUES (?1,?2,?3,?4,?5)",
-        params![record.id, record.email, record.digest, record.now, record.now + policy.code_ttl_seconds],
+        "INSERT INTO email_challenges(id,email,digest,issued_at,expires_at,client_ip,assisted) VALUES (?1,?2,?3,?4,?5,?6,?7)",
+        params![record.id, record.email, record.digest, record.now, record.now + policy.code_ttl_seconds, record.client_ip, record.assisted],
     )?;
     tx.commit()?;
     Ok(())

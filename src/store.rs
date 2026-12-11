@@ -291,6 +291,44 @@ impl Store {
         if !node_cols.iter().any(|c| c == "extra_json") {
             conn.execute("ALTER TABLE nodes ADD COLUMN extra_json TEXT", [])?;
         }
+        let challenge_cols: Vec<String> = {
+            let mut stmt = conn.prepare("PRAGMA table_info(email_challenges)")?;
+            let cols = stmt
+                .query_map([], |r| r.get::<_, String>(1))?
+                .collect::<Result<Vec<_>, _>>()?;
+            cols
+        };
+        if !challenge_cols.iter().any(|c| c == "client_ip") {
+            conn.execute(
+                "ALTER TABLE email_challenges ADD COLUMN client_ip TEXT NOT NULL DEFAULT ''",
+                [],
+            )?;
+        }
+        if !challenge_cols.iter().any(|c| c == "assisted") {
+            conn.execute(
+                "ALTER TABLE email_challenges ADD COLUMN assisted INTEGER NOT NULL DEFAULT 0",
+                [],
+            )?;
+        }
+        conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS email_challenges_ip ON email_challenges(client_ip, issued_at);
+            CREATE TABLE IF NOT EXISTS account_credentials (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL DEFAULT '',
+                password_hash TEXT NOT NULL,
+                user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,
+                source TEXT NOT NULL DEFAULT 'local',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS account_credentials_email ON account_credentials(email);
+            CREATE TABLE IF NOT EXISTS auth_failures (
+                bucket TEXT NOT NULL,
+                at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS auth_failures_bucket ON auth_failures(bucket, at);",
+        )?;
         Ok(())
     }
 

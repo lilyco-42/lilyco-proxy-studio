@@ -28,8 +28,11 @@ interface HomePageProps {
   nodes: NodeRecord[];
   loading: boolean;
   error: string | null;
+  loginName: string;
   onNavigate: (path: RoutePath) => void;
   onSwitchToken: (nextToken: string) => void;
+  onSignIn: (token: string, login: string) => void;
+  onSignOut: () => void;
   onRefresh: () => Promise<void>;
 }
 
@@ -39,8 +42,11 @@ export function HomePage({
   nodes,
   loading,
   error,
+  loginName,
   onNavigate,
   onSwitchToken,
+  onSignIn,
+  onSignOut,
   onRefresh,
 }: HomePageProps) {
   const [credential, setCredential] = useState("");
@@ -48,6 +54,9 @@ export function HomePage({
   const [signingIn, setSigningIn] = useState(false);
   const [accountPage, setAccountPage] = useState(window.location.pathname === "/account/");
   const [emailEnabled, setEmailEnabled] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordNote, setPasswordNote] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -87,9 +96,9 @@ export function HomePage({
   }
 
   if (accountPage) {
-    return <EmailAccountAccess onSignIn={(token) => {
+    return <EmailAccountAccess onSignIn={(token, login) => {
       window.history.replaceState(null, "", "/#/home");
-      onSwitchToken(token);
+      onSignIn(token, login);
       setAccountPage(false);
     }} />;
   }
@@ -116,6 +125,9 @@ export function HomePage({
               邮箱登录或注册
             </a>
           )}
+          <a href="/account/" className="mb-5 ml-0 inline-flex min-h-11 items-center rounded-lg border border-white/[0.12] px-4 text-base font-medium text-[#ececec] sm:ml-3">
+            用户名密码登录
+          </a>
           <form onSubmit={login} className="space-y-3">
             <label htmlFor="subscription-login" className="block text-sm">订阅链接或令牌</label>
             <div className="flex flex-wrap gap-2">
@@ -162,6 +174,23 @@ export function HomePage({
     }
   };
 
+  const setPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    setSavingPassword(true);
+    setPasswordNote("");
+    try {
+      const session = await proxyApi.setPassword(subToken, newPassword);
+      onSignIn(session.sub_token, session.login);
+      setNewPassword("");
+      setPasswordNote("密码已保存，下次可直接用用户名或邮箱登录。");
+      toast.success("密码已保存");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "设置密码失败");
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* ChatGPT-style Calm Hero Card */}
@@ -182,7 +211,7 @@ export function HomePage({
               </Badge>
             </div>
             <p className="mt-2 text-[13px] text-[#9b9b9b]">
-              账号 <span className="text-[#ececec]">{portal.user.username}</span> · 到期日{" "}
+              账号 <span className="text-[#ececec]">{loginName || portal.user.username}</span> · 到期日{" "}
               <span className="text-[#ececec]">{formatDate(portal.user.expire_at)}</span> · 在线节点{" "}
               <span className="text-[#ececec]">{nodes.length}</span> 个
             </p>
@@ -204,7 +233,7 @@ export function HomePage({
               <Copy className="h-3.5 w-3.5" />
               复制链接
             </button>
-            <button type="button" onClick={() => onSwitchToken("")}
+            <button type="button" onClick={onSignOut}
               className="min-h-11 rounded-full border border-white/[0.14] px-4 text-sm text-[#ececec] hover:bg-white/[0.06]">
               退出登录
             </button>
@@ -265,6 +294,29 @@ export function HomePage({
           </div>
         </div>
       </section>
+
+      {/* Clean Recent Orders */}
+      <Card>
+        <CardHeader
+          title="账号与密码"
+          description={loginName ? `当前登录名：${loginName}` : "为当前账户设置密码，下次可直接用用户名或邮箱登录。"}
+        />
+        <CardContent>
+          <form onSubmit={setPassword} className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="new-password" className="mb-1 block text-sm text-[#b4b4b4]">新密码（至少 8 位）</label>
+              <input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128}
+                value={newPassword} onChange={(event) => setNewPassword(event.target.value)}
+                className="min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base" required />
+            </div>
+            <button type="submit" disabled={savingPassword || newPassword.length < 8}
+              className="min-h-11 rounded-lg bg-white px-4 text-sm font-medium text-[#171717] disabled:opacity-50">
+              {savingPassword ? "保存中…" : "设置密码"}
+            </button>
+          </form>
+          {passwordNote && <p role="status" className="mt-2 text-sm text-[#75d6b2]">{passwordNote}</p>}
+        </CardContent>
+      </Card>
 
       {/* Clean Recent Orders */}
       <Card>
