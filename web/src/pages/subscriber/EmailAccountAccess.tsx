@@ -8,7 +8,7 @@ interface Turnstile {
     action: string;
     language: string;
     theme: "dark";
-    size: "flexible";
+    size: "compact" | "flexible";
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": () => void;
@@ -23,6 +23,7 @@ function turnstile() {
 
 const inputClass = "min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base";
 const buttonClass = "min-h-11 rounded-lg bg-white px-4 text-base font-medium text-[#171717] disabled:opacity-50";
+const verificationError = "人机验证未完成，请按组件提示重试。";
 
 export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => void }) {
   const challengeElement = useRef<HTMLDivElement>(null);
@@ -38,6 +39,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
   useEffect(() => {
     if (challengeId) return;
     let active = true;
+    let resize: ResizeObserver | undefined;
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
@@ -45,19 +47,39 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
     const render = async () => {
       try {
         const settings = await proxyApi.emailAuthSettings();
-        if (!active || !challengeElement.current) return;
+        const element = challengeElement.current;
+        if (!active || !element) return;
         const service = turnstile();
         if (!service) throw new Error("无法加载人机验证，请刷新后重试。");
-        widget.current = service.render(challengeElement.current, {
-          sitekey: settings.site_key,
-          action: settings.action,
-          language: "zh-cn",
-          theme: "dark",
-          size: "flexible",
-          callback: setProof,
-          "expired-callback": () => setProof(""),
-          "error-callback": () => setProof(""),
-        });
+        let renderedSize: "compact" | "flexible" | undefined;
+        const updateSize = () => {
+          const size = element.clientWidth < 300 ? "compact" : "flexible";
+          if (!active || size === renderedSize) return;
+          if (widget.current) service.remove(widget.current);
+          setProof("");
+          renderedSize = size;
+          widget.current = service.render(element, {
+            sitekey: settings.site_key,
+            action: settings.action,
+            language: "zh-cn",
+            theme: "dark",
+            size,
+            callback: (token) => {
+              setProof(token);
+              setError((message) => message === verificationError ? "" : message);
+            },
+            "expired-callback": () => setProof(""),
+            "error-callback": () => {
+              setProof("");
+              setError((message) => message || verificationError);
+            },
+          });
+        };
+        updateSize();
+        if (typeof ResizeObserver === "function") {
+          resize = new ResizeObserver(updateSize);
+          resize.observe(element);
+        }
       } catch (error) {
         if (active) setError(error instanceof Error ? error.message : "人机验证暂不可用。");
       }
@@ -70,6 +92,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string) => 
     }
     return () => {
       active = false;
+      resize?.disconnect();
       script.remove();
       if (widget.current) turnstile()?.remove(widget.current);
       widget.current = undefined;
