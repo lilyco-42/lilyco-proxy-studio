@@ -1,0 +1,209 @@
+body {
+  margin: 0;
+}
+.lp,
+.lp * {
+  box-sizing: border-box;
+}
+.lp {
+  min-height: 100dvh;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  padding-inline: max(16px, env(safe-area-inset-left))
+    max(16px, env(safe-area-inset-right));
+  padding-top: env(safe-area-inset-top);
+}
+.lp header,
+.lp header span,
+.lp-row,
+.lp-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lp header {
+  max-width: 1120px;
+  margin: auto;
+  justify-content: space-between;
+  padding: 18px 0;
+  flex-wrap: wrap;
+}
+.lp header span {
+  font-size: 18px;
+  font-weight: 600;
+  gap: 6px;
+}
+.lp header .lyco-preferences {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.lp main {
+  margin: auto;
+  max-width: var(--moji-column);
+  padding: clamp(24px, 6vh, 72px) 0 64px;
+}
+.lp h1,
+.lp p {
+  text-align: center;
+  margin: 0;
+}
+.lp h1 {
+  font-size: clamp(32px, 5vw, 44px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.lp p {
+  color: var(--moji-muted);
+  margin: 10px 0 26px;
+}
+.lp h2 {
+  font-size: 15px;
+  margin: 28px 0 10px;
+  font-weight: 600;
+}
+.lp a {
+  color: inherit;
+  text-decoration: none;
+}
+.lp svg {
+  flex: none;
+}
+.lp-search {
+  padding: 4px 8px 4px 18px;
+  border: 1px solid var(--moji-muted);
+  background: var(--moji-control);
+  border-radius: 28px;
+}
+.lp-search input,
+.lp button {
+  color: inherit;
+  font: inherit;
+  border: 0;
+  background: transparent;
+  min-height: 46px;
+}
+.lp-search input {
+  flex: 1;
+  min-width: 0;
+}
+.lp input::placeholder,
+.lp small,
+.lp-status,
+.lp-row svg:last-child {
+  color: var(--moji-muted);
+  opacity: 1;
+}
+.lp button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.lp-row {
+  padding: 14px 16px;
+  border-radius: var(--moji-radius);
+  min-height: 60px;
+  background: var(--moji-inset);
+  border: 1px solid var(--moji-line);
+}
+.lp-row span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 550;
+}
+.lp-row small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.lp-row:hover,
+.lp button:hover {
+  background: var(--moji-hover);
+}
+.lp section > .lp-row + .lp-row {
+  margin-top: 8px;
+}
+.lp-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.lp-status {
+  margin: 20px 0 12px;
+}
+.lp .lp-skip {
+  position: fixed;
+  top: 4px;
+  left: 4px;
+  padding: 12px;
+  background: var(--moji-text);
+  color: var(--moji-rail);
+  transform: translateY(-140%);
+}
+.lp .lp-skip:focus {
+  transform: none;
+}
+.lp-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+@media (max-width: 640px) {
+  .lp-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp main {
+    padding-top: 12px;
+  }
+  .lp header span {
+    display: none;
+  }
+  .lp header .lyco-preferences {
+    width: 100%;
+  }
+  .lp .lyco-preferences select {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+  .lp-row {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-row {
+    transition: background 120ms ease;
+  }
+}
+.lp-primary {
+  margin-top: 12px;
+}
+.lp-primary a:first-child {
+  background: var(--moji-text);
+  color: var(--moji-rail);
+}
+.lp-primary a:first-child :is(small, svg) {
+  color: inherit;
+}
+.lp-primary a:first-child:focus-visible {
+  outline-color: var(--moji-text);
+}
+@media (max-width: 640px) {
+  .lp-primary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-primary .lp-row {
+    padding: 8px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .lp-primary small,
+  .lp-primary svg:last-child {
+    display: none;
+  }
+}
