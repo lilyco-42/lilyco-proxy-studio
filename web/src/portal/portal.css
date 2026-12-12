@@ -175,11 +175,6 @@ body {
     padding: 12px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .lp-row {
-    transition: background 120ms ease;
-  }
-}
 .lp-primary {
   margin-top: 12px;
 }
