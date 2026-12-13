@@ -80,3 +80,55 @@ export const wallet = {
   purchase: (token: string, order: { plan_code: string; coupon: string; reference: string; max_points: number }) =>
     call<{ data: { order_no: string; points_spent: number; node_delivery: string } }>("/purchase", token, order),
 };
+
+export const UNIFIED_WALLET_BASE =
+  (import.meta.env.VITE_UNIFIED_WALLET_BASE as string | undefined)?.replace(/\/+$/, "") ||
+  "https://moji.lilyco42.top/api/wallet";
+
+export type UnifiedProductEntitlement = {
+  productCode: "moji" | "cutout" | "proxy";
+  tier: string;
+  active: boolean;
+  expiresAt: number;
+};
+
+export type UnifiedWalletMe = {
+  storage: "supabase" | "r2_pending_migration";
+  paidBalance: number;
+  bonusBalance: number;
+  balance: number;
+  entitlements: Record<"moji" | "cutout" | "proxy", UnifiedProductEntitlement>;
+};
+
+async function callUnified<T>(path: string, body?: object): Promise<T> {
+  const response = await fetch(`${UNIFIED_WALLET_BASE}${path}`, {
+    method: body ? "POST" : "GET",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!response.ok || !data) {
+    throw new Error(data?.error || `统一钱包请求失败（${response.status}）`);
+  }
+  return data;
+}
+
+export const unifiedWallet = {
+  me: () => callUnified<UnifiedWalletMe>("/me"),
+  redeem: (productCode: "moji" | "cutout" | "proxy", skuCode: string) =>
+    callUnified<{ ok: boolean; orderId: string; tier: string; balance: number }>("/redeem", {
+      productCode,
+      skuCode,
+      idempotencyKey: crypto.randomUUID(),
+    }),
+  migrateLegacy: (legacyToken: string) =>
+    callUnified<{ ok: boolean; duplicated: boolean; migratedPaid: number; migratedBonus: number; balance: number }>(
+      "/migrate-legacy",
+      { legacyToken },
+    ),
+};
