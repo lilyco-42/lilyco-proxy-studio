@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 declare const __BOOT__: Record<
   "en" | "zh",
-  Record<"loading" | "studio" | "home" | "retry" | "slow" | "error", string>
+  Record<
+    "tutorial" | "loading" | "studio" | "home" | "retry" | "slow" | "error",
+    string
+  >
 >;

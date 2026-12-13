@@ -522,3 +522,31 @@ body {
     outline: 3px solid Highlight;
   }
 }
+.lp .lp-how {
+  float: right;
+  margin-top: 38px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 940px) {
+  .lp nav {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .lp .lp-how {
+    margin-top: 25px;
+  }
+}
+@media (max-width: 370px) {
+  .lp .lp-how {
+    float: none;
+    margin-top: 14px;
+  }
+  .lp #services {
+    margin-top: 10px;
+  }
+}

@@ -1,0 +1,196 @@
+body {
+  margin: 0;
+}
+.tutorial,
+.tutorial * {
+  box-sizing: border-box;
+}
+.tutorial {
+  min-height: 100dvh;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.tutorial-wrap {
+  max-width: 1024px;
+  margin: auto;
+  padding: 20px clamp(14px, 4vw, 48px) 60px;
+}
+.tutorial nav,
+.tutorial-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tutorial nav,
+.tutorial-controls {
+  justify-content: space-between;
+}
+.tutorial h1 {
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.25;
+  margin: 42px 0 10px;
+}
+.tutorial h2 {
+  line-height: 1.5;
+}
+.tutorial a,
+.tutorial button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  text-underline-offset: 5px;
+}
+.tutorial button {
+  background: var(--moji-control);
+  padding: 7px 16px;
+  border: 1px solid var(--moji-line);
+  border-radius: 24px;
+  cursor: pointer;
+}
+.tutorial button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tutorial button[aria-pressed="true"],
+.tutorial-controls button:last-child {
+  background: #ffdb91;
+  color: #182644;
+  border-color: #ffdb91;
+}
+.tutorial article {
+  margin-top: 20px;
+  background: var(--moji-inset);
+  border: 1px solid var(--moji-line);
+  border-radius: 24px;
+  padding: clamp(16px, 3vw, 32px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.tutorial-controls {
+  grid-column: 1/-1;
+}
+.tutorial article > * {
+  min-width: 0;
+}
+.tutorial progress {
+  width: 100%;
+  accent-color: #b77b27;
+  height: 10px;
+}
+.tutorial small {
+  color: var(--moji-muted);
+  font-size: 16px;
+}
+.tutorial-demo {
+  padding: 16px;
+  margin: 0;
+  background: linear-gradient(135deg, #18294a, #503655);
+  color: #fff7e6;
+  border-radius: 18px;
+  text-align: center;
+}
+.tutorial-demo figcaption {
+  font-size: 14px;
+}
+.tutorial-window {
+  padding: 14px;
+  margin: 14px 0;
+  border-radius: 12px;
+  background: #f2f6fd;
+  color: #243354;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+.tutorial-window div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tutorial-window div span {
+  font-size: 14px;
+}
+.tutorial-window [data-here="true"] {
+  border-bottom: 3px solid #3561a5;
+  color: #225098;
+}
+.tutorial-window section {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  background: white;
+}
+.tutorial-window em {
+  font-style: normal;
+  justify-self: start;
+  border-radius: 8px;
+  background: #2756a2;
+  color: white;
+  padding: 4px 12px;
+}
+.tutorial-power {
+  display: block;
+  background: #637085;
+  border-radius: 18px;
+  padding: 4px;
+  width: 50px;
+}
+.tutorial-power:before {
+  display: block;
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+.tutorial-power[data-on="true"] {
+  background: #167666;
+}
+.tutorial-power[data-on="true"]:before {
+  margin-left: auto;
+}
+.tutorial-demo button {
+  background: #233554;
+  color: white;
+}
+.tutorial aside {
+  border-left: 4px solid #d9a541;
+  margin: 24px 0;
+  padding-left: 14px;
+}
+@media (max-width: 750px) {
+  .tutorial article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .tutorial button {
+    font-size: 14px;
+    padding: 6px 11px;
+  }
+  .tutorial .lyco-preferences select {
+    font-size: 14px;
+    max-width: 44vw;
+  }
+  .tutorial h1 {
+    margin-top: 24px;
+  }
+  .tutorial .tutorial-options {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tutorial-demo {
+    animation: demoIn 0.25s ease-out;
+  }
+  @keyframes demoIn {
+    from {
+      transform: translateY(6px);
+    }
+  }
+}
