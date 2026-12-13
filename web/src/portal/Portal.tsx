@@ -147,6 +147,9 @@ function Portal() {
           <nav aria-label={t.title}>
             <button onClick={() => jump("apps")}>{t.apps}</button>
             <button onClick={() => jump("services")}>{t.services}</button>
+            <PortalLink href="/?setup=verge">
+              {__BOOT__[state.language].tutorial}
+            </PortalLink>
             <PortalLink href="/docs">{t.names[8]}</PortalLink>
           </nav>
           <Preferences state={state} labels={t} />
@@ -223,6 +226,9 @@ function Portal() {
             <section aria-labelledby="apps" className="lp-grid">
               {entries.slice(0, 3).map(row)}
             </section>
+            <PortalLink className="lp-how" href="/?setup=verge">
+              {__BOOT__[state.language].tutorial} ↗
+            </PortalLink>
             <h2 id="services" tabIndex={-1}>
               {t.services}
             </h2>

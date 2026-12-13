@@ -2,6 +2,10 @@
 const landing = () =>
   location.pathname === "/" && !location.search && !location.hash;
 const initial = landing();
+const tutorial =
+  location.pathname === "/" &&
+  location.search === "?setup=verge" &&
+  !location.hash;
 window.addEventListener("hashchange", () => {
   if (landing() !== initial) location.reload();
 });
@@ -35,17 +39,29 @@ function fail() {
   clearTimeout(watchdog);
   if (message?.isConnected) message.textContent = copy.error;
 }
-if (!initial && location.pathname === "/" && root) {
+if (!initial && !tutorial && location.pathname === "/" && root) {
   const back = document.createElement("a");
   back.id = "ly-return";
   back.textContent = "←  Lilyco · " + copy.home;
   back.lang = locale;
   back.href = "/";
-  root.before(back);
+  const nav = document.createElement("nav");
+  nav.style.cssText =
+    "display:flex;flex-wrap:wrap;justify-content:space-between;background:#172445";
+  const guide = document.createElement("a");
+  guide.href = "/?setup=verge";
+  guide.textContent = copy.tutorial + " ↗";
+  guide.style.cssText =
+    "color:#ffdc91;padding:12px 16px;font:600 15px/22px system-ui";
+  guide.lang = locale;
+  nav.append(back, guide);
+  root.before(nav);
 }
 // Preserve the deployed Studio when the API release trails this repository.
 const studio = root?.dataset.studio;
-if (initial) {
+if (tutorial) {
+  void import("./portal/Tutorial").catch(fail);
+} else if (initial) {
   void import("./portal/Portal").catch(fail);
 } else if (studio && /^\.\/assets\/index-[\w-]+\.js$/.test(studio)) {
   const style = root?.dataset.style;
