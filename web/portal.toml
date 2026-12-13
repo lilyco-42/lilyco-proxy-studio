@@ -1,4 +1,13 @@
 [zh]
+opening="正在打开页面…"
+slow="连接较慢，请稍候。按 Esc 可停止加载。"
+explore="探索应用"
+palette="天空配色"
+tones=["暮色","潮汐","朝霞"]
+top="回到顶部"
+home="首页"
+headline="漫画、音乐与创作"
+
 language="语言"
 theme="外观"
 auto="跟随系统"
@@ -14,10 +23,19 @@ empty="没有找到匹配的服务。试试其他关键词。"
 results="找到 {n} 项服务"
 apps="应用"
 services="订阅服务"
-skip="跳到主要内容"
+skip="跳到搜索"
 names=["墨页漫画","Lyco Music","抠图作品库","我的订阅","购买套餐","节点状态","客户端指南","账号登录","接口文档"]
-details=["阅读漫画、收藏作品，参与社区讨论","听音乐、管理歌单与收藏","浏览作品，管理你的创作与收藏","查看流量与订阅链接","比较套餐与额度","查看线路可用性","下载与配置客户端","使用邮箱登录或注册","查看 OpenAPI 参考"]
+details=["收藏漫画，分享读后感","听音乐、管理歌单与收藏","浏览作品，管理你的创作与收藏","查看流量与订阅链接","比较套餐与额度","查看线路可用性","下载与配置客户端","使用邮箱登录或注册","查看 OpenAPI 参考"]
 [en]
+opening="Opening page…"
+slow="Slow connection. Press Esc to stop loading."
+explore="Explore apps"
+palette="Sky colors"
+tones=["Dusk","Tide","Dawn"]
+top="Back to top"
+home="Home"
+headline="Comics, music & art"
+
 language="Language"
 theme="Theme"
 auto="System"
@@ -33,6 +51,6 @@ empty="No matching services. Try another keyword."
 results="{n} services found"
 apps="Apps"
 services="Subscription services"
-skip="Skip to content"
+skip="Skip to search"
 names=["Moji Comics","Lyco Music","Cutout Gallery","My subscription","Browse plans","Node status","Client guide","Sign in","API reference"]
 details=["Read comics, save favorites and join discussions","Listen to music and manage playlists","Browse artwork and manage your collection","View usage and subscription links","Compare plans and allowances","Check connection availability","Download and configure clients","Sign in or register by email","Explore the OpenAPI reference"]
