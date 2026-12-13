@@ -22,6 +22,7 @@ export default defineConfig({
   base: "./",
   define: {
     __PORTAL__: portal,
+    __BOOT__: dictionary(new URL("./boot.toml", import.meta.url)),
     __CLIENT_GUIDE__: JSON.stringify(clientGuide),
     __RESOURCE_CATALOG__: JSON.stringify(resourceCatalog),
   },

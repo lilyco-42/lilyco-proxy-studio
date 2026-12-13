@@ -1,0 +1,115 @@
+.ly-iris {
+  --iris-top: #252750;
+  --iris-mid: #ab698b;
+  --iris-glow: #ffb789;
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.ly-iris[data-tone="tide"] {
+  --iris-top: #263465;
+  --iris-mid: #38889f;
+  --iris-glow: #a8e1c2;
+}
+.ly-iris[data-tone="rose"] {
+  --iris-top: #5a346f;
+  --iris-mid: #e47279;
+  --iris-glow: #ffd197;
+}
+.ly-iris stop {
+  transition: stop-color 0.65s ease;
+}
+.ly-route {
+  position: fixed;
+  inset: 0 0 auto;
+  pointer-events: none;
+  z-index: 2147483600;
+  text-align: center;
+}
+.ly-route span {
+  display: inline-block;
+  margin: 14px auto;
+  padding: 10px 19px;
+  border: 1px solid #fde3aa;
+  border-radius: 32px;
+  background: #192547;
+  color: #fff6df;
+  font: 500 14px/1.5 system-ui;
+}
+.ly-trail {
+  height: 4px;
+  background: #192547;
+  overflow: hidden;
+}
+.ly-trail:after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(95deg, #f38b88, #ffdf94, #9ddacc);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ly-iris {
+    animation: ly-open 0.72s cubic-bezier(0.19, 1, 0.22, 1) both;
+  }
+  .ly-orb {
+    animation: ly-rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .ly-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ly-glint 1.85s ease-in-out 2;
+  }
+  .ly-trail:after {
+    width: 55%;
+    animation: ly-pass 1.1s ease-in-out infinite;
+  }
+  .ly-route span {
+    animation: ly-enter 0.18s ease-out;
+  }
+  @keyframes ly-open {
+    from {
+      clip-path: circle(4%);
+    }
+    to {
+      clip-path: circle(80%);
+    }
+  }
+  @keyframes ly-rise {
+    from {
+      transform: translateY(95px);
+    }
+  }
+  @keyframes ly-glint {
+    50% {
+      transform: scale(0.52) rotate(45deg);
+      opacity: 0.55;
+    }
+  }
+  @keyframes ly-pass {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(188%);
+    }
+  }
+  @keyframes ly-enter {
+    from {
+      transform: translateY(-1rem);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ly-iris stop {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .ly-route span {
+    border: 2px solid CanvasText;
+  }
+  .ly-trail {
+    background: Highlight;
+  }
+}

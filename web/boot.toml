@@ -1,0 +1,14 @@
+[zh]
+loading="正在载入应用…"
+studio="正在打开订阅中心…"
+home="返回首页"
+retry="重新加载"
+slow="网络较慢，仍在连接。"
+error="页面未能载入，请重试。"
+[en]
+loading="Loading apps…"
+studio="Opening subscriptions…"
+home="Back to home"
+retry="Reload"
+slow="Still connecting. This is taking longer than usual."
+error="Could not load the page. Please try again."
