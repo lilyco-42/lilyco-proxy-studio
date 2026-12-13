@@ -107,7 +107,7 @@ function Tutorial() {
   const pref = usePreferences();
   const labels = __PORTAL__[pref.language];
   const t = __TUTORIAL__[pref.language];
-  const [path, setPath] = useState(0),
+  const [path, setPath] = useState(new URLSearchParams(location.search).get("case") === "paused" ? 1 : 0),
     [pos, go] = useState(0);
   const flow = flows[path],
     id = flow[pos],

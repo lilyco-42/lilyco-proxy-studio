@@ -4,7 +4,7 @@ const landing = () =>
 const initial = landing();
 const tutorial =
   location.pathname === "/" &&
-  location.search === "?setup=verge" &&
+  ["?setup=verge", "?setup=verge&case=paused"].includes(location.search) &&
   !location.hash;
 window.addEventListener("hashchange", () => {
   if (landing() !== initial) location.reload();
