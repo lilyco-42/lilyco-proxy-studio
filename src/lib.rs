@@ -1,6 +1,7 @@
 pub mod clash;
 pub mod commerce;
 pub mod config;
+mod ecosystem_wallet;
 mod email_auth;
 pub mod health_probe;
 mod password_auth;

@@ -1,0 +1,46 @@
+# Lilyco Unified Ecosystem SKU Catalog (1 RMB = 10 paid points)
+# Products only fulfill signed receipts; all payment & point accounting stays in the Hub.
+
+[[skus]]
+sku = "moji_go"
+product = "moji"
+tier = "go"
+name = "墨页 Go 会员"
+badge = "轻享阅读"
+points_cost = 99
+duration_days = 30
+fulfill_url = "https://moji.lilyco42.top/#/membership"
+description = "每日 30 部漫画畅读 + 5 条/天跨平台免注册推荐链接（好友免登试读第 1 章）。"
+
+[[skus]]
+sku = "moji_plus"
+product = "moji"
+tier = "plus"
+name = "墨页 Plus 会员"
+badge = "深度漫迷"
+points_cost = 199
+duration_days = 30
+fulfill_url = "https://moji.lilyco42.top/#/membership"
+description = "每日 100 部深度畅读 + 20 条/天免注册推荐链接 + 开发者漫画 API 500 次/天。"
+
+[[skus]]
+sku = "moji_pro"
+product = "moji"
+tier = "pro"
+name = "墨页 Pro 会员"
+badge = "极客 & 开发者"
+points_cost = 499
+duration_days = 30
+fulfill_url = "https://moji.lilyco42.top/#/membership"
+description = "近乎无限畅读（999 部/天）+ 100 条/天免注册推荐链接 + 开发者全量漫画 API 5,000 次/天。"
+
+[[skus]]
+sku = "cutout_pro"
+product = "cutout"
+tier = "pro"
+name = "Cutout Pass Pro"
+badge = "抠图工作室"
+points_cost = 99
+duration_days = 30
+fulfill_url = "https://cutout.lilyco42.top/"
+description = "Cutout 抠图社区 Pro 标识、高清原图批量导出与优先云端存储额度。"

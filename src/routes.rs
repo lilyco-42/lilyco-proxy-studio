@@ -11,7 +11,7 @@ use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, LegacyUserImport, NodeRecord, OrderRecord,
     PlanRecord, Store, StoreError, UserRecord,
 };
-use crate::{password_auth, resource_account};
+use crate::{ecosystem_wallet, password_auth, resource_account};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -1776,6 +1776,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(email_auth::router())
         .merge(password_auth::router())
         .merge(resource_account::router())
+        .merge(ecosystem_wallet::router())
         .route("/health", get(health))
         .route("/openapi.json", get(openapi_json))
         .route("/docs", get(docs_page))

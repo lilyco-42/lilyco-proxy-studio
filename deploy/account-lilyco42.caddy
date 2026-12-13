@@ -1,0 +1,39 @@
+# Unified Account & Wallet Hub Caddy template for account.lilyco42.top
+# Shares the exact same Rust Hub (127.0.0.1:14820) + Wallet (127.0.0.1:14821) + Anubis (127.0.0.1:14822)
+# without duplicating databases or breaking lilyco42.top.
+
+account.lilyco42.top {
+	encode zstd gzip
+	header {
+		Alt-Svc "h3=\":443\"; ma=86400"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	@walletApi path /wallet-api/*
+	handle @walletApi {
+		uri strip_prefix /wallet-api
+		header Cache-Control "private, no-store"
+		reverse_proxy 127.0.0.1:14821
+	}
+
+	@accountGate path / /account/ /.within.website/x/cmd/anubis/*
+	handle @accountGate {
+		header Cache-Control "private, no-store"
+		reverse_proxy 127.0.0.1:14822 {
+			header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@hubApi path /api/v1/account/* /api/v1/ecosystem/* /api/v1/admin/* /openapi.json /docs
+	handle @hubApi {
+		header Cache-Control "private, no-store"
+		reverse_proxy 127.0.0.1:14820
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:14820
+	}
+}
