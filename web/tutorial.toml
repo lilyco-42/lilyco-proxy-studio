@@ -1,5 +1,5 @@
 [zh]
-title="第一次用 Lilyco 订阅？"
+title="Lilyco 订阅使用指南"
 intro="注册后，账号里就有专属订阅链接。套餐有效才能使用线路，续费通常不用重装软件。"
 home="返回首页"
 plans="查看套餐"
@@ -11,9 +11,9 @@ notes=[
 "登录「我的订阅」，看套餐状态和到期日。显示「未开通」或「已过期」时，先开通或续费。请用原账号，避免买到另一个账号上。",
 "打开「我的订阅」，在专属链接旁点「复制链接」。如果用的是电脑，也可以在「导入与下载」的桌面端找到 Clash Verge Rev，点「一键导入」并允许打开客户端。",
 "在电脑上打开 Clash Verge Rev，进入左侧「订阅」，把链接粘到顶部「订阅文件链接」，点击「导入」。导入成功后点一下新出现的卡片，确认已选中。一键导入的用户只需确认选中。",
-"进入「代理」，选择「规则」模式。展开「节点选择」，先用「自动测速」，也可以选择延迟较低的可用节点。",
+"进入「代理」，选择「规则」模式。展开「节点选择」，DIRECT 表示直连，请改选「自动测速」，也可以选择延迟较低的可用节点。",
 "进入客户端「首页」，打开「系统代理」。用浏览器打开平时要访问的网站确认连接。用完可关闭开关。如果打不开，先更新订阅，再切换节点重试。",
-"不需要重装。先确认套餐有效，在 Clash Verge Rev 的「订阅」里找到原卡片，点更新图标或右键选「更新」，再选中它。换设备、没有卡片或重置过链接时才重新导入。",
+"网页显示「运行中」，Clash 仍提示「账号已暂停」？不用重装或重复付款。在「订阅」找到 Lilyco 卡片，点 ↻ 更新，再点卡片选中。若仍未出现正常节点，从「我的订阅」复制最新链接，按「首次导入」重新导入并选中。",
 "还有剩余流量也可能到期。先在「我的订阅」确认原账号，再去「购买套餐」开通或续费。已付款但状态没有变化？先核对订单和账号，别重复下单。生效后回到客户端更新原订阅。"]
 actions=["查看示例状态","复制示例链接","导入示例","选择自动测速","开启示例开关","更新示例","查看续费后示例"]
 done=["示例套餐有效","已演示复制，未改动剪贴板","示例配置已选中","已选择自动测速","演示完成，请在客户端实际开启","示例已更新","示例已生效"]
@@ -40,9 +40,9 @@ notes=[
 "Sign in to My subscription and check the expiry date. If the plan is inactive or expired, activate or renew it on the original account first.",
 "Select Copy link in My subscription. On desktop you can also open Import and downloads, find Clash Verge Rev and choose one-click import. Allow the browser to open the app.",
 "In Clash Verge Rev, open Profiles, paste the link in the subscription URL field and select Import. Click the new profile card to make it active. If you used one-click import, just check that the card is selected.",
-"Open Proxies, choose Rule mode and expand the node selection group. Start with automatic testing or choose a responsive node.",
+"Open Proxies, choose Rule mode and expand the node selection group. DIRECT bypasses the proxy. Switch to automatic testing or choose a responsive node.",
 "On the client Home page, enable System Proxy. Test a website in your browser. Switch off when finished. If it fails, update the profile and try another node.",
-"Keep the installed app. Check your plan, open Profiles, click the update icon or right-click the card and choose Update. Select the card. Import again only for a new device, a missing profile or a reset URL.",
+"Plan active but Clash still says suspended? No need to pay again or reinstall. Open Profiles, update the Lilyco card and select it. If nodes are still missing, copy the latest URL from My subscription and follow First setup to import and select it.",
 "Unused data does not extend an expired plan. Check the original account in My subscription before renewing. If you already paid, verify the order and account before paying again. Update the profile after reactivation."]
 actions=["Check sample status","Copy sample URL","Import example","Select auto test","Turn on sample switch","Update sample","Preview renewal"]
 done=["Sample plan active","Demo only. Clipboard unchanged.","Sample profile selected","Auto test selected","Now enable it in the real app","Sample updated","Sample plan active"]
