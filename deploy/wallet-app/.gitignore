@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# Production wallet source snapshots (pulled from /opt/lilyco42-wallet/app for
+# reference/deployment only; the canonical files are maintained on the server).
+afdian.py
+alipay_web.py
+points.py
+wallet_api.py
+wallet_db.py
+wallet_local_payments.py
