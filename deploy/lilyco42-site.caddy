@@ -55,6 +55,13 @@ http://:18842 {
 			reverse_proxy 127.0.0.1:14821
 		}
 
+		@wechatPay path /wallet-api/api/payments/wechat /wallet-api/api/payments/wechat/intents /wallet-api/api/payments/wechat/orders/*/check /wallet-api/api/payments/wechat/notify
+		handle @wechatPay {
+			uri strip_prefix /wallet-api
+			header Cache-Control "no-store"
+			reverse_proxy 127.0.0.1:14821
+		}
+
 		@nodeRead {
 			method GET HEAD
 			path /internal/node-sync/users

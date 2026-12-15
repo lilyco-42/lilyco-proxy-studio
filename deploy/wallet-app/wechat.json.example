@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "environment": "production",
+  "appid": "wxYOUR_APPID_HERE",
+  "mch_id": "1112214792",
+  "api_v3_key": "YOUR_API_V3_KEY_32_BYTES",
+  "certificate_serial_no": "YOUR_MERCHANT_CERT_SERIAL",
+  "private_key_path": "/etc/lilyco42-wallet/apiclient_key.pem",
+  "platform_cert_path": "/etc/lilyco42-wallet/wechatpay_platform_cert.pem",
+  "platform_serial_no": "YOUR_PLATFORM_CERT_SERIAL",
+  "notify_url": "https://lilyco42.top/wallet-api/api/payments/wechat/notify",
+  "points_per_cny": 10
+}

@@ -13,11 +13,14 @@ export type WalletStatus = {
   usdt: boolean;
   alipay: boolean;
   afdian: boolean;
+  wechat?: boolean;
 };
 
 export type WalletQuote = { amount_fen: number; points: number };
 export type WalletBalance = { balance: number; paid_balance: number; bonus_balance: number };
 export type StripePack = { product: string; price_cny: number; points_credit: number };
+export type WechatTier = { product: string; name: string; price_fen: number; points_credit: number };
+export type WechatIntent = { order_no: string; code_url: string; amount_fen: number; points_credit: number };
 export type UsdtQuote = {
   order_id: string;
   amount: string;
@@ -48,6 +51,7 @@ async function call<T>(path: string, token?: string, body?: object): Promise<T> 
 const stripe = "/api/payments/stripe";
 const alipay = "/api/payments/alipay";
 const afdian = "/api/payments/afdian";
+const wechat = "/api/payments/wechat";
 
 export const wallet = {
   status: () => call<WalletStatus>("/status"),
@@ -71,6 +75,13 @@ export const wallet = {
     ),
   afdianCheck: (token: string, intent: string) =>
     call<{ status: string }>(`${afdian}/intents/${encodeURIComponent(intent)}/check`, token, {}),
+  wechatInfo: () => call<{ configured: boolean; mode: string; topup_tiers_fen: number[] }>(wechat),
+  wechatCheckout: (token: string, amountFen: number, reference: string) =>
+    call<WechatIntent>(`${wechat}/intents`, token, {
+      product: "points_topup", amount_fen: amountFen, reference,
+    }),
+  wechatCheck: (token: string, order: string) =>
+    call<{ status: string }>(`${wechat}/orders/${encodeURIComponent(order)}/check`, token, {}),
   usdtQuote: (token: string, wholeUsdt: number, reference: string) =>
     call<{ data: UsdtQuote }>("/usdt/intents", token, { whole_usdt: wholeUsdt, reference }),
   usdtStatus: (token: string, order: string) =>

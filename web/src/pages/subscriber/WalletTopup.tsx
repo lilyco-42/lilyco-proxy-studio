@@ -93,7 +93,7 @@ export function WalletTopup({ token, status, balance, onRefresh }: WalletTopupPr
       {balance && status?.mode !== "disabled" && (
         <p className="text-sm text-[#b4b4b4]">可用于套餐的实付积分 <strong className="text-[#ececec]">{balance.paid_balance}</strong></p>
       )}
-      {token && status && (status.alipay || status.afdian) &&
+      {token && status && (status.alipay || status.afdian || status.wechat) &&
         <LocalTopup token={token} status={status} onRefresh={onRefresh} />}
       {status?.stripe && token && (
         <div className="flex flex-wrap gap-2">

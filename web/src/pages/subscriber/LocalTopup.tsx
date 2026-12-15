@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type StripePack, type WalletStatus, wallet } from "../../lib/wallet";
+import { WechatTopup } from "./WechatTopup";
 
 const button = "inline-flex min-h-11 items-center rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50";
 const select = "min-h-11 max-w-full rounded-lg bg-[#262626] px-3 text-base";
@@ -93,6 +94,7 @@ export function LocalTopup({ token, status, onRefresh }: {
             onClick={() => void attempt(() => result(wallet.afdianCheck(token, afdianOrder.intent_id)))}>查询爱发电订单</button>
         </>}
       </div>}
+      {status.wechat && <WechatTopup token={token} enabled={Boolean(status.wechat)} onRefresh={onRefresh} />}
       {note && <p role="status" className="text-sm">{note}</p>}
     </div>
   );
