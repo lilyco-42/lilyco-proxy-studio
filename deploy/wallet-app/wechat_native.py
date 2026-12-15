@@ -9,6 +9,7 @@ mock mode, which lets the full order flow be exercised offline.
 import base64
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -29,6 +30,7 @@ NOTIFY = "https://lilyco42.top/wallet-api/api/payments/wechat/notify"
 TOPUP_TIERS_FEN = (100, 500, 1000, 2000, 3000, 5000, 8800, 10000, 20000, 30000)
 POINTS_PER_CNY = 10
 SCHEMA_VERSION = "wechat-v1"
+LOGGER = logging.getLogger("lilyco42.wallet.wechat")
 
 
 # --------------------------------------------------------------------------
@@ -189,6 +191,19 @@ class WechatNative:
             f'serial_no="{cfg["certificate_serial_no"]}"'
         )
 
+    def _request_headers(self, cfg, method, path, body):
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": self._authorization(cfg, method, path, body),
+            "User-Agent": "lilyco42-wechat-native/1.0",
+        }
+        serial = str(cfg.get("platform_serial_no", ""))
+        if serial.startswith("PUB_KEY_ID_"):
+            # 微信支付公钥模式：请求需携带公钥 ID，供应答验签/敏感信息加密使用。
+            headers["Wechatpay-Serial"] = serial
+        return headers
+
     def _api(self, cfg, method, path, payload=None):
         if self.mock:
             out_trade_no = (payload or {}).get("out_trade_no", "mock")
@@ -199,12 +214,7 @@ class WechatNative:
         if not base or not base.startswith("https://"):
             base = MCH_API
         url = base + path
-        headers = {
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "Authorization": self._authorization(cfg, method, path, body),
-            "User-Agent": "lilyco42-wechat-native/1.0",
-        }
+        headers = self._request_headers(cfg, method, path, body)
         request = Request(url, data=body.encode() if body else None, headers=headers, method=method)
         with urlopen(request, timeout=12) as response:
             result = json.loads(response.read(1024 * 1024))
@@ -314,9 +324,14 @@ class WechatNative:
             raise ValueError("bad signature")
         body = json.loads(raw)
         resource = body.get("resource", {})
+        # WeChat APIv3 notifications carry AES-GCM tag appended to ciphertext
+        # (no separate "tag" field), unlike some older samples.
+        sealed = _b64decode(resource["ciphertext"])
+        if len(sealed) <= 16:
+            raise ValueError("invalid ciphertext")
         plaintext = _aes_gcm_decrypt(
             cfg["api_v3_key"].encode(), _b64decode(resource["nonce"]),
-            _b64decode(resource["ciphertext"]), _b64decode(resource["tag"]),
+            sealed[:-16], sealed[-16:],
             resource["associated_data"].encode(),
         )
         return body.get("event_type", ""), json.loads(plaintext)
@@ -464,6 +479,11 @@ class WechatNative:
                     if len(raw) > 65536:
                         raise ValueError("too large")
                 event_type, detail = self.verify_notify(req.headers, raw)
-                return {"ok": True, **self.accept(event_type, detail)}
-            except Exception:
+                result = self.accept(event_type, detail)
+                LOGGER.info("wechat notify accepted event=%s order=%s status=%s",
+                            event_type, detail.get("out_trade_no", ""), result.get("status", "ignored"))
+                return {"ok": True, **result}
+            except Exception as exc:
+                LOGGER.warning("wechat notify rejected serial=%s error=%s: %s",
+                               req.headers.get("wechatpay-serial", ""), type(exc).__name__, exc)
                 return PlainTextResponse("fail", status_code=400)

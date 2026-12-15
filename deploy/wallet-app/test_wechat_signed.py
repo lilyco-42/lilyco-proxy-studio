@@ -70,8 +70,7 @@ class SignedCallbackTests(unittest.TestCase):
         nonce, aad = b'abcdefghijkl', b'transaction'
         sealed = AESGCM(self.api3).encrypt(nonce, plain, aad)
         resource = {"algorithm": "AEAD_AES_256_GCM", "nonce": base64.b64encode(nonce).decode(),
-                    "associated_data": aad.decode(), "ciphertext": base64.b64encode(sealed[:-16]).decode(),
-                    "tag": base64.b64encode(sealed[-16:]).decode()}
+                    "associated_data": aad.decode(), "ciphertext": base64.b64encode(sealed).decode()}
         body = json.dumps({"id": "evt-1", "event_type": "TRANSACTION.SUCCESS", "resource": resource},
                           separators=(',', ':')).encode()
         return body, self._signed_headers(body)
@@ -114,6 +113,26 @@ class SignedCallbackTests(unittest.TestCase):
         self.cfg.write_text(self.cfg.read_text().replace(self.api3.decode(), 'x'*32))
         with self.assertRaises(Exception):
             self.provider.verify_notify(headers, body)
+
+    def test_public_key_mode_callback_and_request_header(self):
+        cfg = dict(self.provider.config())
+        cfg['platform_serial_no'] = 'PUB_KEY_ID_0111122147922026121500211840001600'
+        # Outgoing requests carry the WeChat Pay public key ID in public-key mode.
+        headers = self.provider._request_headers(cfg, 'POST', wx.NATIVE_PATH, '{}')
+        self.assertEqual(headers.get('Wechatpay-Serial'), cfg['platform_serial_no'])
+        self.assertIn('WECHATPAY2-SHA256-RSA2048', headers['Authorization'])
+        # Platform-certificate mode does not add the header.
+        cfg['platform_serial_no'] = 'PLATFORM-SERIAL'
+        self.assertNotIn('Wechatpay-Serial', self.provider._request_headers(cfg, 'POST', wx.NATIVE_PATH, '{}'))
+        # Callback signed with the same public key and serial verifies.
+        order = self._make_order(1000, 'pubkey-ref-001')
+        self.cfg.write_text(json.dumps({**self.provider.config(),
+                                        'platform_serial_no': 'PUB_KEY_ID_0111122147922026121500211840001600'}))
+        body, cb_headers = self._callback(order)
+        cb_headers['wechatpay-serial'] = 'PUB_KEY_ID_0111122147922026121500211840001600'
+        event, detail = self.provider.verify_notify(cb_headers, body)
+        self.assertEqual(event, 'TRANSACTION.SUCCESS')
+        self.assertEqual(detail['out_trade_no'], order)
 
 
 if __name__ == '__main__':
