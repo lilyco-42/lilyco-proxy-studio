@@ -44,27 +44,47 @@ V3 签名验签、AES-GCM 解密与篡改拒绝。生产库用一次性测试账
 - 商户 API 证书：**未申请**
 - APIv3 密钥：**未设置**
 - 微信支付公钥：未启用
+- 当前登录账号并非超级管理员/安全联系人：页面 Vue 状态实测
+  `isAdmin=false, isSecContact=false, hasApiSecPermission=false`；
+  且 `GetMchApiCertStatus` 等 5 个状态接口报前端 JS 错误，页面上只有「查看指引」，
+  没有「申请证书 / 设置 APIv3 密钥」按钮。证书、密钥和 AppID 也都还没有出现在任何
+  本机下载目录或服务器配置中（实测 `ls /etc/lilyco42-wallet` 只有 `wechat.json.example`）。
 
-需在商户平台申请/设置后，写入 `/etc/lilyco42-wallet/wechat.json`（权限 0600）：
-`appid, mch_id, api_v3_key, certificate_serial_no, private_key_path,
-platform_cert_path, platform_serial_no, notify_url`。
+因此真实收款的最后一步**只能由商户号超级管理员**在商户平台完成（或把管理员权限授予
+当前账号），我无法代填/代扫码/绕过 signdocument。
 
-然后把 `/etc/lilyco42-wallet/runtime.env` 的 `WALLET_WECHAT_MOCK=1` 去掉，
-`WALLET_WECHAT_CONFIG=/etc/lilyco42-wallet/wechat.json`，重启钱包服务即可切真实模式。
+需要管理员在商户平台完成：
+1. 「账户中心 → API 安全 → 申请 API 证书 → 管理证书 → 申请新证书」，
+   下载证书工具生成 `apiclient_key.pem`，复制证书序列号；
+2. 设置 32 位 APIv3 密钥；
+3. 确认与商户号绑定的 AppID（需支持 Native 支付）；
+4. 若走 APIv2 路线：需要能**重置** APIv2 密钥（旧密钥不可见），拿到新密钥字符串。
+
+然后把凭据文件或字符串放到本机可访问路径并告诉我，我会立即写入
+`/etc/lilyco42-wallet/wechat.json`（权限 0600）。
+
+切换到真实模式：把 `/etc/lilyco42-wallet/runtime.env` 的 `WALLET_WECHAT_MOCK=1` 去掉，
+设置 `WALLET_WECHAT_CONFIG=/etc/lilyco42-wallet/wechat.json`，重启钱包服务即可。
 回调地址：`https://lilyco42.top/wallet-api/api/payments/wechat/notify`。
 
-## 待办 2：前端展示微信二维码
+## 前端展示微信二维码 — 已安全部署
 
-前端已写好 `WechatTopup.tsx` 并接入 `LocalTopup`/`WalletTopup`/`wallet.ts`，
-本地 `pnpm run build` 通过（typecheck + vite build）。
+前端 `WechatTopup.tsx` 已接入 `LocalTopup`/`WalletTopup`/`wallet.ts` 并通过 CI (`web` job pass)。
 
-**未部署前端静态产物**，原因：
-1. 本地工作区有未提交的门户改版（`web/portal.toml`、`web/src/portal/*`、新增
-   `web/src/portal/components/*`），属于用户进行中的工作，未纳入本次部署；
-2. 线上 bundle 为 `index-C5fuuLsp.js`，本地 `dist` 不是线上逐字节快照，
-   直接覆盖可能回退线上门户。
+部署采用最小变更，避免覆盖用户未提交门户工作或回退线上：
+1. 从 `origin/main` (b68a09f) 单独创建干净 worktree 构建，确认产物包含
+   `生成微信支付二维码` 且不包含用户未提交文案 `统一账号连接墨页`；
+2. 新 Studio 资源作为新哈希文件上传至 `/opt/lilyco42-proxy/web/assets/`
+   (`main-DNIeyMW7.js` / `main-DmKXRM70.css`)，保留旧入口 loader 与旧资源不动；
+3. 仅修改线上 `/opt/lilyco42-proxy/web/index.html` 的 `data-studio` / `data-style`
+   指向新 bundle，原文件备份为 `index.html.bak-wechat-*`。
 
-部署前端前需先确认如何处理上述未提交改动，再用 `deploy/hot_update.sh --web-only` 发布。
+公开验证：
+- `https://lilyco42.top/` → `data-studio="./assets/main-DNIeyMW7.js"`
+- `https://lilyco42.top/assets/main-DNIeyMW7.js` → HTTP 200，包含 `生成微信支付二维码`
+- `https://lilyco42.top/assets/main-DmKXRM70.css` → HTTP 200
+
+回滚：把 `index.html` 从 `index.html.bak-wechat-*` 恢复即可，旧资源仍在服务器目录中。
 
 ## 回滚
 
