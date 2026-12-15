@@ -1,94 +1,133 @@
 # lilyco42.top 支付渠道接入记录（2026-12-15）
 
-## 现状（已上线，公开接口实测）
+## 当前状态
 
 `https://lilyco42.top/wallet-api/status` →
-`{"ok":true,"mode":"live","stripe":false,"usdt":false,"wechat":true,"alipay":true,"afdian":true}`
 
-- **支付宝**：正式环境，已接入（`/wallet-api/api/payments/alipay/*`）。
-- **爱发电**：正式环境，已接入（`/wallet-api/api/payments/afdian/*`）。
-- **微信支付 Native**：本次新增，接口已上线，当前 **mock 模式**（见下）。
-- Stripe：仍是 test 模式，未改动。
+```json
+{"ok":true,"mode":"live","stripe":false,"usdt":false,"wechat":true,"alipay":true,"afdian":true}
+```
+
+- **微信支付 Native**：真实生产模式已上线，APIv3 + 微信支付公钥模式，真实下单/支付/回调验签/自动入账已跑通。
+- **支付宝**：正式环境，已接入（`/wallet-api/api/payments/alipay/*`），未改动。
+- **爱发电**：正式环境，已接入（`/wallet-api/api/payments/afdian/*`），未改动。
+- **Stripe / USDT**：保持关闭/测试状态，未改动。
 
 ## 微信支付 Native 接入点
 
 - 钱包服务源码（生产）：`/opt/lilyco42-wallet/app`
-- 新增模块：`wechat_native.py`（APIv3 签名、回调验签、AES-256-GCM 解密、下单、查单、幂等入账）
-- 改动：`wallet_api.py` 注册 `/api/payments/wechat/*` 并在 `/status` 暴露 `wechat` 字段
-- 网关：`/etc/cloudflared-lilyco42/Caddyfile` 增加 `@wechatPay` 路由 → `127.0.0.1:14821`
-- 配置样例：`/etc/lilyco42-wallet/wechat.json.example`
-- 本地仓库副本：`deploy/wallet-app/`、`deploy/lilyco42-site.caddy`
+- 新增模块：`wechat_native.py`
+- 钱包接口注册：`wallet_api.py`
+- 网关路由：`/etc/cloudflared-lilyco42/Caddyfile` 的 `@wechatPay` → `127.0.0.1:14821`
+- 仓库副本：`deploy/wallet-app/`、`deploy/lilyco42-site.caddy`
 
 接口：
+
 ```
 GET  /wallet-api/api/payments/wechat
 POST /wallet-api/api/payments/wechat/intents        {product, amount_fen, reference}
 POST /wallet-api/api/payments/wechat/orders/{no}/check
-POST /wallet-api/api/payments/wechat/notify         （微信回调，公网可达）
+POST /wallet-api/api/payments/wechat/notify         （微信支付回调）
 ```
 
-## 测试（13 项全通过）
+计费规则：`1 元 = 10 积分`，仅支持积分充值 `points_topup`；最低 100 分（1 元）。
+
+## 生产配置（敏感值不入库）
+
+服务器 `racknerd-la` 的 `/etc/lilyco42-wallet/`（目录 `root:lilyco42-proxy 0750`）：
+
+| 文件 | 权限/属主 | 说明 |
+| --- | --- | --- |
+| `wechat.json` | `0600 lilyco42-proxy` | 商户号、AppID、序列号、APIv3 密钥、路径、公钥 ID |
+| `apiclient_key.pem` | `0600 lilyco42-proxy` | 商户 API 私钥 |
+| `apiclient_cert.pem` | `0600 lilyco42-proxy` | 商户 API 证书 |
+| `wechatpay_pubkey.pem` | `0600 lilyco42-proxy` | 微信支付公钥（PEM） |
+| `runtime.env` | — | `WALLET_MODE=live`、`WALLET_WECHAT_CONFIG=/etc/lilyco42-wallet/wechat.json`，已移除 `WALLET_WECHAT_MOCK` |
+
+商户参数（非敏感）：
+
+- 商户号 `1112214792`
+- 小程序 AppID `wx3dce77b1ee13a3cd`（云枢智创）
+- 使用 **微信支付公钥模式**：`platform_serial_no = PUB_KEY_ID_...`，`platform_cert_path` 指向公钥 PEM
+
+## 公钥模式实现要点
+
+1. 请求头：当 `platform_serial_no` 以 `PUB_KEY_ID_` 开头时，所有 APIv3 请求自动带
+   `Wechatpay-Serial: PUB_KEY_ID_...`（`_request_headers`）。
+2. 回调验签：
+   - 校验 `Wechatpay-Serial` 等于配置的公钥 ID；
+   - 校验 `Wechatpay-Timestamp` 与当前时间偏差 ≤ 300 秒；
+   - 用公钥 PEM 验证 `Wechatpay-Signature`（RSA-SHA256，验签串为
+     `timestamp\nnonce\nraw_body\n`）。
+3. 回调解密（微信 APIv3 真实报文格式）：
+   - `resource.nonce` 直接按 **UTF-8 字符串**取字节，**不是** Base64；
+   - `resource.ciphertext` Base64 解码后为 `密文 || 16字节GCM tag`（报文没有独立 `tag` 字段）；
+   - 使用 APIv3 密钥、`associated_data` 做 AES-256-GCM 解密。
+4. 幂等入账 `accept()`：
+   - 仅处理 `TRANSACTION.SUCCESS` 且 `trade_state=SUCCESS`；
+   - 校验订单存在、`mchid` 一致、金额一致、交易号一致；
+   - `wallet_payment_events(provider,event_id)` 唯一去重 + 事务内 `wallet_orders.status='pending'` 才加积分；
+   - 重复回调/重复查单返回 `paid`，不重复加积分。
+5. 回调失败返回 `400 fail`，微信按 `15s/15s/30s/3m/10m/...` 重试。
+
+## AppID 关联（不同主体）
+
+商户主体为个体工商户，小程序主体为个人「周浩宇」，走不同主体授权路径：
+
+1. 商户平台 `账户中心 → AppID 账号管理 → 关联 AppID` 发起申请，填写 AppID 认证主体「周浩宇」。
+2. 小程序管理员登录 `mp.weixin.qq.com`：
+   `微信支付 → 商户号管理 → 待关联经营场景的商户号 → 查看申请 → 同意关联`。
+3. 关联完成后，Native 下单不再返回 `APPID_MCHID_NOT_MATCH`，成功返回
+   `code_url: weixin://wxpay/bizpayurl?...`。
+
+## 真实支付验证记录（2026-12-15）
+
+生产服务创建真实 1 元测试单并完成两次真实付款（均为测试账号，非真实用户）：
+
+| 订单号 | 金额 | 微信交易号 | 支付时间（UTC） | 入账方式 |
+| --- | --- | --- | --- | --- |
+| `WXC5CE774C312A9CF924660EF4` | 100 分 | `4500000503202612152170906541` | 15:07:48 | 首次由 `/orders/{no}/check` 主动查单入账 |
+| `WXFB2DC373AC1CEB75AFCB6489` | 100 分 | `4500000641202612152925215868` | 15:33:50 | **微信自动回调直接入账**（`last_check=0`） |
+
+验证结论：
+
+- Native 下单返回有效 `code_url`，真实微信扫码支付成功，微信侧 `trade_state=SUCCESS`。
+- 第一笔支付后微信回调重试暴露并修复了两个真实报文差异：
+  1. 回调 `resource` 没有独立 `tag` 字段，tag 附在 `ciphertext` 末尾（修复 `KeyError: 'tag'`）；
+  2. `resource.nonce` 是原始 UTF-8 字符串而非 Base64（修复 `MAC check failed`）。
+- 修复后第二笔订单无需手动查单，微信回调自动验签、解密并完成 `pending → paid`，到账 10 积分。
+- 幂等性：对两笔订单各重复执行 2 次 HTTP 查单与 `accept()` 回调重放，积分/账本/流水/审计行数均不变。
+- 测试费已原路退回（退款状态 `SUCCESS`）：
+  - `WXC5CE774C312A9CF924660EF4`：退款单 `RFC5CE774C312A9CF92466`（退款号 `50302109582026121529517437637`）
+  - `WXFB2DC373AC1CEB75AFCB6489`：退款单 `RFFB2DC373AC1CEB75AFCB`（退款号 `50302809462026121534083346506`）
+- 测试数据已清理：测试用户、订单、意图、积分账户/账本、支付事件、审计记录均已删除，无残留（并清理了此前 mock 测试遗留的测试账本记录）。
+
+## 测试
 
 ```bash
 cd 项目/lilyco-proxy-studio
 python3 -W ignore::ResourceWarning -m unittest discover -s deploy/wallet-app -p 'test_wechat_*.py'
 ```
 
-覆盖：下单、参考号幂等、金额/参考号校验、回调入账与重复回调去重、伪造商户/金额/交易号拒绝、
-V3 签名验签、AES-GCM 解密与篡改拒绝。生产库用一次性测试账号做过 E2E（订单 pending→paid、
-到账 100 积分），测试账号已删除。
+14 项全部通过，覆盖下单、参考号幂等、金额/参考号校验、回调入账与重复回调去重、伪造商户/金额/交易号拒绝、V3 签名验签、公钥模式请求头、AES-GCM 解密（真实格式：nonce 明文 + ciphertext 内嵌 tag）与篡改拒绝。
 
-## 待办 1：切真实微信支付（需要用户提供凭据）
+相关提交：
 
-商户平台（`pay.weixin.qq.com`，商户号 `1112214792`）当前：
-- 商户 API 证书：**未申请**
-- APIv3 密钥：**未设置**
-- 微信支付公钥：未启用
-- 当前登录账号并非超级管理员/安全联系人：页面 Vue 状态实测
-  `isAdmin=false, isSecContact=false, hasApiSecPermission=false`；
-  且 `GetMchApiCertStatus` 等 5 个状态接口报前端 JS 错误，页面上只有「查看指引」，
-  没有「申请证书 / 设置 APIv3 密钥」按钮。证书、密钥和 AppID 也都还没有出现在任何
-  本机下载目录或服务器配置中（实测 `ls /etc/lilyco42-wallet` 只有 `wechat.json.example`）。
+- `b68a09f` feat(pay): add WeChat Pay Native channel to wallet topup (#22)
+- `7e5b720` fix(pay): support WeChat Pay public-key mode and APIv3 notify envelope
+- `75441d0` fix(pay): use raw UTF-8 nonce for WeChat Pay APIv3 callback decryption
 
-因此真实收款的最后一步**只能由商户号超级管理员**在商户平台完成（或把管理员权限授予
-当前账号），我无法代填/代扫码/绕过 signdocument。
+## 前端微信二维码
 
-需要管理员在商户平台完成：
-1. 「账户中心 → API 安全 → 申请 API 证书 → 管理证书 → 申请新证书」，
-   下载证书工具生成 `apiclient_key.pem`，复制证书序列号；
-2. 设置 32 位 APIv3 密钥；
-3. 确认与商户号绑定的 AppID（需支持 Native 支付）；
-4. 若走 APIv2 路线：需要能**重置** APIv2 密钥（旧密钥不可见），拿到新密钥字符串。
+前端 `WechatTopup.tsx` 已接入 `LocalTopup` / `WalletTopup` / `wallet.ts` 并通过 CI。
+线上 Studio 的 `index.html` 指向包含「生成微信支付二维码」的新 bundle
+（`/opt/lilyco42-proxy/web/assets/main-DNIeyMW7.js` / `main-DmKXRM70.css`），旧资源保留。
 
-然后把凭据文件或字符串放到本机可访问路径并告诉我，我会立即写入
-`/etc/lilyco42-wallet/wechat.json`（权限 0600）。
+## 回滚与备份
 
-切换到真实模式：把 `/etc/lilyco42-wallet/runtime.env` 的 `WALLET_WECHAT_MOCK=1` 去掉，
-设置 `WALLET_WECHAT_CONFIG=/etc/lilyco42-wallet/wechat.json`，重启钱包服务即可。
-回调地址：`https://lilyco42.top/wallet-api/api/payments/wechat/notify`。
-
-## 前端展示微信二维码 — 已安全部署
-
-前端 `WechatTopup.tsx` 已接入 `LocalTopup`/`WalletTopup`/`wallet.ts` 并通过 CI (`web` job pass)。
-
-部署采用最小变更，避免覆盖用户未提交门户工作或回退线上：
-1. 从 `origin/main` (b68a09f) 单独创建干净 worktree 构建，确认产物包含
-   `生成微信支付二维码` 且不包含用户未提交文案 `统一账号连接墨页`；
-2. 新 Studio 资源作为新哈希文件上传至 `/opt/lilyco42-proxy/web/assets/`
-   (`main-DNIeyMW7.js` / `main-DmKXRM70.css`)，保留旧入口 loader 与旧资源不动；
-3. 仅修改线上 `/opt/lilyco42-proxy/web/index.html` 的 `data-studio` / `data-style`
-   指向新 bundle，原文件备份为 `index.html.bak-wechat-*`。
-
-公开验证：
-- `https://lilyco42.top/` → `data-studio="./assets/main-DNIeyMW7.js"`
-- `https://lilyco42.top/assets/main-DNIeyMW7.js` → HTTP 200，包含 `生成微信支付二维码`
-- `https://lilyco42.top/assets/main-DmKXRM70.css` → HTTP 200
-
-回滚：把 `index.html` 从 `index.html.bak-wechat-*` 恢复即可，旧资源仍在服务器目录中。
-
-## 回滚
-
-- 钱包：`/opt/lilyco42-wallet/app/wallet_api.py.bak-20261215-060047`，
-  `runtime.env.bak-wechat-*`，移除模块后重启。
-- Caddy：`/etc/cloudflared-lilyco42/Caddyfile.bak-wechat-*`。
-- 关闭微信入口：从 `runtime.env` 删掉 `WALLET_WECHAT_MOCK` 与 `WALLET_WECHAT_CONFIG`，重启钱包。
+- 钱包代码备份：`/opt/lilyco42-wallet/app/wechat_native.py.bak-20261215-*`
+- 运行时配置备份：`/etc/lilyco42-wallet/runtime.env.bak-wechat-20261215-143437`
+- Caddy 配置备份：`/etc/cloudflared-lilyco42/Caddyfile.bak-wechat-20261215-060101`
+- 关闭微信入口：从 `runtime.env` 删除 `WALLET_WECHAT_CONFIG`，重启 `lilyco42-wallet`；
+  或从 Caddy 移除 `@wechatPay` 路由后重载。
+- 切勿把 `wechat.json`、`apiclient_key.pem` 或 APIv3 密钥提交到 git 或贴到聊天记录。
