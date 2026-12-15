@@ -450,6 +450,7 @@ pub(crate) fn render_clash_yaml_with_rules(
             "rules:\n",
             "  # 1. 局域网与本站直连（不走代理、不扣流量）\n",
             "  - DOMAIN-SUFFIX,lain42.top,DIRECT\n",
+            "  - DOMAIN-SUFFIX,lilyco42.top,🚀 节点选择\n",
             "  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve\n",
             "  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve\n",
             "  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve\n",
@@ -752,6 +753,10 @@ pub(crate) fn render_singbox_json_with_rules(
                     "outbound": "direct"
                 },
                 {
+                    "domain_suffix": ["lilyco42.top"],
+                    "outbound": "proxy"
+                },
+                {
                     "domain_suffix": TELEMETRY_BLOCK_SUFFIXES,
                     "outbound": "block"
                 },
@@ -996,6 +1001,16 @@ mod tests {
         assert!(yaml.contains("DOMAIN-SUFFIX,cn,DIRECT"));
         assert!(yaml.contains("GEOIP,CN,DIRECT,no-resolve"));
         assert!(yaml.contains("DOMAIN-SUFFIX,lain42.top,DIRECT"));
+        assert!(yaml.contains("DOMAIN-SUFFIX,lilyco42.top,🚀 节点选择"));
+        let lilyco_proxy_pos = yaml
+            .find("DOMAIN-SUFFIX,lilyco42.top,🚀 节点选择")
+            .expect("lilyco42 proxy rule");
+        assert!(
+            lilyco_proxy_pos < cn_provider_pos,
+            "lilyco42.top must be routed via proxy before cn-domains DIRECT"
+        );
+        assert!(sb.contains("\"lilyco42.top\""));
+        assert!(sb.contains("\"outbound\": \"proxy\""));
         assert!(yaml.contains("DOMAIN-SUFFIX,steampowered.com,🎮 游戏低延迟"));
         assert!(!yaml.contains("DOMAIN-SUFFIX,openai.com"));
         assert!(!yaml.contains("DOMAIN-SUFFIX,chatgpt.com"));
