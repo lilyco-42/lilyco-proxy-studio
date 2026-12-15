@@ -69,7 +69,7 @@ class SignedCallbackTests(unittest.TestCase):
         plain = json.dumps(detail, separators=(',', ':')).encode()
         nonce, aad = b'abcdefghijkl', b'transaction'
         sealed = AESGCM(self.api3).encrypt(nonce, plain, aad)
-        resource = {"algorithm": "AEAD_AES_256_GCM", "nonce": base64.b64encode(nonce).decode(),
+        resource = {"algorithm": "AEAD_AES_256_GCM", "nonce": nonce.decode(),
                     "associated_data": aad.decode(), "ciphertext": base64.b64encode(sealed).decode()}
         body = json.dumps({"id": "evt-1", "event_type": "TRANSACTION.SUCCESS", "resource": resource},
                           separators=(',', ':')).encode()

@@ -330,7 +330,7 @@ class WechatNative:
         if len(sealed) <= 16:
             raise ValueError("invalid ciphertext")
         plaintext = _aes_gcm_decrypt(
-            cfg["api_v3_key"].encode(), _b64decode(resource["nonce"]),
+            cfg["api_v3_key"].encode(), resource["nonce"].encode(),
             sealed[:-16], sealed[-16:],
             resource["associated_data"].encode(),
         )
