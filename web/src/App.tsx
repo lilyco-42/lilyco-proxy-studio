@@ -1,3 +1,4 @@
+import { AdminAccountsPage } from "./pages/admin/AdminAccountsPage";
 import { ResourcesPage } from "./pages/subscriber/ResourcesPage";
 import { Toaster, toast } from "sonner";
 import { Layout } from "./components/Layout";
@@ -82,6 +83,8 @@ export function App() {
       case "/guide":
         return <GuidePage fullSubUrl={fullSubUrl} />;
 
+      case "/admin/accounts":
+        return <AdminAccountsPage token={data.adminToken} onRefresh={data.refreshAll} />;
       case "/admin/overview":
         return (
           <AdminOverviewPage

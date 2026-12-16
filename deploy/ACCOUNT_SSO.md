@@ -43,4 +43,17 @@ bash scripts/test_account_sso.sh
 | 墨页 | [站长后台](https://moji.lilyco42.top/#/admin) → 用户详情 | 查看会员到期时间、开通或取消会员，封禁或解封用户 |
 | 用户自助 | [应用会员](https://lilyco42.top/#/memberships) | 查询本人兑换记录，继续激活未完成的订单 |
 
-公网主站的管理接口保持关闭。墨页站长权限独立校验。统一账号仅负责身份，各应用保留自己的会员状态和权限。当前未提供跨站批量续期或统一风控处置后台。
+公网主站的管理接口保持关闭。墨页站长权限独立校验。统一账号仅负责身份，各应用保留自己的会员状态和权限。统一账号页支持按账号核对权益。跨站批量续期和全站风险处置尚未接入。
+
+## 统一账号管理
+
+在有运维权限的电脑运行 `bash scripts/admin_accounts.sh`，打开 [受限后台](http://127.0.0.1:49388/#/admin/accounts) 并使用已有管理员凭证。关闭该进程即停止本机转发。可通过 LILYCO_STUDIO_HOST 和 LILYCO_CONSOLE_PORT 指定 SSH 目标和本机端口。公共域名继续关闭管理接口。
+
+1. 在统一账号管理里搜索用户编号、用户名或邮箱。历史登录名未绑定时只读展示，禁止凭同名或相同邮箱自动合并。
+2. 查看钱包、历史积分、最近 25 条各类交易、兑换记录、主站有效会话、近期失败计数和可用的社区设备摘要。设备信息可能缺失。音乐按独立会员关联查询，抠图显示社区权益记录，应用离线时手动刷新。
+3. 授权后可延长有到期日的 VPN 订阅、为已关联墨页用户开通或续期 30 天、切换档位或取消会员。切换档位保留到期日。手动控制权益不会发起收款、扣积分或退款。管理员操作需要原因，提交前核对账号编号。结果未确认时先核对权益和记录。
+4. 停用账号会暂停主站身份认证、钱包使用与 VPN，撤销主站会话及其授权码。恢复不找回已撤销的会话。已有支付通知仍可入账。单独撤销主站登录不会更换订阅链接。已签发的应用本地会话和独立会员由各站管理。社区封禁仍在墨页站长后台执行。
+
+主站模块在 src/account_admin.rs 与 src/account_admin/apps.rs。主站服务与钱包共用 SQLite，钱包生产源同步应用 deploy/account-holds.patch。账号控制表由服务初始化。私有服务配置由 /etc/lilyco42-proxy/directory.env 提供。LILYCO_MOJI_DIRECTORY_KEY 与墨页 Pages 同名变量配对，LILYCO_MUSIC_DIRECTORY_KEY 单独供音乐 Worker 查询。两个服务分别使用独立配置。墨页通过原有 R2 或 D1 绑定读取社区资料。音乐查询不返回订阅链接或关联凭证。
+
+本机执行 cargo test --locked、cargo build --locked、pnpm --dir web build，准备好 Chromium 与 playwright-core 后运行 bash scripts/test_admin_accounts.sh。该浏览器测试使用临时数据库，不针对线上账号执行变更。墨页另跑 node scripts/test-studio-directory.mjs；音乐运行 node deploy/music-access/directory.test.mjs。

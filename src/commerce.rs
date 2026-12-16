@@ -251,7 +251,7 @@ impl Store {
         let next_expire = user.expire_at.max(now) + card.duration_days * 86_400;
 
         tx.execute(
-            "UPDATE users SET plan_name = ?1, total_bytes = ?2, expire_at = ?3, enabled = 1 WHERE id = ?4",
+            "UPDATE users SET plan_name = ?1, total_bytes = ?2, expire_at = ?3, enabled = (id NOT IN (SELECT user_id FROM account_holds)) WHERE id = ?4",
             params![card.plan_name, next_total, next_expire, user.id],
         )?;
         tx.commit()?;

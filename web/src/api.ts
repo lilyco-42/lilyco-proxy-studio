@@ -22,7 +22,7 @@ export const API_BASE =
     ? "/proxy-studio"
     : "");
 
-async function request<T>(path: string, init?: RequestInit, adminToken?: string): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit, adminToken?: string): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init?.headers as Record<string, string> | undefined),

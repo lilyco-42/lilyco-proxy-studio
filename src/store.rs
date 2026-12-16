@@ -220,6 +220,9 @@ impl Store {
                 enabled INTEGER NOT NULL DEFAULT 1,
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS account_holds (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+            );
             CREATE TABLE IF NOT EXISTS resource_identities (
                 user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                 subject TEXT NOT NULL UNIQUE
@@ -571,7 +574,7 @@ impl Store {
         let row = conn
             .query_row(
                 "SELECT id, username, email, uuid, sub_token, plan_name, upload_bytes, download_bytes, total_bytes, expire_at, enabled, created_at
-                 FROM users WHERE sub_token = ?1",
+                 FROM users WHERE sub_token = ?1 AND id NOT IN (SELECT user_id FROM account_holds)",
                 params![token],
                 map_user_row,
             )
@@ -668,7 +671,15 @@ impl Store {
             }
             None => existing.expire_at,
         };
-        let next_enabled = enabled.unwrap_or(existing.enabled);
+        if enabled == Some(true)
+            && self.lock_conn()?.query_row(
+                "SELECT EXISTS(SELECT 1 FROM account_holds WHERE user_id=?)",
+                [id],
+                |r| r.get::<_, bool>(0),
+            )?
+        {
+            return Err(StoreError::Conflict("请在统一账号管理中恢复账号".into()));
+        }
         let (next_up, next_down) = if reset_traffic {
             (0, 0)
         } else {
@@ -679,12 +690,12 @@ impl Store {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         conn.execute(
             "UPDATE users
-             SET total_bytes = ?1, expire_at = ?2, enabled = ?3, upload_bytes = ?4, download_bytes = ?5, plan_name = ?6
+             SET total_bytes = ?1, expire_at = ?2, enabled = CASE WHEN id IN (SELECT user_id FROM account_holds) THEN 0 ELSE COALESCE(?3,enabled) END, upload_bytes = ?4, download_bytes = ?5, plan_name = ?6
              WHERE id = ?7",
             params![
                 next_total,
                 next_expire,
-                if next_enabled { 1 } else { 0 },
+                enabled,
                 next_up,
                 next_down,
                 next_plan,
@@ -972,7 +983,7 @@ impl Store {
         let next_expire = user.expire_at.max(now) + order.duration_days * 86_400;
 
         tx.execute(
-            "UPDATE users SET plan_name = ?1, total_bytes = ?2, expire_at = ?3, enabled = 1 WHERE id = ?4",
+            "UPDATE users SET plan_name = ?1, total_bytes = ?2, expire_at = ?3, enabled = (id NOT IN (SELECT user_id FROM account_holds)) WHERE id = ?4",
             params![order.plan_name, next_total, next_expire, user.id],
         )?;
         tx.commit()?;

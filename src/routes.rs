@@ -351,7 +351,14 @@ async fn security_and_ratelimit_middleware(
         HeaderValue::from_static("no-referrer"),
     );
     if is_api_or_sub {
-        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(if path.starts_with("/api/v1/admin/accounts") {
+                "private, no-store"
+            } else {
+                "no-store"
+            }),
+        );
     } else if path.starts_with("/assets/") {
         headers.insert(
             header::CACHE_CONTROL,
@@ -1773,6 +1780,7 @@ pub fn build_router(state: AppState) -> Router {
         .collect();
 
     let mut router = Router::new()
+        .merge(crate::account_admin::router())
         .merge(email_auth::router())
         .merge(password_auth::router())
         .merge(resource_account::router())

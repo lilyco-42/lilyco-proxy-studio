@@ -1,0 +1,11 @@
+--- wallet_db.py
++++ wallet_db.py
+@@ -20,2 +20,3 @@
+ SCHEMA = """
++CREATE TABLE IF NOT EXISTS account_holds (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE);
+ CREATE TABLE IF NOT EXISTS wallet_orders (
+@@ -99,3 +100,3 @@
+             row = db.execute(
+-                "SELECT id FROM users WHERE sub_token=? AND NOT (username='demo' AND email='demo@lilyco.dev')",
++                "SELECT id FROM users WHERE sub_token=? AND id NOT IN (SELECT user_id FROM account_holds) AND NOT (username='demo' AND email='demo@lilyco.dev')",
+                 (token,),

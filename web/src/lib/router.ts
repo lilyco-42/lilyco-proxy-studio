@@ -13,6 +13,7 @@ export type RoutePath =
   | "/admin/plans"
   | "/admin/nodes"
   | "/admin/commerce"
+  | "/admin/accounts"
   | "/admin/users"
   | "/admin/audit";
 
@@ -90,6 +91,7 @@ export const ROUTES: Record<RoutePath, RouteMeta> = {
     subtitle: "订单确认发货、工单客服处理与礼品卡批量发卡",
     section: "admin",
   },
+  "/admin/accounts": {path: "/admin/accounts",title:"统一账号管理",subtitle:"账号、权益、流水与登录状态",section:"admin"},
   "/admin/users": {
     path: "/admin/users",
     title: "用户与营销",
@@ -126,7 +128,7 @@ function parseHash(): RoutePath {
     }
   }
   if (raw === "" || raw === "/") return "/home";
-  if (raw === "/admin") return "/admin/overview";
+  if (raw === "/admin") return "/admin/accounts";
   if (raw in ROUTES) return raw as RoutePath;
   return "/home";
 }

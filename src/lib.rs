@@ -1,3 +1,4 @@
+mod account_admin;
 pub mod clash;
 pub mod commerce;
 pub mod config;
