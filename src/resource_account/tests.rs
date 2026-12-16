@@ -138,3 +138,65 @@ async fn legacy_token_alone_cannot_set_account_password_or_redirect() {
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     assert!(!response.headers().contains_key(header::LOCATION));
 }
+
+#[tokio::test]
+async fn issuer_recovers_only_the_authenticated_owner() {
+    let st = fixture();
+    let buyer = st
+        .store
+        .create_user("owner", "owner@example.test", 1, 1, "Go")
+        .unwrap();
+    let url = format!(
+        "{AUTHORIZE}?client_id=issuer&state={STATE}&code_challenge={}",
+        URL_SAFE_NO_PAD.encode(digest(VERIFIER))
+    );
+    let app = build_router(st.clone());
+    let authorize = |token: &str| {
+        let line = start(&st, &HeaderMap::new(), token).unwrap();
+        request(
+            "GET",
+            &url,
+            line.to_str().unwrap().split(';').next().unwrap(),
+            Body::empty(),
+        )
+    };
+    let demo = app.clone().oneshot(authorize(DEMO)).await.unwrap();
+    assert!(location(&demo).starts_with("https://lilyco42.top/account/"));
+    let response = app
+        .clone()
+        .oneshot(authorize(&buyer.sub_token))
+        .await
+        .unwrap();
+    let target = reqwest::Url::parse(location(&response)).unwrap();
+    assert_eq!(target.host_str(), Some("moji.lilyco42.top"));
+    assert_eq!(target.path(), "/api/lilyco/studio/callback");
+    let code = target
+        .query_pairs()
+        .find(|p| p.0 == "code")
+        .unwrap()
+        .1
+        .into_owned();
+    let exchange = || {
+        request(
+            "POST",
+            "/api/v1/account/token",
+            "",
+            Body::from(
+                serde_json::json!({
+                    "client_id":"issuer","code":code,"code_verifier":VERIFIER
+                })
+                .to_string(),
+            ),
+        )
+    };
+    let result = app.clone().oneshot(exchange()).await.unwrap();
+    assert_eq!(result.status(), StatusCode::OK);
+    let bytes = result.into_body().collect().await.unwrap().to_bytes();
+    let data: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(data["owner_id"], buyer.id);
+    assert!(data.get("sub_token").is_none());
+    assert_eq!(
+        app.oneshot(exchange()).await.unwrap().status(),
+        StatusCode::UNAUTHORIZED
+    );
+}

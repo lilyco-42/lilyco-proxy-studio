@@ -74,6 +74,9 @@ impl IntoResponse for AccountError {
 #[derive(Serialize, ToSchema)]
 pub(crate) struct Identity {
     id: String,
+    // Only the issuer uses this key to recover its established D1/R2 subject.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner_id: Option<i64>,
 }
 
 #[derive(Deserialize, ToSchema)]

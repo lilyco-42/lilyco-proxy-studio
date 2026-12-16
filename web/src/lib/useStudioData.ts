@@ -1,3 +1,4 @@
+import { logoutApplications } from "./accountApps";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { showWallet } from "./wallet";
@@ -23,7 +24,7 @@ export interface StudioData {
   /** Username shown after a password sign-in, empty for link/token sign-ins. */
   loginName: string;
   setLoginName: (name: string) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   adminToken: string;
   adminAuthed: boolean;
   unlockAdmin: (token: string) => Promise<boolean>;
@@ -52,8 +53,8 @@ export interface StudioData {
 }
 
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
-const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
-const WALLET_LOGIN_KEY = "lilyco42_wallet_login";
+export const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
+export const WALLET_LOGIN_KEY = "lilyco42_wallet_login";
 
 /** Reads the saved subscriber token, migrating older session-only storage once. */
 function readSubToken(): string {
@@ -106,6 +107,19 @@ export function useStudioData(): StudioData {
     else localStorage.removeItem(WALLET_LOGIN_KEY);
   }, [loginName]);
 
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.storageArea !== localStorage || !showWallet) return;
+      if (event.key === WALLET_SESSION_TOKEN || event.key === null) {
+        setPortal(null);
+        setSubToken(localStorage.getItem(WALLET_SESSION_TOKEN) ?? "");
+      }
+      if (event.key === WALLET_LOGIN_KEY || event.key === null) setLoginName(localStorage.getItem(WALLET_LOGIN_KEY) ?? "");
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE}/api/v1/account/logout`, { method: "POST" });
@@ -120,7 +134,13 @@ export function useStudioData(): StudioData {
     setSubToken("");
     setLoginName("");
     setPortal(null);
-    toast.info("已退出登录");
+    if (location.origin !== "https://lilyco42.top") {
+      toast.info("已退出当前站点");
+      return;
+    }
+    const failed = await logoutApplications();
+    if (failed.length) toast.warning("主站已退出，以下应用未确认退出，请分别检查：" + failed.join("、"), { duration: 12000 });
+    else toast.info("本浏览器的主站与三个应用均已退出");
   }, []);
 
   const fetchPublic = useCallback(async () => {

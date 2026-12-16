@@ -15,7 +15,7 @@ pub(super) fn start(
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let user: i64 = tx
         .query_row(
-            "SELECT id FROM users WHERE sub_token=?1",
+            "SELECT id FROM users WHERE sub_token=?1 AND enabled=1",
             [sub_token],
             |r| r.get(0),
         )
@@ -46,9 +46,9 @@ pub(super) fn identity(store: &Store, raw: &str, now: i64) -> Result<Option<Iden
         .lock_conn()?
         .query_row(
             "SELECT i.subject FROM resource_sessions s JOIN resource_identities i USING(user_id)
-             WHERE s.token_hash=?1 AND s.expires_at>?2",
+             JOIN users u ON u.id=s.user_id WHERE u.enabled=1 AND s.token_hash=?1 AND s.expires_at>?2",
             params![digest(raw), now],
-            |r| Ok(Identity { id: r.get(0)? }),
+            |r| Ok(Identity { id: r.get(0)?, owner_id: None }),
         )
         .optional()?)
 }
@@ -62,7 +62,7 @@ pub(super) fn owns_subscription(
     Ok(store.lock_conn()?.query_row(
         "SELECT EXISTS(
             SELECT 1 FROM resource_sessions s JOIN users u ON u.id=s.user_id
-            WHERE s.token_hash=?1 AND s.expires_at>?2 AND u.sub_token=?3
+            WHERE s.token_hash=?1 AND s.expires_at>?2 AND u.enabled=1 AND u.sub_token=?3
          )",
         params![digest(raw), now, credential],
         |r| r.get(0),
@@ -91,8 +91,17 @@ pub(super) fn code(
     tx.execute("DELETE FROM resource_codes WHERE expires_at<=?1", [now])?;
     let inserted = tx.execute(
         "INSERT INTO resource_codes(code_hash,session_hash,client_id,challenge,expires_at)
-         SELECT ?1,token_hash,?2,?3,?4 FROM resource_sessions WHERE token_hash=?5 AND expires_at>?6",
-        params![digest(&raw), client_id, challenge, expires, digest(session), now],
+         SELECT ?1,s.token_hash,?2,?3,?4 FROM resource_sessions s JOIN users u ON u.id=s.user_id
+         WHERE s.token_hash=?5 AND s.expires_at>?6 AND u.enabled=1
+         AND (?2!='issuer' OR NOT (u.username='demo' AND u.email='demo@lilyco.dev'))",
+        params![
+            digest(&raw),
+            client_id,
+            challenge,
+            expires,
+            digest(session),
+            now
+        ],
     )?;
     tx.commit()?;
     Ok((inserted == 1).then_some(raw))
@@ -110,13 +119,23 @@ pub(super) fn exchange(
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let identity = tx
         .query_row(
-            "SELECT i.subject FROM resource_codes c
+            "SELECT i.subject,s.user_id FROM resource_codes c
              JOIN resource_sessions s ON s.token_hash=c.session_hash
              JOIN resource_identities i ON i.user_id=s.user_id
-             WHERE c.code_hash=?1 AND c.client_id=?2 AND c.challenge=?3
+             JOIN users u ON u.id=s.user_id
+             WHERE u.enabled=1 AND c.code_hash=?1 AND c.client_id=?2 AND c.challenge=?3
                AND c.expires_at>?4 AND s.expires_at>?4",
             params![hash, client_id, challenge, now],
-            |r| Ok(Identity { id: r.get(0)? }),
+            |r| {
+                Ok(Identity {
+                    id: r.get(0)?,
+                    owner_id: if client_id == "issuer" {
+                        Some(r.get(1)?)
+                    } else {
+                        None
+                    },
+                })
+            },
         )
         .optional()?;
     if identity.is_some() {

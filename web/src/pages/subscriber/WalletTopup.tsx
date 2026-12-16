@@ -81,17 +81,14 @@ export function WalletTopup({ token, status, balance, onRefresh }: WalletTopupPr
 
   return (
     <section className="min-w-0 space-y-3 rounded-2xl border border-white/10 bg-[#1b1b1b] p-4">
-      <h2 className="text-lg font-semibold text-[#ececec]">钱包</h2>
+      <h2 className="text-lg font-semibold text-[#ececec]">选择充值方式</h2>
       {!status && <p className="text-sm text-[#b4b4b4]">正在读取钱包状态…</p>}
       {status?.mode === "disabled" && (
         <p className="text-sm text-[#b4b4b4]">USDT 与 Stripe 充值暂未开放。</p>
       )}
       {status?.mode === "test" && <p className="text-sm text-[#f5c266]">测试钱包，请勿转入真实资金。</p>}
-      {status && status.mode !== "disabled" && !token && (
-        <p className="text-sm text-[#b4b4b4]">请先在「我的订阅」登录。</p>
-      )}
       {balance && status?.mode !== "disabled" && (
-        <p className="text-sm text-[#b4b4b4]">可用于套餐的实付积分 <strong className="text-[#ececec]">{balance.paid_balance}</strong></p>
+        <p className="text-sm text-[#b4b4b4]">赠送积分 {balance.bonus_balance} · 仅限支持赠送积分的服务</p>
       )}
       {token && status && (status.alipay || status.afdian || status.wechat) &&
         <LocalTopup token={token} status={status} onRefresh={onRefresh} />}

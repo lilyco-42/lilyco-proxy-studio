@@ -4,6 +4,7 @@
 [[skus]]
 sku = "moji_go"
 product = "moji"
+accepts_wallet = true
 tier = "go"
 name = "墨页 Go 会员"
 badge = "轻享阅读"
@@ -15,6 +16,7 @@ description = "每日 30 部漫画畅读 + 5 条/天跨平台免注册推荐链�
 [[skus]]
 sku = "moji_plus"
 product = "moji"
+accepts_wallet = true
 tier = "plus"
 name = "墨页 Plus 会员"
 badge = "深度漫迷"
@@ -26,6 +28,7 @@ description = "每日 100 部深度畅读 + 20 条/天免注册推荐链接 + �
 [[skus]]
 sku = "moji_pro"
 product = "moji"
+accepts_wallet = true
 tier = "pro"
 name = "墨页 Pro 会员"
 badge = "极客 & 开发者"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { type WechatIntent, wallet } from "../../lib/wallet";
@@ -13,6 +13,8 @@ export function WechatTopup({ token, enabled, onRefresh }: {
   onRefresh: () => Promise<void>;
 }) {
   const [tiers, setTiers] = useState<number[]>([]);
+  const [rate, setRate] = useState(0);
+  const checking = useRef(false);
   const [amount, setAmount] = useState(0);
   const [intent, setIntent] = useState<WechatIntent | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,8 +27,16 @@ export function WechatTopup({ token, enabled, onRefresh }: {
     wallet.wechatInfo().then((info) => {
       if (!active) return;
       const values = (info.topup_tiers_fen || []).filter((n) => Number.isSafeInteger(n) && n > 0);
+      if (!info.configured || !values.length || !Number.isSafeInteger(info.points_per_cny) || info.points_per_cny <= 0) {
+        setNote("微信支付暂未开放，请稍后再试。");
+        return;
+      }
+      setRate(info.points_per_cny);
       setTiers(values);
-      setAmount(values[0] ?? 0);
+      const pack = new URLSearchParams(location.hash.split("?")[1]).get("pack");
+      const points = /^pack_([1-9]\d{0,7})$/.exec(pack ?? "");
+      const requested = points ? Number(points[1]) * 100 / info.points_per_cny : 0;
+      setAmount(values.includes(requested) ? requested : values[0] ?? 0);
     }).catch(() => { if (active) setNote("暂时无法获取微信支付档位，请刷新后再试。"); });
     return () => { active = false; };
   }, [enabled]);
@@ -40,7 +50,7 @@ export function WechatTopup({ token, enabled, onRefresh }: {
       }
       const result = await wallet.wechatCheckout(token, amount, reference.current.value);
       setIntent(result);
-      setNote("请用微信扫描二维码付款；付款后点击查询到账。");
+      setNote("请用微信扫一扫，付款后会自动查询到账。");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "微信支付下单失败");
     } finally {
@@ -48,38 +58,81 @@ export function WechatTopup({ token, enabled, onRefresh }: {
     }
   }
 
-  async function check() {
-    if (!intent) return;
+  const check = useCallback(async () => {
+    if (!intent || checking.current) return;
+    checking.current = true;
     setBusy(true);
     try {
-      const result = await wallet.wechatCheck(token, intent.order_no);
-      setNote(result.status === "paid" ? "微信支付已到账" : "尚未确认到账，请勿重复付款。");
-      if (result.status === "paid") { await onRefresh(); setIntent(null); }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "查询失败");
+      const { status } = await wallet.wechatCheck(token, intent.order_no);
+      if (status === "paid" || status === "closed") {
+        reference.current = null;
+        setIntent(null);
+        if (status === "closed") {
+          setNote("微信订单已关闭，可重新生成二维码。");
+          return;
+        }
+        setNote(`微信支付已到账，已充值 ${intent.points_credit} 积分。`);
+        try {
+          await onRefresh();
+        } catch {
+          setNote("微信支付已到账，余额刷新失败，请刷新页面查看，切勿重复付款。");
+        }
+      } else {
+        setNote("等待微信确认，请勿重复付款。");
+      }
+    } catch {
+      setNote("暂时无法确认到账，请稍后查询，切勿重复付款。");
     } finally {
+      checking.current = false;
       setBusy(false);
     }
+  }, [intent, token, onRefresh]);
+
+  useEffect(() => {
+    if (!intent) return;
+    const until = Date.now() + 10 * 60_000;
+    function poll() {
+      if (!document.hidden && Date.now() < until) void check();
+    }
+    const timer = window.setInterval(poll, 16_000);
+    const timeout = window.setTimeout(() => {
+      clearInterval(timer);
+      setNote("自动查询已暂停，请手动查询到账，切勿重复付款。");
+    }, 10 * 60_000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [intent, check]);
+
+  function dismiss() {
+    if (!window.confirm("隐藏二维码不会关闭微信订单。若已扫码或付款，请先查询到账。确定更换金额？")) return;
+    reference.current = null;
+    setIntent(null);
+    setNote("");
   }
 
   if (!enabled) return null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <select aria-label="微信充值档位" className={select} value={amount}
+        <select aria-label="微信充值档位" className={select} disabled={busy || !!intent} value={amount}
           onChange={(event) => { setAmount(Number(event.target.value)); setIntent(null); }}>
-          {tiers.map((fen) => <option value={fen} key={fen}>¥{fen / 100} · {fen / 100 * 10} 积分</option>)}
+          {tiers.map((fen) => <option value={fen} key={fen}>¥{fen / 100} · {fen / 100 * rate} 积分</option>)}
         </select>
-        <button className={button} type="button" disabled={busy || !amount} onClick={() => void start()}>
+        {!intent && <button className={button} type="button" disabled={busy || !amount} onClick={() => void start()}>
           生成微信支付二维码
-        </button>
-        {intent && <button className={button} type="button" disabled={busy} onClick={() => void check()}>
-          查询微信订单
         </button>}
+        {intent && <button className={button} type="button" disabled={busy} onClick={() => void check()}>
+          {busy ? "查询中…" : "查询微信订单"}
+        </button>}
+        {intent && <button type="button" className={button} disabled={busy} onClick={dismiss}>更换金额</button>}
       </div>
       {intent && (
         <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-4 text-[#111]">
-          <QRCodeSVG value={intent.code_url} size={200} level="M" marginSize={1} />
+          <QRCodeSVG value={intent.code_url} size={200} level="M" marginSize={4} title="微信支付二维码" />
           <code className="break-all text-center text-xs">{intent.order_no}</code>
           <p className="text-sm">应付 ¥{(intent.amount_fen / 100).toFixed(2)} · 到账 {intent.points_credit} 积分</p>
         </div>

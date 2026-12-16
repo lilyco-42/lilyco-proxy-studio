@@ -15,7 +15,8 @@ import {
   RefreshCw,
   Server,
   ShieldCheck,
-  ShoppingBag,
+  Wallet,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -59,11 +60,14 @@ export function Layout({
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const meta = ROUTES[route];
+  const signingIn = location.pathname === "/account/" && route === "/home";
 
   const subscriberNav: NavItem[] = [
     { path: "/resources", label: ROUTES["/resources"].title, icon: Library },
+    { path: "/wallet", label: "钱包充值", icon: Wallet },
+    { path: "/memberships", label: "应用会员", icon: Sparkles },
     { path: "/home", label: "我的订阅", icon: Activity },
-    { path: "/shop", label: "购买套餐", icon: ShoppingBag },
+    { path: "/vpn/plans", label: "VPN 套餐", icon: ShieldCheck },
     { path: "/nodes", label: "节点状态", icon: Globe },
     { path: "/guide", label: "使用引导", icon: BookOpen },
   ];
@@ -83,7 +87,8 @@ export function Layout({
   ];
 
   const handleSelect = (path: RoutePath) => {
-    onNavigate(path);
+    if (signingIn) location.assign("/#" + path);
+    else onNavigate(path);
     setDrawerOpen(false);
   };
 
@@ -94,7 +99,7 @@ export function Layout({
       </div>
       {items.map((item) => {
         const Icon = item.icon;
-        const active = route === item.path;
+        const active = !signingIn && route === item.path;
         return (
           <button
             key={item.path}
@@ -131,7 +136,7 @@ export function Layout({
             <ShieldCheck className="h-4 w-4" />
           </div>
           <div className="text-[14px] font-semibold tracking-[-0.02em] text-[#ececec]">
-            Lilyco Proxy
+            Lilyco
           </div>
         </div>
         <button
@@ -207,7 +212,7 @@ export function Layout({
                 <Menu className="h-4 w-4" />
               </button>
               <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#ececec]">
-                {meta.title}
+                {signingIn ? "Lilyco 账号登录" : meta.title}
               </h1>
             </div>
 
@@ -233,7 +238,7 @@ export function Layout({
 
         {/* Page Content */}
         <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-7 sm:px-6">
-          {announcements.length > 0 && (
+          {!signingIn && !["/resources", "/wallet", "/memberships"].includes(route) && announcements.length > 0 && (
             <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#2a2a2a]/70 px-4 py-2.5 text-xs text-[#d4d4d4]">
               <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#9b9b9b]" />
               <span className="font-medium text-[#ececec] shrink-0">{announcements[0].title}</span>

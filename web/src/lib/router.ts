@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 
 export type RoutePath =
   | "/home"
-  | "/shop"
+  | "/wallet"
+  | "/memberships"
+  | "/vpn/plans"
   | "/nodes"
   | "/guide"
   | "/resources"
@@ -28,9 +30,21 @@ export const ROUTES: Record<RoutePath, RouteMeta> = {
     subtitle: "专线状态、实时流量账本与客户端一键导入",
     section: "subscriber",
   },
-  "/shop": {
-    path: "/shop",
-    title: "购买套餐",
+  "/wallet": {
+    path: "/wallet",
+    title: "Lilyco 钱包",
+    subtitle: "充值积分与交易明细",
+    section: "subscriber",
+  },
+  "/memberships": {
+    path: "/memberships",
+    title: "应用会员",
+    subtitle: "兑换会员、查看记录与激活权益",
+    section: "subscriber",
+  },
+  "/vpn/plans": {
+    path: "/vpn/plans",
+    title: "VPN 套餐",
     subtitle: "选择高速专线套餐，支持优惠码自动折算",
     section: "subscriber",
   },
@@ -91,9 +105,26 @@ export const ROUTES: Record<RoutePath, RouteMeta> = {
 };
 
 function parseHash(): RoutePath {
-  const raw = window.location.hash.replace(/^#/, "").trim();
+  const raw = window.location.hash.replace(/^#/, "").split("?", 1)[0].trim();
   const payment = new URLSearchParams(window.location.search);
-  if (!raw && (payment.has("order_no") || payment.has("out_trade_no"))) return "/shop";
+  if (raw === "/shop" || raw === "/wallet" || !raw) {
+    const query = new URLSearchParams(location.hash.split("?")[1]);
+    for (const key of ["order_no", "out_trade_no"]) {
+      const value = query.get(key);
+      if (value && !payment.has(key)) { payment.set(key, value); query.delete(key); }
+    }
+    const returning = payment.has("order_no") || payment.has("out_trade_no");
+    if (raw === "/shop" || returning) {
+      const route = returning || query.has("pack") || query.get("tab") === "wallet" ? "/wallet"
+        : query.has("sku") || query.get("tab") === "ecosystem" ? "/memberships" : "/vpn/plans";
+      query.delete("tab");
+      const url = new URL(location.href);
+      url.search = payment.toString();
+      url.hash = route + (query.size ? "?" + query : "");
+      history.replaceState(history.state, "", url);
+      return route;
+    }
+  }
   if (raw === "" || raw === "/") return "/home";
   if (raw === "/admin") return "/admin/overview";
   if (raw in ROUTES) return raw as RoutePath;

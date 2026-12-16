@@ -14,7 +14,9 @@ import { GuidePage } from "./pages/subscriber/GuidePage";
 import { HomePage } from "./pages/subscriber/HomePage";
 import { NodesPage } from "./pages/subscriber/NodesPage";
 import { API_BASE } from "./api";
-import { ShopPage } from "./pages/subscriber/ShopPage";
+import { VpnPlansPage } from "./pages/subscriber/VpnPlansPage";
+import { WalletPage } from "./pages/subscriber/WalletPage";
+import { MembershipsPage } from "./pages/subscriber/MembershipsPage";
 
 export function App() {
   const [route, navigate] = useHashRoute();
@@ -58,20 +60,25 @@ export function App() {
             onRefresh={data.refreshAll}
           />
         );
-      case "/shop":
+      case "/wallet":
+        return <WalletPage key={data.subToken} subToken={data.subToken} />;
+      case "/memberships":
+        return <MembershipsPage key={data.subToken} subToken={data.subToken} />;
+      case "/vpn/plans":
         return (
-          <ShopPage
+          <VpnPlansPage
+            key={data.subToken}
             subToken={data.subToken}
             plans={data.plans}
             loading={data.publicLoading}
-            onNavigate={navigate}
             onRefresh={data.refreshAll}
           />
         );
       case "/nodes":
         return <NodesPage nodes={data.nodes} loading={data.publicLoading} />;
       case "/resources":
-        return <ResourcesPage />;
+        return <ResourcesPage onSignOut={data.signOut} subToken={data.subToken} loginName={data.loginName}
+          onSignIn={(token, login) => { data.setSubToken(token); data.setLoginName(login); }} />;
       case "/guide":
         return <GuidePage fullSubUrl={fullSubUrl} />;
 

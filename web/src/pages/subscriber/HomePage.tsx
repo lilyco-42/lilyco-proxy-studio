@@ -1,3 +1,5 @@
+import { AccountPassword } from "./AccountPassword";
+import { WALLET_SESSION_TOKEN, WALLET_LOGIN_KEY } from "../../lib/useStudioData";
 import { Copy, Smartphone } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -55,9 +57,6 @@ export function HomePage({
   const [signingIn, setSigningIn] = useState(false);
   const [accountPage, setAccountPage] = useState(window.location.pathname === "/account/");
   const [emailEnabled, setEmailEnabled] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [savingPassword, setSavingPassword] = useState(false);
-  const [passwordNote, setPasswordNote] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -106,12 +105,22 @@ export function HomePage({
       }
       onSignIn(token, login);
       if (continuation.size === 3) {
+        // Navigation can precede the React persistence effect on a cross-site sign-in.
+        try {
+          localStorage.setItem(WALLET_SESSION_TOKEN, token);
+          if (login) localStorage.setItem(WALLET_LOGIN_KEY, login);
+          else localStorage.removeItem(WALLET_LOGIN_KEY);
+        } catch {
+          // The HttpOnly login session still authorizes the selected application.
+        }
         window.location.assign(`/api/v1/account/authorize?${continuation}`);
         return;
       }
-      const destination = params.get("from") === "resources" ? "/#/resources" : "/#/home";
+      const from = params.get("from");
+      const target = from === "wallet" ? "/wallet" : from === "memberships" ? "/memberships"
+        : from === "vpn" ? "/vpn/plans" : (from === "resources" || from === "password") ? "/resources" : "/home";
       window.history.replaceState(null, "", "/#/home");
-      if (destination === "/#/resources") onNavigate("/resources");
+      if (target !== "/home") onNavigate(target);
       setAccountPage(false);
     }} />;
   }
@@ -156,7 +165,7 @@ export function HomePage({
               {authError || (error ? "暂时无法读取订阅，请刷新或重新登录。" : "当前会话已失效，请重新登录。")}
             </p>}
             <div className="flex flex-wrap gap-x-4">
-              <a href="#/shop" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">前往购买套餐与充值</a>
+              <a href="#/vpn/plans" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">查看 VPN 套餐</a>
               <a href="#/guide" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">{clientGuide.title}</a>
             </div>
           </form>
@@ -186,23 +195,6 @@ export function HomePage({
       toast.success("已重置专属订阅链接与 UUID，请重新导入客户端");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "重置失败");
-    }
-  };
-
-  const setPassword = async (event: FormEvent) => {
-    event.preventDefault();
-    setSavingPassword(true);
-    setPasswordNote("");
-    try {
-      const session = await proxyApi.setPassword(subToken, newPassword);
-      onSignIn(session.sub_token, session.login);
-      setNewPassword("");
-      setPasswordNote("密码已保存，下次可直接用用户名或邮箱登录。");
-      toast.success("密码已保存");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "设置密码失败");
-    } finally {
-      setSavingPassword(false);
     }
   };
 
@@ -250,7 +242,7 @@ export function HomePage({
             </button>
             <button type="button" onClick={onSignOut}
               className="min-h-11 rounded-full border border-white/[0.14] px-4 text-sm text-[#ececec] hover:bg-white/[0.06]">
-              退出登录
+              退出本浏览器全部应用
             </button>
           </div>
         </div>
@@ -301,7 +293,7 @@ export function HomePage({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate("/shop")}
+              onClick={() => onNavigate("/vpn/plans")}
               className="font-medium text-[#10a37f] hover:underline"
             >
               续费扩容 →
@@ -310,28 +302,7 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Clean Recent Orders */}
-      <Card>
-        <CardHeader
-          title="账号与密码"
-          description={loginName ? `当前登录名：${loginName}` : "为当前账户设置密码，下次可直接用用户名或邮箱登录。"}
-        />
-        <CardContent>
-          <form onSubmit={setPassword} className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1">
-              <label htmlFor="new-password" className="mb-1 block text-sm text-[#b4b4b4]">新密码（至少 8 位）</label>
-              <input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128}
-                value={newPassword} onChange={(event) => setNewPassword(event.target.value)}
-                className="min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base" required />
-            </div>
-            <button type="submit" disabled={savingPassword || newPassword.length < 8}
-              className="min-h-11 rounded-lg bg-white px-4 text-sm font-medium text-[#171717] disabled:opacity-50">
-              {savingPassword ? "保存中…" : "设置密码"}
-            </button>
-          </form>
-          {passwordNote && <p role="status" className="mt-2 text-sm text-[#75d6b2]">{passwordNote}</p>}
-        </CardContent>
-      </Card>
+      <AccountPassword key={subToken} subToken={subToken} loginName={loginName} onSignIn={onSignIn} />
 
       {/* Clean Recent Orders */}
       <Card>
@@ -356,7 +327,7 @@ export function HomePage({
               action={
                 <button
                   type="button"
-                  onClick={() => onNavigate("/shop")}
+                  onClick={() => onNavigate("/vpn/plans")}
                   className="rounded-full bg-white px-4 py-2 text-xs font-medium text-[#171717] hover:bg-[#e3e3e3]"
                 >
                   查看方案

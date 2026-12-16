@@ -96,7 +96,7 @@ def _b64decode(value: str) -> bytes:
 # Merchant config
 # --------------------------------------------------------------------------
 def migrate(conn):
-    conn.executescript("""
+    conn.execute("""
       CREATE TABLE IF NOT EXISTS wechat_intents (
         order_no TEXT PRIMARY KEY, user_id INTEGER NOT NULL, reference TEXT NOT NULL,
         product TEXT NOT NULL, amount_fen INTEGER NOT NULL, mch_id TEXT NOT NULL,
@@ -118,8 +118,12 @@ def _schema_version(db) -> str:
 
 def ensure_schema_store(store):
     """Create the wechat_intents table on the production wallet store."""
-    with store.db() as conn:
+    conn = store.db()
+    try:
         ensure_schema(conn)
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def ensure_schema(db):
@@ -150,15 +154,21 @@ class WechatNative:
             if os.name != "nt" and self.config_path.stat().st_mode & 0o077:
                 return {}
             cfg = json.loads(self.config_path.read_text())
-            if cfg.get("enabled") is not True:
+            if not isinstance(cfg, dict) or cfg.get("enabled") is not True:
                 return {}
             if cfg.get("environment") not in ("production", "sandbox"):
                 return {}
             if not re.fullmatch(r"\d{10,20}", str(cfg.get("mch_id", ""))):
                 return {}
-            for key in ("api_v3_key", "certificate_serial_no", "private_key_path"):
-                if not cfg.get(key):
+            for key in ("appid", "api_v3_key", "certificate_serial_no", "private_key_path",
+                        "platform_serial_no", "platform_cert_path"):
+                if not isinstance(cfg.get(key), str) or not cfg[key].strip():
                     return {}
+            if len(cfg["api_v3_key"].encode()) != 32:
+                return {}
+            if not all(Path(cfg[key]).is_file() for key in ("private_key_path", "platform_cert_path")):
+                return {}
+            cfg["mch_id"] = str(cfg["mch_id"])
             return cfg
         except (OSError, ValueError, TypeError):
             return {}
@@ -208,7 +218,8 @@ class WechatNative:
         if self.mock:
             out_trade_no = (payload or {}).get("out_trade_no", "mock")
             return {"code_url": f"weixin://wxpay/bizpayurl?mock=1&out_trade_no={out_trade_no}"} \
-                if path == NATIVE_PATH else {"state": "SUCCESS", "trade_state": "NOTPAY"}
+                if path == NATIVE_PATH else {"trade_state": "NOTPAY", "appid": cfg["appid"], "mchid": cfg["mch_id"],
+                                                "out_trade_no": path.split("?")[0].split("/")[-1]}
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False) if payload is not None else ""
         base = cfg.get("api_base") if cfg.get("environment") == "sandbox" else MCH_API
         if not base or not base.startswith("https://"):
@@ -217,7 +228,9 @@ class WechatNative:
         headers = self._request_headers(cfg, method, path, body)
         request = Request(url, data=body.encode() if body else None, headers=headers, method=method)
         with urlopen(request, timeout=12) as response:
-            result = json.loads(response.read(1024 * 1024))
+            raw = response.read(1024 * 1024)
+            self._verify_signature(cfg, response.headers, raw)
+            result = json.loads(raw)
         if isinstance(result.get("code"), str) and result["code"].upper() != "SUCCESS":
             raise ValueError(f"wechat api error: {result.get('code')} {result.get('message', '')}")
         return result
@@ -257,6 +270,8 @@ class WechatNative:
                 "SELECT * FROM wechat_intents WHERE user_id=? AND reference=?", (user_id, ref)
             ).fetchone()
             if row:
+                if row["mch_id"] != cfg["mch_id"] or row["environment"] != cfg["environment"]:
+                    raise HTTPException(409, "订单所属商户已变更")
                 if row["product"] != product or row["amount_fen"] != amount_fen:
                     raise HTTPException(409, "参考号已用于其他充值金额")
             else:
@@ -301,15 +316,12 @@ class WechatNative:
         except Exception:
             raise HTTPException(502, "支付入口暂不可用，可在账户查看待付款订单") from None
         code_url = result.get("code_url", "")
-        if not code_url.startswith("weixin://wxpay/bizpayurl"):
+        if not isinstance(code_url, str) or not code_url.startswith("weixin://wxpay/bizpayurl?"):
             raise HTTPException(502, "微信支付二维码无效，请勿付款")
         return {"ok": True, "order_no": row["order_no"], "code_url": code_url,
                 "amount_fen": amount_fen, "points_credit": amount_fen // 100 * POINTS_PER_CNY}
 
-    def verify_notify(self, headers, raw):
-        cfg = self.config()
-        if not cfg:
-            raise ValueError("merchant not configured")
+    def _verify_signature(self, cfg, headers, raw):
         serial = headers.get("wechatpay-serial")
         timestamp = headers.get("wechatpay-timestamp", "")
         nonce = headers.get("wechatpay-nonce", "")
@@ -322,8 +334,16 @@ class WechatNative:
         message = f"{timestamp}\n{nonce}\n{raw.decode('utf-8')}\n".encode()
         if not _verify_sha256_rsa(platform, message, _b64decode(signature)):
             raise ValueError("bad signature")
+
+    def verify_notify(self, headers, raw):
+        cfg = self.config()
+        if not cfg:
+            raise ValueError("merchant not configured")
+        self._verify_signature(cfg, headers, raw)
         body = json.loads(raw)
         resource = body.get("resource", {})
+        if resource.get("algorithm") != "AEAD_AES_256_GCM":
+            raise ValueError("unsupported encryption")
         # WeChat APIv3 notifications carry AES-GCM tag appended to ciphertext
         # (no separate "tag" field), unlike some older samples.
         sealed = _b64decode(resource["ciphertext"])
@@ -366,7 +386,10 @@ class WechatNative:
         if not re.fullmatch(r"[A-Z0-9]{12,64}", order_no) or not re.fullmatch(r"\d{10,64}", transaction_id):
             raise ValueError("invalid transaction identity")
         amount = detail.get("amount", {})
-        if amount.get("currency") != "CNY":
+        cfg = self.config()
+        if not cfg or detail.get("appid") != cfg.get("appid") or detail.get("mchid") != cfg["mch_id"]:
+            raise ValueError("merchant identity mismatch")
+        if type(amount.get("total")) is not int or amount.get("currency") != "CNY":
             raise ValueError("currency mismatch")
         conn = self.store.db()
         try:
@@ -375,7 +398,7 @@ class WechatNative:
             intent = conn.execute("SELECT * FROM wechat_intents WHERE order_no=?", (order_no,)).fetchone()
             if not intent:
                 raise ValueError("unknown order")
-            if intent["mch_id"] != detail.get("mchid"):
+            if intent["environment"] != cfg["environment"] or intent["mch_id"] != detail.get("mchid"):
                 raise ValueError("merchant mismatch")
             if amount.get("total") != intent["amount_fen"]:
                 raise ValueError("amount mismatch")
@@ -383,10 +406,20 @@ class WechatNative:
                 raise ValueError("transaction mismatch")
             conn.execute("INSERT OR IGNORE INTO wallet_payment_events(provider,event_id,order_no,created_at) "
                          "VALUES('wechat',?,?,?)", (transaction_id, order_no, self.store.now()))
+            event = conn.execute("SELECT order_no FROM wallet_payment_events WHERE provider='wechat' AND event_id=?",
+                                 (transaction_id,)).fetchone()
+            if event["order_no"] != order_no:
+                raise ValueError("transaction already used")
+            order = conn.execute(
+                "SELECT status,points_delta FROM wallet_orders WHERE order_no=? AND user_id=? "
+                "AND product=? AND payment_method='wechat'",
+                (order_no, intent["user_id"], intent["product"]),
+            ).fetchone()
+            if not order or order["status"] not in ("pending", "paid"):
+                raise ValueError("order unavailable")
             conn.execute("UPDATE wechat_intents SET transaction_id=? WHERE order_no=?", (transaction_id, order_no))
-            order = conn.execute("SELECT status FROM wallet_orders WHERE order_no=?", (order_no,)).fetchone()
             if order["status"] == "pending":
-                credit = int(detail.get("points_credit") or amount["total"] // 100 * POINTS_PER_CNY)
+                credit = order["points_delta"]
                 if credit <= 0 or credit * 100 != amount["total"] * POINTS_PER_CNY:
                     raise ValueError("points credit mismatch")
                 adjust_points(conn, intent["user_id"], credit, "微信支付充值积分",
@@ -411,13 +444,12 @@ class WechatNative:
             raise HTTPException(503, "微信商户尚未配置")
         try:
             result = self._api(cfg, "GET", QUERY_PATH.format(order_no=intent["order_no"]) + "?mchid=" + cfg["mch_id"])
+            if (result.get("out_trade_no") != intent["order_no"]
+                    or result.get("mchid") != intent["mch_id"]
+                    or result.get("appid") != cfg["appid"]):
+                raise ValueError("query identity mismatch")
             if result.get("trade_state") == "SUCCESS":
-                detail = {
-                    "out_trade_no": intent["order_no"], "transaction_id": result.get("transaction_id", ""),
-                    "mchid": cfg["mch_id"], "trade_state": "SUCCESS",
-                    "amount": {"total": result.get("amount", {}).get("total"), "currency": "CNY"},
-                }
-                self.accept("TRANSACTION.SUCCESS", detail)
+                self.accept("TRANSACTION.SUCCESS", result)
             elif result.get("trade_state") in ("CLOSED", "PAYERROR"):
                 conn = self.store.db()
                 try:

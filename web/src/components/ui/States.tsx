@@ -53,7 +53,7 @@ export function ErrorState({ title = "数据加载失败", message, onRetry }: E
 }
 
 export function Skeleton({ className = "h-4 w-full" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-slate-800/80 ${className}`} />;
+  return <div className={`animate-pulse max-w-full rounded-lg bg-slate-800/80 ${className}`} />;
 }
 
 export function SkeletonCard() {

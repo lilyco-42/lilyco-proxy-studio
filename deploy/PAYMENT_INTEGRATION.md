@@ -109,7 +109,7 @@ cd 项目/lilyco-proxy-studio
 python3 -W ignore::ResourceWarning -m unittest discover -s deploy/wallet-app -p 'test_wechat_*.py'
 ```
 
-14 项全部通过，覆盖下单、参考号幂等、金额/参考号校验、回调入账与重复回调去重、伪造商户/金额/交易号拒绝、V3 签名验签、公钥模式请求头、AES-GCM 解密（真实格式：nonce 明文 + ciphertext 内嵌 tag）与篡改拒绝。
+18 项离线测试使用实际 points.py 记账，覆盖下单、参考号幂等、金额/参考号校验、回调入账与重复回调去重、伪造商户/金额/交易号拒绝、V3 签名验签、公钥模式请求头、AES-GCM 解密（真实格式：nonce 明文 + ciphertext 内嵌 tag）与篡改拒绝。
 
 相关提交：
 
@@ -131,3 +131,28 @@ python3 -W ignore::ResourceWarning -m unittest discover -s deploy/wallet-app -p 
 - 关闭微信入口：从 `runtime.env` 删除 `WALLET_WECHAT_CONFIG`，重启 `lilyco42-wallet`；
   或从 Caddy 移除 `@wechatPay` 路由后重载。
 - 切勿把 `wechat.json`、`apiclient_key.pem` 或 APIv3 密钥提交到 git 或贴到聊天记录。
+
+## 微信充值与墨页会员联动（2026-12-16 已发布）
+
+- 微信 Native 下单与查单 HTTP 成功响应均需通过平台签名校验。须配置有效的 appid、平台公钥或证书及其序列号。代理须保留微信原始应答与 Wechatpay 签名头。前台可见时每 16 秒查询一次，10 分钟后改为手动查询，不表示微信订单已关闭。
+- Wallet 与 Studio 必须指向同一个 SQLite 文件，且使用同一 users.id。先用钱包服务初始化 points_accounts 和 points_ledger。无需复制或迁移余额。会员兑换优先用旧生态实付积分，不足部分才从钱包实付余额扣除。一次混合支付有两条分账流水，可按同一 ECO 订单号核对。赠送积分不参与。
+- 先发布墨页的页面与核销函数，再发布钱包服务、Studio 后端与钱包页面。主站 LILYCO_RECEIPT_SECRET 与墨页 LILYCO_STUDIO_RECEIPT_SECRET 使用同一私密配置。墨页原有 LILYCO_RECEIPT_SECRET 继续核验旧凭证。仅在接收站能核销 Studio 凭证时设置 accepts_wallet = true，SKU 编入 Rust 二进制，修改后要重新构建。Cutout 暂未开放该选项。
+- 会员订单可在应用会员页的兑换记录中重新打开激活入口，凭证有效期 7 天。墨页用户需登录并确认接收账号。同档续期按原到期时间增加时长。请勿记录或转发含凭证的链接。
+- 回退应先撤下新兑换入口，保留墨页核销与微信回调处理已有订单。不要回滚已入账的数据库或重复导入余额。
+
+## 统一入口与旧链接兼容（2026-12-16 已发布）
+
+| 页面 | 用途 | 模块 |
+|---|---|---|
+| `/#/resources` | 登录、应用入口和退出 | ResourcesPage |
+| `/#/wallet` | 各渠道充值、订单查询、积分流水 | WalletPage、WalletTopup、WechatTopup、LocalTopup |
+| `/#/memberships` | 应用会员兑换、找回激活凭证 | MembershipsPage |
+| `/#/vpn/plans` | 专线套餐与优惠码 | VpnPlansPage |
+
+各应用的前端充值链接指向 `https://lilyco42.top/#/wallet`。支付渠道服务端通知仍使用各自的 HTTP 接口。不要把带有 # 的页面地址填到支付通知配置里。
+
+旧 `/#/shop` 默认转到 VPN 套餐。含 tab=ecosystem 或 sku 转到应用会员。含 pack、tab=wallet、order_no 或 out_trade_no 优先转到钱包。路由跳转不会确认收款。
+
+发布时先确保主站支持新路由并验证钱包可用，再切换音乐和墨页的入口。墨页启用 LILYCO_CENTRAL_BILLING=1 后停止创建本地充值订单和复制历史积分，保留旧单查询、通知及原余额消费。墨页旧余额与主站钱包分开显示。音乐会员仍通过已有账号或订阅链接激活。
+
+本地构建后运行 `uv run scripts/preview_wechat.py`。在可加载 playwright-core 的环境运行 `node scripts/test_wallet_routes.cjs`。在本地钱包选 ¥20，生成测试码并点模拟付款，等待自动刷新后查看 +200 明细。再兑换 199 积分的墨页会员，返回钱包核对 -199。预览不会签发可在线上使用的权益。

@@ -1,6 +1,7 @@
 """Test signed WeChat callbacks end-to-end (V3 signature + AES-GCM), offline."""
 import base64, json, os, sqlite3, sys, tempfile, time, types, unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 # same stubs as the other test file
 if 'fastapi' not in sys.modules:
@@ -14,13 +15,6 @@ if 'fastapi' not in sys.modules:
     class PlainTextResponse:
         def __init__(self, t, status_code=200): self.text, self.status_code = t, status_code
     r.PlainTextResponse = PlainTextResponse; sys.modules['fastapi.responses'] = r
-if 'points' not in sys.modules:
-    p = types.ModuleType('points')
-    def adjust_points(db, uid, delta, *_a, **_k):
-        db.execute('INSERT OR IGNORE INTO points_accounts(user_id,balance,paid_balance,bonus_balance) VALUES(?,0,0,0)',(uid,))
-        db.execute('UPDATE points_accounts SET balance=balance+?, paid_balance=paid_balance+? WHERE user_id=?',(delta,delta if delta>0 else 0,uid))
-    p.adjust_points = adjust_points; sys.modules['points'] = p
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wechat_native as wx
 from cryptography.hazmat.primitives import hashes, serialization
@@ -51,6 +45,7 @@ class SignedCallbackTests(unittest.TestCase):
         }))
         os.chmod(self.cfg, 0o600)
         self.store = FakeStore()
+        self.addCleanup(self.store._conn.close)
         self.provider = wx.WechatNative(self.store, self.cfg, mock=False)
 
     def tearDown(self):
@@ -64,7 +59,7 @@ class SignedCallbackTests(unittest.TestCase):
                 'wechatpay-nonce': nonce, 'wechatpay-signature': base64.b64encode(sig).decode()}
 
     def _callback(self, order, total=1000, txn='4200001234202612150000000077', mchid='1112214792'):
-        detail = {"out_trade_no": order, "transaction_id": txn, "mchid": mchid,
+        detail = {"out_trade_no": order, "transaction_id": txn, "appid": "wxTEST", "mchid": mchid,
                   "trade_state": "SUCCESS", "amount": {"total": total, "currency": "CNY"}}
         plain = json.dumps(detail, separators=(',', ':')).encode()
         nonce, aad = b'abcdefghijkl', b'transaction'
@@ -89,6 +84,60 @@ class SignedCallbackTests(unittest.TestCase):
                      (order, 1, 'points_topup', amount_fen / 100, self.store.now(), amount_fen // 100 * 10))
         conn.commit(); conn.close()
         return order
+
+    def _response(self, payload):
+        raw = json.dumps(payload, separators=(",", ":")).encode()
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.headers = self._signed_headers(raw)
+        response.read.return_value = raw
+        return response
+
+    def test_signed_query_then_callback_credits_once(self):
+        order = self._make_order(1000, 'query-ref-001')
+        body, headers = self._callback(order)
+        event, detail = self.provider.verify_notify(headers, body)
+        with patch.object(wx, "urlopen", return_value=self._response(detail)):
+            result = self.provider.query(self.provider.owned(order, 1))
+        self.assertEqual(result["status"], "paid")
+        self.provider.accept(event, detail)
+        db = self.store._conn
+        self.assertEqual(tuple(db.execute("SELECT balance,paid_balance,bonus_balance,non_withdrawable FROM points_accounts").fetchone()), (100,100,0,100))
+        for table in ("points_ledger", "wallet_audit", "wallet_payment_events"):
+            self.assertEqual(db.execute("SELECT count(*) FROM " + table).fetchone()[0], 1)
+
+    def test_mismatched_or_unsigned_query_never_credits(self):
+        order = self._make_order(1000, 'query-ref-002')
+        other = self._make_order(1000, 'query-ref-003')
+        body, headers = self._callback(order)
+        _, detail = self.provider.verify_notify(headers, body)
+        intent = self.provider.owned(order, 1)
+        for changes in ({"out_trade_no":other}, {"appid":"other"}, {"mchid":"other"},
+                        {"amount":{"total":1000,"currency":"USD"}}, {"trade_state":"CLOSED","out_trade_no":other}, {}):
+            response = self._response({**detail, **changes})
+            if not changes:
+                response.headers.clear()
+            with patch.object(wx, "urlopen", return_value=response), self.assertRaises(wx.HTTPException):
+                self.provider.query(intent)
+        self.assertEqual(self.store._conn.execute("SELECT count(*) FROM points_ledger").fetchone()[0], 0)
+        self.assertEqual(self.store._conn.execute("SELECT count(*) FROM wallet_orders WHERE status='pending'").fetchone()[0], 2)
+
+    def test_tampered_checkout_response_rejected(self):
+        response = self._response({"code_url":"weixin://wxpay/bizpayurl?mock=1"})
+        response.read.return_value += b" "
+        with patch.object(wx, "urlopen", return_value=response), self.assertRaises(wx.HTTPException):
+            self.provider.create(1, {"amount_fen":1000, "reference":"checkout-ref-001"})
+
+    def test_closed_order_cannot_report_paid(self):
+        order = self._make_order(1000, 'closed-ref-001')
+        body, headers = self._callback(order)
+        event, detail = self.provider.verify_notify(headers, body)
+        with patch.object(wx, "urlopen", return_value=self._response({**detail,"trade_state":"CLOSED"})):
+            result = self.provider.query(self.provider.owned(order, 1))
+        self.assertEqual(result["status"], "closed")
+        with self.assertRaises(ValueError):
+            self.provider.accept(event, detail)
+        self.assertEqual(self.store._conn.execute("SELECT count(*) FROM wallet_payment_events").fetchone()[0], 0)
 
     def test_valid_signed_callback_settles(self):
         order = self._make_order(1000, 'signed-ref-001')

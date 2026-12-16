@@ -1,0 +1,349 @@
+/* ==========================================================================
+ * Lilyco42 Unified Motion Language (Cowardly Witch Easing + Iris + Moji)
+ * ========================================================================== */
+.lp {
+  --ly-ease-whip: cubic-bezier(0.99, 0.01, 0, 1.01);
+  --ly-ease-snap: cubic-bezier(0.96, 0.01, 0.01, 1);
+  --ly-ease-overshoot: cubic-bezier(0.18, 0.51, 0, 1.01);
+  --ly-ease-ripple: cubic-bezier(0.77, 0, 0.17, 1.02);
+  --ly-ease-decel: cubic-bezier(0.2, 0.85, 0.07, 0.97);
+}
+
+/* Radial fill hover pill (adapted from Cowardly Witch .last-chapter__sns-nav) */
+.lp-radial-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.lp-radial-cta::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  border-radius: 9999px;
+  background: var(--lp-cta-fill, #ffe9b4);
+  transform: scale(0);
+  transition: transform 0.42s var(--ly-ease-ripple);
+  z-index: -1;
+}
+.lp-radial-cta:hover::before,
+.lp-radial-cta:focus-visible::before {
+  transform: scale(1.25);
+}
+
+/* Cowardly Witch Viewfinder corner brackets on App Cards */
+.lp-card-rich {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--stroke);
+  background: var(--card);
+  border-radius: 20px;
+  padding: 22px 20px 20px;
+  overflow: hidden;
+  transition:
+    transform 0.28s var(--ly-ease-overshoot),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+.lp-card-rich::before,
+.lp-card-rich::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.34s var(--ly-ease-overshoot);
+}
+.lp-card-rich::before {
+  top: 10px;
+  left: 10px;
+  border-top: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
+  transform: translate(-5px, -5px);
+}
+.lp-card-rich::after {
+  right: 10px;
+  bottom: 10px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: translate(5px, 5px);
+}
+.lp-card-rich:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--ink) 55%, transparent);
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.48);
+}
+.lp-card-rich:hover::before,
+.lp-card-rich:hover::after {
+  opacity: 0.72;
+  transform: translate(0, 0);
+}
+.lp-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lp-card-rich[data-app="1"] .lp-symbol {
+  background: #b2e2d7;
+}
+.lp-card-rich[data-app="2"] .lp-symbol {
+  background: #f9b9ba;
+}
+.lp-card-arrow {
+  color: var(--muted);
+  transition:
+    transform 0.28s var(--ly-ease-overshoot),
+    color 0.22s ease;
+}
+.lp-card-rich:hover .lp-card-arrow {
+  transform: translate(3px, -3px);
+  color: var(--ink);
+}
+.lp-card-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.lp-card-desc {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.lp-card-meta {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--stroke) 75%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lp-card-host {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.lp-card-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+/* Information-rich 4-column Ecosystem Ribbon */
+.lp-ribbon {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  width: min(calc(100% - 96px), 1140px);
+  margin: -22px auto 0;
+  position: relative;
+  z-index: 4;
+}
+.lp-ribbon-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--stroke);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.25s var(--ly-ease-overshoot),
+    border-color 0.25s ease;
+}
+.lp-ribbon-item:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.lp-ribbon-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.lp-ribbon-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.lp-ribbon-desc {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Moji-refined service rows with tag pill */
+.lp-service-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 14px;
+  border-top: 1px solid var(--stroke);
+  border-radius: 12px;
+  transition:
+    background-color 0.2s ease,
+    transform 0.24s var(--ly-ease-overshoot);
+}
+.lp-service-row:hover {
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  transform: translateX(3px);
+}
+.lp-service-tag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Micro Effect 1 (RingPulse) & Effect 2 (SparkBurst) for Iris sky transitions */
+.lp-fx-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+}
+.lp-fx-ring span {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--lp-fx-color, #ffdf94);
+  opacity: 0;
+}
+.lp-fx-spark {
+  position: absolute;
+  top: 18%;
+  right: 12%;
+  pointer-events: none;
+  z-index: 3;
+}
+.lp-fx-spark-spoke {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 100%;
+  margin-left: -1px;
+}
+.lp-fx-spark-track {
+  height: 26%;
+  width: 100%;
+  overflow: hidden;
+}
+.lp-fx-spark-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lp-fx-color, #ffdf94);
+  transform: translateY(110%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-kicker:before {
+    transform-origin: left center;
+    animation: lp-draw-x 0.55s var(--ly-ease-snap) 0.08s both;
+  }
+  .lp h1 span {
+    animation: lp-star-pulse 3.6s ease-in-out infinite;
+  }
+  .lp-stagger-in {
+    animation: lp-card-enter 0.52s var(--ly-ease-overshoot) var(--lp-delay, 0ms) both;
+  }
+  .lp-fx-ring span:nth-child(1) {
+    animation: lp-ring-burst 0.78s var(--ly-ease-overshoot) forwards;
+  }
+  .lp-fx-ring span:nth-child(2) {
+    animation: lp-ring-burst 0.78s var(--ly-ease-overshoot) 0.1s forwards;
+  }
+  .lp-fx-spark-bar {
+    animation: lp-spark-shoot 0.52s var(--ly-ease-snap) forwards;
+  }
+
+  @keyframes lp-draw-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes lp-star-pulse {
+    0%,
+    100% {
+      transform: scale(1) rotate(0deg);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(0.78) rotate(35deg);
+      opacity: 0.7;
+    }
+  }
+  @keyframes lp-card-enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes lp-ring-burst {
+    0% {
+      transform: scale(0.55);
+      opacity: 0.75;
+    }
+    100% {
+      transform: scale(1.22);
+      opacity: 0;
+    }
+  }
+  @keyframes lp-spark-shoot {
+    0% {
+      transform: translateY(110%);
+    }
+    100% {
+      transform: translateY(-120%);
+    }
+  }
+}
+
+@media (max-width: 1000px) {
+  .lp-ribbon {
+    width: calc(100% - 52px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .lp-ribbon {
+    width: calc(100% - 36px);
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .lp-ribbon-item {
+    padding: 13px 14px;
+  }
+  .lp-service-tag {
+    display: none;
+  }
+}

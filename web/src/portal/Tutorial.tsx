@@ -159,7 +159,7 @@ function Tutorial() {
             <div className="tutorial-options">
               <PortalLink href="/#/home">{t.status} ↗</PortalLink>
               {[0, 6].includes(id) ? (
-                <PortalLink href="/#/shop">{t.plans} ↗</PortalLink>
+                <PortalLink href="/#/vpn/plans">{t.plans} ↗</PortalLink>
               ) : (
                 <PortalLink href="/#/guide">{t.guide} ↗</PortalLink>
               )}

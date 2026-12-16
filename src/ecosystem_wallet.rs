@@ -19,6 +19,9 @@ type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub(crate) struct EcosystemSku {
+    /// Opt in only after the product has an activation handler for Studio receipts.
+    #[serde(default)]
+    pub accepts_wallet: bool,
     pub sku: String,
     pub product: String,
     pub tier: String,
@@ -248,6 +251,109 @@ pub(crate) fn ensure_tables(store: &Store) -> Result<(), StoreError> {
     Ok(())
 }
 
+// Wallet service and Studio share the users table and SQLite file. Keep legacy
+// member-only credits separate so they never become spendable on proxy plans.
+struct MembershipFunds {
+    legacy: i64,
+    prepaid: i64,
+    bonus: i64,
+    shared: bool,
+}
+
+impl MembershipFunds {
+    fn paid(&self) -> i64 {
+        self.legacy + self.prepaid
+    }
+}
+
+fn membership_funds(
+    conn: &rusqlite::Connection,
+    user_id: i64,
+) -> Result<MembershipFunds, WalletError> {
+    let shared = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='points_accounts')",
+        [],
+        |r| r.get::<_, bool>(0),
+    )?;
+    let sql = if shared {
+        "SELECT COALESCE(e.paid_points,0), COALESCE(e.bonus_points,0),
+         COALESCE(p.paid_balance,0), COALESCE(p.bonus_balance,0), COALESCE(p.balance,0)
+         FROM (SELECT ?1 AS user_id) u LEFT JOIN ecosystem_wallets e USING(user_id)
+         LEFT JOIN points_accounts p USING(user_id)"
+    } else {
+        "SELECT paid_points, bonus_points, 0, 0, 0 FROM ecosystem_wallets WHERE user_id=?1"
+    };
+    let (legacy, gift, prepaid, bonus, total): (i64, i64, i64, i64, i64) = conn
+        .query_row(sql, [user_id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })
+        .optional()?
+        .unwrap_or_default();
+    if prepaid < 0
+        || bonus < 0
+        || legacy < 0
+        || gift < 0
+        || prepaid.checked_add(bonus) != Some(total)
+        || total
+            .checked_add(legacy)
+            .and_then(|v| v.checked_add(gift))
+            .is_none()
+    {
+        return Err(WalletError::Unavailable(
+            "积分分类账不一致，请联系管理员核对",
+        ));
+    }
+    Ok(MembershipFunds {
+        legacy,
+        prepaid,
+        bonus: bonus + gift,
+        shared,
+    })
+}
+
+fn debit_prepaid(
+    tx: &rusqlite::Transaction<'_>,
+    user_id: i64,
+    cost: i64,
+    order: &str,
+    note: &str,
+) -> Result<(), WalletError> {
+    let (balance, restricted): (i64, i64) = tx.query_row(
+        "SELECT balance,non_withdrawable FROM points_accounts WHERE user_id=?1",
+        [user_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    if !(0..=balance).contains(&restricted) {
+        return Err(WalletError::Unavailable("积分限制金额异常"));
+    }
+    let restricted_spent = restricted.min(cost);
+    let now = Utc::now().to_rfc3339();
+    let changed = tx.execute(
+        "UPDATE points_accounts SET balance=balance-?1, paid_balance=paid_balance-?1,
+         non_withdrawable=non_withdrawable-?2,updated_at=?3 WHERE user_id=?4 AND paid_balance>=?1",
+        params![cost, restricted_spent, now, user_id],
+    )?;
+    if changed != 1 {
+        return Err(WalletError::Unavailable("充值积分扣款失败"));
+    }
+    let meta = serde_json::json!({"explicit_paid":true,"paid_delta":-cost,"bonus_delta":0,
+        "non_withdrawable_delta":-restricted_spent,"order_no":order});
+    tx.execute(
+        "INSERT INTO points_ledger(user_id,delta,balance_after,reason,reference,created_at,meta)
+        VALUES(?1,?2,?3,?4,?5,?6,?7)",
+        params![
+            user_id,
+            -cost,
+            balance - cost,
+            note,
+            format!("ecosystem:redeem:{order}"),
+            now,
+            meta.to_string()
+        ],
+    )?;
+    Ok(())
+}
+
 fn receipt_secret() -> Result<String, WalletError> {
     if let Ok(secret) = std::env::var("LILYCO_RECEIPT_SECRET") {
         let trimmed = secret.trim();
@@ -287,7 +393,8 @@ fn resolve_user_id(store: &Store, headers: &HeaderMap) -> Result<i64, WalletErro
     let token = extract_bearer_sub_token(headers).ok_or(WalletError::Unauthorized)?;
     let conn = store.lock_conn()?;
     conn.query_row(
-        "SELECT id FROM users WHERE sub_token = ?1 AND enabled = 1",
+        "SELECT id FROM users WHERE sub_token = ?1 AND enabled = 1
+          AND NOT (username = 'demo' AND email = 'demo@lilyco.dev')",
         [token],
         |row| row.get::<_, i64>(0),
     )
@@ -320,21 +427,22 @@ pub(crate) async fn get_wallet(
     ensure_tables(&st.store)?;
     let user_id = resolve_user_id(&st.store, &headers)?;
     let conn = st.store.lock_conn()?;
-    let (paid_points, bonus_points) = conn
-        .query_row(
-            "SELECT paid_points, bonus_points FROM ecosystem_wallets WHERE user_id = ?1",
-            [user_id],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
-        )
-        .optional()?
-        .unwrap_or((0, 0));
-    let mut stmt = conn.prepare(
+    let funds = membership_funds(&conn, user_id)?;
+    let paid_points = funds.paid();
+    let bonus_points = funds.bonus;
+    let shared = if funds.shared {
+        "UNION ALL SELECT -id, delta, CASE WHEN reference LIKE 'ecosystem:redeem:%' THEN 'redeem'
+            WHEN reference LIKE 'wechat:topup:%' THEN 'wechat' ELSE 'wallet' END,
+            COALESCE(reference,''), reason, unixepoch(created_at)
+         FROM points_ledger WHERE user_id = ?1"
+    } else {
+        ""
+    };
+    let mut stmt = conn.prepare(&format!(
         "SELECT id, delta, kind, ref_id, note, created_at
-         FROM ecosystem_wallet_ledger
-         WHERE user_id = ?1
-         ORDER BY id DESC
-         LIMIT 30",
-    )?;
+         FROM ecosystem_wallet_ledger WHERE user_id = ?1
+         {shared} ORDER BY created_at DESC, id DESC LIMIT 30"
+    ))?;
     let rows = stmt.query_map([user_id], |r| {
         Ok(WalletLedgerItem {
             id: r.get(0)?,
@@ -455,14 +563,10 @@ pub(crate) async fn redeem_sku(
             )
             .optional()?
         {
-            let remaining: i64 = tx
-                .query_row(
-                    "SELECT paid_points FROM ecosystem_wallets WHERE user_id = ?1",
-                    [user_id],
-                    |r| r.get(0),
-                )
-                .optional()?
-                .unwrap_or(0);
+            if existing.sku != sku.sku {
+                return Err(WalletError::InvalidRequest("兑换参考号已用于其他商品"));
+            }
+            let remaining = membership_funds(&tx,user_id)?.paid();
             let fulfill_redirect_url = format!(
                 "{}?receipt={}",
                 sku.fulfill_url, existing.receipt
@@ -476,18 +580,12 @@ pub(crate) async fn redeem_sku(
         }
     }
 
-    tx.execute(
-        "INSERT INTO ecosystem_wallets (user_id, paid_points, bonus_points, updated_at)
-         VALUES (?1, 0, 0, ?2)
-         ON CONFLICT(user_id) DO NOTHING",
-        params![user_id, now],
-    )?;
-
-    let available: i64 = tx.query_row(
-        "SELECT paid_points FROM ecosystem_wallets WHERE user_id = ?1",
-        [user_id],
-        |r| r.get(0),
-    )?;
+    let funds = membership_funds(&tx, user_id)?;
+    let available = if sku.accepts_wallet {
+        funds.paid()
+    } else {
+        funds.legacy
+    };
     if available < sku.points_cost {
         return Err(WalletError::InsufficientPoints {
             required: sku.points_cost,
@@ -508,22 +606,29 @@ pub(crate) async fn redeem_sku(
     };
     let receipt = sign_receipt(&payload, &secret)?;
 
-    let remaining = available - sku.points_cost;
-    tx.execute(
-        "UPDATE ecosystem_wallets SET paid_points = ?1, updated_at = ?2 WHERE user_id = ?3",
-        params![remaining, now, user_id],
-    )?;
-    tx.execute(
-        "INSERT INTO ecosystem_wallet_ledger (user_id, delta, kind, ref_id, note, created_at)
-         VALUES (?1, ?2, 'redeem', ?3, ?4, ?5)",
-        params![
+    let remaining = funds.paid() - sku.points_cost;
+    let legacy_cost = funds.legacy.min(sku.points_cost);
+    let note = format!("兑换 {} ({})", sku.name, sku.sku);
+    if legacy_cost > 0 {
+        tx.execute(
+            "UPDATE ecosystem_wallets SET paid_points = paid_points - ?1, updated_at = ?2 WHERE user_id = ?3",
+            params![legacy_cost, now, user_id],
+        )?;
+        tx.execute(
+            "INSERT INTO ecosystem_wallet_ledger (user_id, delta, kind, ref_id, note, created_at)
+             VALUES (?1, ?2, 'redeem', ?3, ?4, ?5)",
+            params![user_id, -legacy_cost, &order_id, &note, now],
+        )?;
+    }
+    if sku.points_cost > legacy_cost {
+        debit_prepaid(
+            &tx,
             user_id,
-            -sku.points_cost,
+            sku.points_cost - legacy_cost,
             &order_id,
-            format!("兑换 {} ({})", sku.name, sku.sku),
-            now
-        ],
-    )?;
+            &note,
+        )?;
+    }
     tx.execute(
         "INSERT INTO ecosystem_orders
          (order_id, user_id, sku, product, tier, duration_days, points_cost, idempotency_key, receipt, created_at)
@@ -665,14 +770,9 @@ pub(crate) async fn get_account_profile(
     } else {
         "disabled".to_owned()
     };
-    let (paid_points, bonus_points) = conn
-        .query_row(
-            "SELECT paid_points, bonus_points FROM ecosystem_wallets WHERE user_id = ?1",
-            [user_id],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
-        )
-        .optional()?
-        .unwrap_or((0, 0));
+    let funds = membership_funds(&conn, user_id)?;
+    let paid_points = funds.paid();
+    let bonus_points = funds.bonus;
     let unified_subject: Option<String> = conn
         .query_row(
             "SELECT subject FROM resource_identities WHERE user_id = ?1",
@@ -853,5 +953,110 @@ mod tests {
             serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
         assert_eq!(replay["remaining_paid_points"], 301);
         assert_eq!(replay["order"]["receipt"].as_str().unwrap(), receipt1);
+    }
+
+    #[tokio::test]
+    async fn shared_prepaid_and_legacy_are_spent_atomically() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("shared.db");
+        let store = Store::open(path.to_str().unwrap()).unwrap();
+        let user = store
+            .create_user("buyer", "buyer@example.org", 220, 30, "Go")
+            .unwrap();
+        ensure_tables(&store).unwrap();
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE points_accounts(user_id INTEGER PRIMARY KEY, balance INTEGER, paid_balance INTEGER, bonus_balance INTEGER, non_withdrawable INTEGER, updated_at TEXT);
+          CREATE TABLE points_ledger(id INTEGER PRIMARY KEY,user_id INTEGER,delta INTEGER,balance_after INTEGER,reason TEXT,reference TEXT,created_at TEXT,meta TEXT);
+          CREATE TRIGGER fail_ledger BEFORE INSERT ON points_ledger BEGIN SELECT RAISE(ABORT,'offline'); END;").unwrap();
+        conn.execute(
+            "INSERT INTO points_accounts VALUES(?1,250,200,50,200,'')",
+            [user.id],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO ecosystem_wallets VALUES(?1,10,0,0)", [user.id])
+            .unwrap();
+        let app = build_router(AppState::new(
+            store,
+            std::sync::Arc::new(AppConfig::default()),
+        ));
+        let request = |sku: &str, key: &str| {
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/ecosystem/redeem")
+                .header(header::AUTHORIZATION, format!("Bearer {}", user.sub_token))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    serde_json::json!({"sku":sku,"idempotency_key":key}).to_string(),
+                ))
+                .unwrap()
+        };
+        let balance = || membership_funds(&conn, user.id).unwrap().paid();
+        assert_eq!(balance(), 210);
+        let unsupported = app
+            .clone()
+            .oneshot(request("cutout_pro", "cutout"))
+            .await
+            .unwrap();
+        assert_eq!(unsupported.status(), StatusCode::PAYMENT_REQUIRED);
+        assert!(app
+            .clone()
+            .oneshot(request("moji_plus", "pay"))
+            .await
+            .unwrap()
+            .status()
+            .is_server_error());
+        assert_eq!(balance(), 210);
+        conn.execute_batch("DROP TRIGGER fail_ledger;").unwrap();
+        for _ in 0..2 {
+            let res = app
+                .clone()
+                .oneshot(request("moji_plus", "pay"))
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK);
+            assert_eq!(balance(), 11);
+        }
+        assert_eq!(
+            app.clone()
+                .oneshot(request("moji_go", "pay"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            app.clone()
+                .oneshot(request("moji_plus", "again"))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::PAYMENT_REQUIRED
+        );
+        assert_eq!(conn.query_row("SELECT balance,paid_balance,bonus_balance,non_withdrawable FROM points_accounts WHERE user_id=?1",[user.id],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?,r.get::<_,i64>(2)?,r.get::<_,i64>(3)?))).unwrap(),(61,11,50,11));
+        let res = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/ecosystem/wallet")
+                    .header(header::AUTHORIZATION, format!("Bearer {}", user.sub_token))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let data: serde_json::Value =
+            serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+        assert_eq!(data["paid_points"], 11);
+        assert_eq!(data["bonus_points"], 50);
+        assert_eq!(data["ledger"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            data["ledger"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["delta"].as_i64().unwrap())
+                .sum::<i64>(),
+            -199
+        );
     }
 }

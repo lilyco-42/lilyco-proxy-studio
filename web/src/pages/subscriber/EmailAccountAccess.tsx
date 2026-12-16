@@ -34,7 +34,8 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
   const challengeElement = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
   const assistedTimer = useRef<number | undefined>(undefined);
-  const [mode, setMode] = useState<Mode>("password");
+  const recovery = new URLSearchParams(location.search).get("from") === "password";
+  const [mode, setMode] = useState<Mode>(recovery ? "email" : "password");
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -163,10 +164,11 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
   return (
     <Card className="max-w-xl">
       <CardHeader
-        title={mode === "password" ? "登录已有账户" : "邮箱登录或注册"}
+        title={mode === "password" ? "登录 Lilyco 账号" : recovery ? "找回 Lilyco 账号密码" : "邮箱登录或注册"}
         description={mode === "password"
-          ? "lain42.top 与 dev.lain42.top 的用户名和密码可直接登录。"
-          : "验证邮箱即可登录已有账户，首次使用此邮箱会创建账户。"}
+          ? "使用已有用户名或邮箱登录，继续访问订阅、墨页、音乐与作品库。"
+          : recovery ? "请填写原账号绑定的邮箱。验证后在账号中心设置新密码。使用其他邮箱可能会创建新账号。"
+          : "验证邮箱即可登录 Lilyco 账号，首次使用此邮箱会创建账户。"}
       />
       <CardContent>
         <form onSubmit={submit} className="space-y-3">
@@ -181,9 +183,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
               <button className={buttonClass} disabled={busy || !account.trim() || !password}>
                 {busy ? "正在登录…" : "登录"}
               </button>
-              <p className="text-sm text-[#9b9b9b]">
-                老站密码无法登录？用邮箱验证码登录一次，登录后即可重新设置密码。
-              </p>
+              <a className={linkClass} href="/account/?from=password">忘记密码？通过原邮箱找回</a>
               <button type="button" className={linkClass} disabled={busy} onClick={() => switchMode("email")}>
                 改用邮箱验证码登录
               </button>

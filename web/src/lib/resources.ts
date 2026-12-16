@@ -1,4 +1,4 @@
-type Resource = { name: string; description: string; href: string };
+type Resource = { name: string; description: string; href: string; login_path: string; logout_page: string };
 
 type ResourceCatalog = {
   title: string;
