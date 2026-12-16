@@ -23,7 +23,7 @@ function turnstile() {
 
 const inputClass = "min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base";
 const buttonClass = "min-h-11 rounded-lg bg-white px-4 text-base font-medium text-[#171717] disabled:opacity-50";
-const linkClass = "min-h-11 content-center text-base text-[#75d6b2] underline";
+const linkClass = "min-h-11 text-center content-center text-base text-[#75d6b2] underline";
 const verificationError = "人机验证未完成，请按组件提示重试。";
 /** How long to wait for Turnstile before offering the stricter no-widget path. */
 const ASSISTED_AFTER_MS = 8000;
@@ -34,7 +34,14 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
   const challengeElement = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
   const assistedTimer = useRef<number | undefined>(undefined);
-  const recovery = new URLSearchParams(location.search).get("from") === "password";
+  const params = new URLSearchParams(location.search);
+  const recovery = params.get("from") === "password";
+  const recoverParams = new URLSearchParams({ from: "password" });
+  for (const key of ["client_id", "state", "code_challenge"]) {
+    const value = params.get(key);
+    if (value) recoverParams.set(key, value);
+  }
+  const continuing = recoverParams.size === 4;
   const [mode, setMode] = useState<Mode>(recovery ? "email" : "password");
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
@@ -167,11 +174,12 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
         title={mode === "password" ? "登录 Lilyco 账号" : recovery ? "找回 Lilyco 账号密码" : "邮箱登录或注册"}
         description={mode === "password"
           ? "使用已有用户名或邮箱登录，继续访问订阅、墨页、音乐与作品库。"
+          : recovery && continuing ? "请用原账号绑定的邮箱验证登录，完成后会返回应用。可在 Lilyco 账号中心设置新密码。"
           : recovery ? "请填写原账号绑定的邮箱。验证后在账号中心设置新密码。使用其他邮箱可能会创建新账号。"
           : "验证邮箱即可登录 Lilyco 账号，首次使用此邮箱会创建账户。"}
       />
       <CardContent>
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="flex flex-col gap-3">
           {mode === "password" ? (
             <>
               <label htmlFor="login-account" className="block text-base">用户名或邮箱</label>
@@ -183,9 +191,9 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
               <button className={buttonClass} disabled={busy || !account.trim() || !password}>
                 {busy ? "正在登录…" : "登录"}
               </button>
-              <a className={linkClass} href="/account/?from=password">忘记密码？通过原邮箱找回</a>
+              <a className={linkClass} href={`/account/?${recoverParams}`}>忘记密码？通过原邮箱找回</a>
               <button type="button" className={linkClass} disabled={busy} onClick={() => switchMode("email")}>
-                改用邮箱验证码登录
+                邮箱验证码登录或注册
               </button>
             </>
           ) : challengeId ? (
@@ -222,7 +230,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
             </>
           )}
           {error && <p role="alert" className="text-sm text-amber-300">{error}</p>}
-          <a href="/#/home" className={linkClass}>使用订阅链接或令牌</a>
+          {!continuing && <a href="/#/home" className={linkClass}>使用订阅链接或令牌</a>}
         </form>
       </CardContent>
     </Card>
