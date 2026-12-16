@@ -10,6 +10,7 @@ import {
   Globe,
   Images,
   Music2,
+  Route,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -64,6 +65,7 @@ const icons = [
   BookOpen,
   Music2,
   Images,
+  Route,
   Activity,
   ShieldCheck,
   Globe,
@@ -76,6 +78,7 @@ const icons = [
 
 const destinations = [
   ...resourcesCatalog.items.map((item) => item.href),
+  "/campus/",
   "/#/home",
   "/#/vpn/plans",
   "/#/nodes",
@@ -86,6 +89,7 @@ const destinations = [
   "/#/memberships",
 ];
 
+const appCount = resourcesCatalog.items.length + 1;
 const entries = destinations.map((href, id) => ({ href, id, Icon: icons[id] }));
 
 function Portal() {
@@ -165,14 +169,14 @@ function Portal() {
           state={state}
           labels={t}
           tutorialLabel={__BOOT__[state.language].tutorial}
-          apiDocsLabel={t.names[8]}
+          apiDocsLabel={t.names[destinations.indexOf("/docs")]}
           onJump={jump}
         />
         <PortalHero
           headline={t.headline}
           intro={t.intro}
           exploreLabel={t.explore}
-          subscriptionLabel={t.names[3]}
+          subscriptionLabel={t.names[destinations.indexOf("/#/home")]}
           paletteLabel={t.palette}
           toneLabels={t.tones}
           tone={tone}
@@ -215,11 +219,11 @@ function Portal() {
                 href={entry.href}
                 name={t.names[entry.id]}
                 detail={t.details[entry.id]}
-                host={entry.id < 3 ? t.app_hosts[entry.id] : undefined}
+                host={entry.id < appCount ? t.app_hosts[entry.id] : undefined}
                 tag={
-                  entry.id < 3
+                  entry.id < appCount
                     ? t.app_tags[entry.id]
-                    : t.service_tags[entry.id - 3]
+                    : t.service_tags[entry.id - appCount]
                 }
                 delayMs={idx * 45}
                 Icon={entry.Icon}
@@ -229,7 +233,7 @@ function Portal() {
         ) : (
           <>
             <section aria-labelledby="apps" className="lp-grid">
-              {entries.slice(0, 3).map((entry, idx) => (
+              {entries.slice(0, appCount).map((entry, idx) => (
                 <PortalAppCard
                   key={entry.href}
                   id={entry.id}
@@ -252,7 +256,7 @@ function Portal() {
               {t.services}
             </h2>
             <section aria-labelledby="services" className="lp-grid lp-services">
-              {entries.slice(3).map((entry, idx) => (
+              {entries.slice(appCount).map((entry, idx) => (
                 <PortalServiceRow
                   key={entry.href}
                   id={entry.id}
