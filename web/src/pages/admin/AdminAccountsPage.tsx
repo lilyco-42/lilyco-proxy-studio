@@ -1,4 +1,10 @@
 import {
+  initial,
+  MembershipFilter,
+  MembershipTags,
+  useMembership,
+} from "./MembershipFilter";
+import {
   UsersRound,
   UserRoundPlus,
   Fingerprint,
@@ -42,7 +48,7 @@ type Entry = {
   amount: number | null;
   status: string;
 };
-type Detail = Row & {
+export type Detail = Row & {
   id: number;
   loginEmail?: string;
   identified?: boolean;
@@ -59,7 +65,7 @@ type Detail = Row & {
   orders?: Entry[];
   audit?: Entry[];
 };
-type Apps = {
+export type Apps = {
   linked: boolean;
   username?: string;
   canManage?: boolean;
@@ -255,7 +261,8 @@ function Account({
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [id]);
-  const walletFirst = new URLSearchParams(location.hash.split("?")[1]).get("view") === "wallet";
+  const walletFirst =
+    new URLSearchParams(location.hash.split("?")[1]).get("view") === "wallet";
   const device = apps?.device;
   return (
     <div className="space-y-4 [overflow-wrap:anywhere]">
@@ -278,7 +285,14 @@ function Account({
         <p role="status">正在读取账号…</p>
       ) : (
         <>
-          {walletFirst && <div className="space-y-3"><h2 className="text-xl font-semibold">钱包流水 · {displayName(data)} #{id}</h2><Records data={data} /></div>}
+          {walletFirst && (
+            <div className="space-y-3">
+              <h2 className="text-xl font-semibold">
+                钱包流水 · {displayName(data)} #{id}
+              </h2>
+              <Records data={data} />
+            </div>
+          )}
           <section className={box}>
             <p className={note}>
               账号 #{id} · <Badge row={data} /> · 创建于 {date(data.created)}
@@ -532,12 +546,15 @@ export function AdminAccountsPage(props: Props) {
     },
     {
       key: "paid",
-      label: "近期套餐买家",
+      label: "近期套餐买家 · VPN",
       people: props.users.filter((u) => paid.has(u.id)),
     },
   ];
   const group = groups.find((g) => g.key === scope);
-  const matches = group?.people.filter(
+  const [filters, setFilters] = useState(initial);
+  const [revision, recheck] = useState(0);
+  const filtering = Object.values(filters).some(Boolean);
+  const candidates = (group?.people ?? props.users).filter(
     (u) =>
       (!query.filter || (query.filter === "active" ? u.enabled : !u.enabled)) &&
       (!query.q ||
@@ -546,6 +563,23 @@ export function AdminAccountsPage(props: Props) {
           v.toLowerCase().includes(query.q.toLowerCase()),
         )),
   );
+  const visible = group
+    ? candidates.slice(query.page * 25, query.page * 25 + 25).map((u) => u.id)
+    : (result?.items.flatMap((r) => (r.id ? [r.id] : [])) ?? []);
+  const membership = useMembership(
+    candidates,
+    visible,
+    props.token,
+    filters,
+    revision,
+    !!id,
+    query.page,
+  );
+  const matches = filtering
+    ? candidates.filter((u) => membership.selected.has(u.id))
+    : group
+      ? candidates
+      : undefined;
   const view: { total: number; items: Row[] } | undefined = matches
     ? {
         total: matches.length,
@@ -564,13 +598,14 @@ export function AdminAccountsPage(props: Props) {
       }
     : result;
   function switchScope(next: string) {
+    if (next === "directory") setFilters(initial);
     setScope(next);
     setQ("");
     setQuery({ q: "", page: 0, filter: "" });
   }
   useEffect(() => {
     setError("");
-    if (id || scope !== "directory") return;
+    if (id || filtering || scope !== "directory") return;
     const controller = new AbortController();
     const { signal } = controller;
     setResult(undefined);
@@ -587,14 +622,17 @@ export function AdminAccountsPage(props: Props) {
         if (!signal.aborted) setError(e.message);
       });
     return () => controller.abort();
-  }, [id, query, props.token, scope]);
+  }, [id, query, props.token, scope, filtering]);
   if (id)
     return (
       <Account
         key={id}
         {...props}
         id={id}
-        changed={() => setQuery({ ...query })}
+        changed={() => {
+          recheck((v) => v + 1);
+          setQuery({ ...query });
+        }}
         back={() => {
           history.replaceState(null, "", "#/admin/accounts");
           select(undefined);
@@ -650,6 +688,7 @@ export function AdminAccountsPage(props: Props) {
             aria-label="刷新账号"
             onClick={() => {
               setQuery({ ...query });
+              recheck((v) => v + 1);
               void props.onRefresh();
             }}
           >
@@ -691,6 +730,20 @@ export function AdminAccountsPage(props: Props) {
             搜索
           </button>
         </form>
+        <MembershipFilter
+          value={filters}
+          result={membership}
+          change={(next) => {
+            setFilters(next);
+            if (scope === "directory" && Object.values(next).some(Boolean))
+              setScope("users");
+            setQuery({
+              q: q.trim(),
+              page: 0,
+              filter: query.filter === "unlinked" ? "" : query.filter,
+            });
+          }}
+        />
         <p className={note}>
           {group && (
             <button
@@ -714,7 +767,7 @@ export function AdminAccountsPage(props: Props) {
           <p role="status">正在查询…</p>
         ) : (
           <>
-            {!view.items.length && (
+            {!view.items.length && !membership.pending && (
               <p className="py-6 text-center">没有找到账号</p>
             )}
             {view.items.map((row) => (
@@ -766,22 +819,25 @@ export function AdminAccountsPage(props: Props) {
                           已购 · {paid.get(row.id)?.plan_name}
                         </span>
                         <p className={note}>
-                          {paid.get(row.id)?.traffic_gb} GB ·{" "}
+                          VPN · {paid.get(row.id)?.traffic_gb} GB ·{" "}
                           {paid.get(row.id)?.duration_days} 天
                         </p>
                       </>
                     ) : (
                       <span className={note}>
                         {row.id
-                          ? "当前套餐 · " + (row.plan || "未设置")
+                          ? "VPN · " + (row.plan || "未设置")
                           : "等待本人关联"}
                       </span>
+                    )}
+                    {row.id && (
+                      <MembershipTags id={row.id} result={membership} />
                     )}
                   </div>
                   <div className="text-xs leading-5 text-neutral-400">
                     创建于 {date(row.created)}
                     {row.expires && row.expires > 0 ? (
-                      <p>到期 {date(row.expires)}</p>
+                      <p>VPN 到期 {date(row.expires)}</p>
                     ) : null}
                   </div>
                 </div>

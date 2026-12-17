@@ -80,7 +80,14 @@ const { chromium } = require("playwright-core");
           },
         ],
       },
-      "accounts/351/apps": { linked: false },
+      "accounts/351/apps": {
+        linked: true,
+        username: "Jun",
+        tier: "pro",
+        until: Date.now() + 86400000,
+        music: { linked: true, plan: "VIP", active: true },
+        cutout: { tier: "pro", active: false, expiresAt: 1 },
+      },
       "gift-cards": [
         {
           id: 10,
@@ -121,7 +128,38 @@ const { chromium } = require("playwright-core");
           });
       }
     };
+    await p.getByText("墨页 PRO · 有效", { exact: true }).waitFor();
+    await p.getByText("音乐 VIP · 有效", { exact: true }).waitFor();
     await widths("directory");
+    const choose = (label, value) =>
+      p.getByRole("combobox", { name: label, exact: true }).selectOption(value);
+    await choose("应用", "moji");
+    await choose("套餐", "PRO");
+    await choose("会员状态", "active");
+    await choose("钱包充值", "alipay");
+    await p.getByText("支付宝充值", { exact: true }).waitFor();
+    await choose("钱包充值", "wechat");
+    await p.getByText("没有找到账号").waitFor();
+    await choose("钱包充值", "paid");
+    await choose("会员状态", "verified");
+    await p.getByText("已购/兑换 · 墨页 PRO", { exact: true }).waitFor();
+    await choose("应用", "vpn");
+    await p.getByText("没有找到账号").waitFor();
+    await choose("应用", "moji");
+    await choose("会员状态", "bought");
+    await p.getByText("已购/兑换 · 墨页 PRO", { exact: true }).waitFor();
+    await choose("应用", "cutout");
+    await p.getByText("没有找到账号").waitFor();
+    await choose("会员状态", "active");
+    await p.getByText("没有找到账号").waitFor();
+    await choose("会员状态", "inactive");
+    await p.getByText("抠图 PRO · 未生效", { exact: true }).waitFor();
+    await choose("应用", "music");
+    await choose("会员状态", "active");
+    await choose("套餐", "VIP");
+    await p.getByText("音乐 VIP · 有效", { exact: true }).waitFor();
+    await widths("filtered");
+    await p.getByText("清除会员筛选").click();
     await p.getByRole("button", { name: /系统编号\s*1/ }).click();
     await p.getByText(user.email, { exact: true }).waitFor();
     await p.getByRole("button", { name: /近期套餐买家/ }).click();
@@ -145,12 +183,14 @@ const { chromium } = require("playwright-core");
     await widths("detail");
     await p.getByText("返回账号列表").click();
     await p.getByText(user.email, { exact: true }).waitFor();
-    await p.evaluate(() => {location.hash = "/admin/commerce"});
-    await p.getByText("VPN 套餐订单 (1)",{exact:true}).waitFor();
-    await p.getByText("钱包流水",{exact:true}).click();
-    await p.getByRole("heading",{name:/钱包流水.*#351/}).waitFor();
-    await p.getByText("支付宝",{exact:true}).waitFor();
-    await p.getByText("待支付",{exact:true}).waitFor();
+    await p.evaluate(() => {
+      location.hash = "/admin/commerce";
+    });
+    await p.getByText("VPN 套餐订单 (1)", { exact: true }).waitFor();
+    await p.getByText("钱包流水", { exact: true }).click();
+    await p.getByRole("heading", { name: /钱包流水.*#351/ }).waitFor();
+    await p.getByText("支付宝", { exact: true }).waitFor();
+    await p.getByText("待支付", { exact: true }).waitFor();
     await widths("wallet");
     assert.deepEqual(errors, []);
     console.log(
