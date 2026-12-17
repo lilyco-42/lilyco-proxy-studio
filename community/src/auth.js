@@ -12,7 +12,7 @@ export async function session(req,db,checkAdmin){
  const values=(req.headers.get('Cookie')||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith('__Host-lilyco_account='))
  if(values.length!==1||!/^__Host-lilyco_account=[\w-]{43}$/.test(values[0]))return null
  const headers={Cookie:values[0],Origin:origin,'Accept':'application/json','Cache-Control':'no-store'}
- const get=(path,extra={})=>fetch(origin+path,{headers:{...headers,...extra},redirect:'error',signal:AbortSignal.timeout(7000),cf:{cacheTtl:0,cacheEverything:false}})
+ const get=(path,extra={})=>fetch(origin+path,{headers:{...headers,...extra},redirect:'manual',signal:AbortSignal.timeout(7000),cf:{cacheTtl:0,cacheEverything:false}})
  const result=await get('/api/v1/account/session')
  if(result.status===401)return null
  if(!result.ok)throw Error('identity')

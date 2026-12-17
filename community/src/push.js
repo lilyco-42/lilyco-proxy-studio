@@ -29,7 +29,7 @@ export async function deliver(channel,x,p,send=fetch){
  url='https://api.github.com/graphql';headers.Authorization='Bearer '+x.token;headers['User-Agent']='Lilyco-Community'
  body={query:'mutation Publish($input:CreateDiscussionInput!){createDiscussion(input:$input){discussion{id url}}}',variables:{input:{repositoryId:x.repositoryId,categoryId:x.categoryId,title,body:text.replaceAll('@','＠'),clientMutationId:p.id}}}
  }else return 'blocked'
- const response=await send(url,{method:'POST',headers,body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(12000)})
+ const response=await send(url,{method:'POST',headers,body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(12000)})
  if(response.status===429)return 'retry'
  if(!response.ok)return response.status>=500?'uncertain':'failed'
  const data=await response.json()

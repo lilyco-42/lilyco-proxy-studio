@@ -63,7 +63,7 @@ npx wrangler deploy
 
 ## 当前验证状态（2026-12-18）
 
-- 已部署 Worker `lilyco-community`，触发器为 `lilyco42.top/community`、`lilyco42.top/community/*` 和每 5 分钟 Cron；版本 `dde3bc98-293b-4061-8921-889535e71728`。
+- 已部署 Worker `lilyco-community`，触发器为 `lilyco42.top/community`、`lilyco42.top/community/*` 和每 5 分钟 Cron；版本 `ded45072-e7d3-4a8a-8930-44c9817841cd`。
 - D1 迁移 `0001_community.sql` 已应用到远程库。
 - 公网匿名访问页面、`/me`、`/posts`、`/openapi.json` 与 `/admin` 401 已核对。
 - 四个渠道仅用模拟接收端验证，尚未配置生产 secret，也未向真实频道发送消息。

@@ -5,7 +5,8 @@
 ### 已发布
 
 - **Lilyco 社区**：Cloudflare Worker `lilyco-community` 已部署至 `https://lilyco42.top/community/`，包含页面、API、OpenAPI、D1 和每 5 分钟投递队列 Cron。远程 D1 迁移 `0001_community.sql` 已应用。公网匿名检查通过：页面 200、`/api/v1/me` 200、`/api/v1/posts` 200、`/api/v1/openapi.json` 200、`/api/v1/admin` 401。
-- 社区 Worker 当前版本：`dde3bc98-293b-4061-8921-889535e71728`。说明见 [community.md](community.md)。
+- 社区 Worker 当前版本：`ded45072-e7d3-4a8a-8930-44c9817841cd`。说明见 [community.md](community.md)。
+- 修复登录态下社区接口 503：Cloudflare Workers 不支持未开启兼容标志的 `redirect: 'error'`，主站会话查询与推送投递改为 `redirect: 'manual'`。已验证携带 Cookie 访问 `/me`、`/posts`、`/openapi.json` 均为 200。
 
 ### 已完成但尚未上线部署
 
