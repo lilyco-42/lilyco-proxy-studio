@@ -1,0 +1,34 @@
+{
+  "name": "lilyco-community",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "lilyco42.top/community/*",
+      "zone_name": "lilyco42.top"
+    },
+    {
+      "pattern": "lilyco42.top/community",
+      "zone_name": "lilyco42.top"
+    }
+  ],
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lilyco-community",
+      "database_id": "5b4d08f1-ec67-4ff2-9cb5-643f84016cf8"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
+}
