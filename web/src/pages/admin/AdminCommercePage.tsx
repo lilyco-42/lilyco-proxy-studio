@@ -33,7 +33,7 @@ export function AdminCommercePage({
     return <ErrorState message={error} onRetry={() => void onRefresh()} />;
   }
 
-  const pendingCount = orders.filter((o) => o.status === "pending").length;
+  const orderCount = orders.length;
   const openTicketCount = tickets.filter((t) => t.status === "open").length;
   const availableGcCount = giftCards.filter((g) => g.redeemed_by === null).length;
 
@@ -42,7 +42,7 @@ export function AdminCommercePage({
       <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-800/90 bg-slate-900/80 p-1.5">
         {(
           [
-            { id: "orders", label: "订单管理", icon: ReceiptText, badge: pendingCount },
+            { id: "orders", label: "订单管理", icon: ReceiptText, badge: orderCount },
             { id: "tickets", label: "工单客服", icon: LifeBuoy, badge: openTicketCount },
             { id: "giftcards", label: "礼包卡 / 卡密", icon: Gift, badge: availableGcCount },
           ] as const

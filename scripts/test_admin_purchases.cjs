@@ -145,6 +145,13 @@ const { chromium } = require("playwright-core");
     await widths("detail");
     await p.getByText("返回账号列表").click();
     await p.getByText(user.email, { exact: true }).waitFor();
+    await p.evaluate(() => {location.hash = "/admin/commerce"});
+    await p.getByText("VPN 套餐订单 (1)",{exact:true}).waitFor();
+    await p.getByText("钱包流水",{exact:true}).click();
+    await p.getByRole("heading",{name:/钱包流水.*#351/}).waitFor();
+    await p.getByText("支付宝",{exact:true}).waitFor();
+    await p.getByText("待支付",{exact:true}).waitFor();
+    await widths("wallet");
     assert.deepEqual(errors, []);
     console.log(
       "Purchased items, wallet credits, exclusions, filters and four widths passed",

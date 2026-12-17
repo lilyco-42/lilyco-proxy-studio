@@ -255,6 +255,7 @@ function Account({
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [id]);
+  const walletFirst = new URLSearchParams(location.hash.split("?")[1]).get("view") === "wallet";
   const device = apps?.device;
   return (
     <div className="space-y-4 [overflow-wrap:anywhere]">
@@ -277,6 +278,7 @@ function Account({
         <p role="status">正在读取账号…</p>
       ) : (
         <>
+          {walletFirst && <div className="space-y-3"><h2 className="text-xl font-semibold">钱包流水 · {displayName(data)} #{id}</h2><Records data={data} /></div>}
           <section className={box}>
             <p className={note}>
               账号 #{id} · <Badge row={data} /> · 创建于 {date(data.created)}
@@ -437,7 +439,7 @@ function Account({
               </>
             )}
           </section>
-          <Records data={data} />
+          {!walletFirst && <Records data={data} />}
           {choice && (
             <dialog
               ref={(el) => {

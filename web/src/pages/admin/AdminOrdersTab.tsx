@@ -1,3 +1,4 @@
+import { human } from "./AccountPurchases";
 import { useState } from "react";
 import { ReceiptText } from "lucide-react";
 import { toast } from "sonner";
@@ -41,8 +42,8 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
   return (
     <Card>
       <CardHeader
-        title={`全部订单 (${filtered.length})`}
-        description="对接 GET /api/v1/admin/orders 与 POST /api/v1/orders/{no}/confirm"
+        title={`VPN 套餐订单 (${filtered.length})`}
+        description="显示最近 50 笔套餐订单。套餐标价不代表当次充值金额，点击用户下方的「钱包流水」查看实际充值。"
         icon={<ReceiptText className="h-4 w-4 text-emerald-400" />}
         action={
           <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
@@ -55,7 +56,7 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
                   filter === s ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                {s === "all" ? "全部" : s}
+                {s === "all" ? "全部" : human(s)}
               </button>
             ))}
           </div>
@@ -73,7 +74,7 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
                 <TableTh>订单号</TableTh>
                 <TableTh>用户 ID</TableTh>
                 <TableTh>套餐</TableTh>
-                <TableTh>金额 / 额度</TableTh>
+                <TableTh>标价 / 额度</TableTh>
                 <TableTh>状态</TableTh>
                 <TableTh>创建时间</TableTh>
                 <TableTh className="text-right">操作</TableTh>
@@ -83,7 +84,7 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
               {filtered.map((o) => (
                 <TableRow key={o.id}>
                   <TableTd className="font-mono font-semibold text-white">{o.order_no}</TableTd>
-                  <TableTd><a className="text-emerald-300 hover:underline" href={`#/admin/accounts?user=${o.user_id}`}>#{o.user_id} · 详情</a></TableTd>
+                  <TableTd><a className="text-emerald-300 hover:underline" href={`#/admin/accounts?user=${o.user_id}`}>#{o.user_id} · 详情</a><a className="block py-1 text-emerald-200 hover:underline" href={`#/admin/accounts?user=${o.user_id}&view=wallet`}>钱包流水</a></TableTd>
                   <TableTd>{o.plan_name}</TableTd>
                   <TableTd className="font-mono">
                     <span className="font-semibold text-emerald-300">
@@ -104,7 +105,7 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
                       }
                       dot
                     >
-                      {o.status}
+                      {human(o.status)}
                     </Badge>
                   </TableTd>
                   <TableTd className="font-mono text-slate-400">
