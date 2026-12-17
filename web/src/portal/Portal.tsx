@@ -5,6 +5,7 @@ import {
   BookOpen,
   CodeXml,
   Wallet,
+  Store,
   Sparkles,
   Download,
   Globe,
@@ -74,6 +75,7 @@ const icons = [
   CodeXml,
   Wallet,
   Sparkles,
+  Store,
 ];
 
 const destinations = [
@@ -87,6 +89,7 @@ const destinations = [
   "/docs",
   "/#/wallet",
   "/#/memberships",
+  "/market/",
 ];
 
 const appCount = resourcesCatalog.items.length + 1;

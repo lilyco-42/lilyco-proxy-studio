@@ -1,0 +1,19 @@
+[Unit]
+Description=Lilyco campus API on shared transactional storage
+After=network.target
+[Service]
+WorkingDirectory=/opt/lilyco-campus
+EnvironmentFile=/opt/studio-billing/.env
+Environment=BILLING_DISABLE_WATCHER=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m uvicorn origin:app --no-proxy-headers --host 127.0.0.1 --port 4719 --no-access-log
+Restart=on-failure
+RestartSec=5
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/studio-billing
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

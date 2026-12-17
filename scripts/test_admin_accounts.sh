@@ -10,5 +10,10 @@ pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true; rm -rf -- "$d"' EXIT
 sleep .6
 kill -0 "$pid"
+python3 - "$d/test.db" <<'PYTHON'
+import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("INSERT OR IGNORE INTO resource_identities(user_id,subject) SELECT id,'local-demo' FROM users WHERE username='demo'")
+PYTHON
 node scripts/test_admin_accounts.cjs
 node scripts/test_admin_purchases.cjs

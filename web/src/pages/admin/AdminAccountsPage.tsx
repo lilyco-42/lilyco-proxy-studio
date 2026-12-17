@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { displayName, generated, human, Purchases } from "./AccountPurchases";
 import type { UserRecord, OrderRecord, GiftCardRecord } from "../../types";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { request } from "../../api";
@@ -107,6 +107,332 @@ function Badge({ row }: { row: Row }) {
       <span className="size-1.5 rounded-full bg-current" />
       {row.enabled === null ? "待关联" : row.enabled ? "正常" : "已停用"}
     </span>
+  );
+}
+
+const PaymentPreview = lazy(() =>
+  import("./PaymentPreview").catch(() => ({
+    default: () => <p role="status">概览暂时无法加载，订单列表仍可使用。</p>,
+  })),
+);
+export type LedgerRow = {
+  id: number;
+  user: number | null;
+  time: number;
+  kind: string;
+  reference: string | null;
+  delta: number | null;
+  balance: number | null;
+  amount: number | null;
+  status: string;
+};
+const ledgerLabels: Record<string, string> = {
+  points: "积分流水",
+  payments: "积分充值",
+  audit: "钱包审计",
+  "payment.alipay": "支付宝充值",
+  "payment.wechat": "微信充值",
+  "payment.afdian": "爱发电充值",
+  "wallet.buy": "钱包购买",
+  in: "入账",
+  out: "扣款",
+};
+export function WalletHistory({
+  token,
+  users,
+  tab,
+}: Pick<Props, "token" | "users"> & { tab: "payments" | "points" | "audit" }) {
+  const [preview, togglePreview] = useState(
+    () =>
+      tab === "payments" &&
+      new URLSearchParams(location.hash.split("?")[1]).get("preview") === "1",
+  );
+  const channels = ["afdian", "wechat", "alipay"];
+  const channel =
+    tab === "payments"
+      ? new URLSearchParams(location.hash.split("?")[1]).get("channel") || ""
+      : "";
+  const [filters, apply] = useState({
+    user: "",
+    q: channels.includes(channel) ? human(channel) : "",
+    status: "",
+  });
+  const [pages, move] = useState<number[]>([]);
+  const [result, set] = useState<{
+    items: LedgerRow[];
+    more: boolean;
+  } | null>();
+  const before = pages.at(-1) ?? 0;
+  useEffect(() => {
+    const controller = new AbortController();
+    set(undefined);
+    const args = new URLSearchParams({
+      ...filters,
+      q:
+        tab === "points"
+          ? filters.q
+          : (channels.find(
+              (c) =>
+                human(c) === filters.q ||
+                c === filters.q.toLowerCase() ||
+                (c === "wechat" && filters.q === "微信"),
+            ) ?? filters.q),
+      user: filters.user || "0",
+      tab,
+      before: String(before),
+    });
+    void request<{ items: LedgerRow[]; more: boolean }>(
+      base + "/ledger?" + args,
+      { signal: controller.signal },
+      token,
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) set(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) set(null);
+      });
+    return () => controller.abort();
+  }, [tab, filters, before, token]);
+  return (
+    <section className={box}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto font-semibold">{ledgerLabels[tab]}</h2>
+        {tab==="payments" && <a href="#/admin/labs" className={button}>灰度测试中心</a>}
+        {tab === "payments" && (
+          <button
+            className={preview ? primary : button}
+            aria-pressed={preview}
+            onClick={() => {
+              const url = new URL(location.href);
+              const query = new URLSearchParams(location.hash.split("?")[1]);
+              if (preview) query.delete("preview");
+              else query.set("preview", "1");
+              url.hash = "/admin/payments" + (query.size ? "?" + query : "");
+              history.replaceState(history.state, "", url);
+              togglePreview(!preview);
+            }}
+          >
+            {preview ? "切回旧版" : "试用新版概览"}
+          </button>
+        )}
+        {(["payments", "points", "audit"] as const)
+          .filter((t) => t !== tab)
+          .map((t) => (
+            <a
+              key={t}
+              href={"#/admin/" + (t === "audit" ? "wallet-audit" : t)}
+              className={button}
+            >
+              {ledgerLabels[t]}
+            </a>
+          ))}
+      </div>
+      {tab !== "points" && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {["", ...channels].map((c) => (
+            <button
+              type="button"
+              key={c}
+              className={filters.q === human(c) ? primary : button}
+              aria-pressed={filters.q === human(c)}
+              onClick={() => {
+                move([]);
+                apply({ ...filters, q: human(c) });
+              }}
+            >
+              {c ? human(c) : "全部渠道"}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        key={tab + filters.q + filters.status}
+        className="my-4 flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          move([]);
+          apply({
+            user: String(fd.get("user") || ""),
+            q:
+              String(fd.get("q") || "").trim() ||
+              (tab !== "points" && channels.some((c) => human(c) === filters.q)
+                ? filters.q
+                : ""),
+            status: String(fd.get("status") || ""),
+          });
+        }}
+      >
+        <input
+          className={field + " w-32"}
+          aria-label="用户编号"
+          name="user"
+          defaultValue={filters.user}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          placeholder="用户编号"
+        />
+        <input
+          className={field + " flex-1 basis-48"}
+          name="q"
+          defaultValue={
+            tab !== "points" && channels.some((c) => human(c) === filters.q)
+              ? ""
+              : filters.q
+          }
+          aria-label="流水关键词"
+          placeholder={
+            tab === "points" ? "关联单号或变动原因" : "关联单号或支付渠道"
+          }
+        />
+        {tab !== "audit" && (
+          <select
+            className={field}
+            name="status"
+            aria-label="流水类型"
+            defaultValue={filters.status}
+          >
+            <option value="">全部</option>
+            {(tab === "points"
+              ? ["in", "out"]
+              : [
+                  "paid",
+                  "pending",
+                  "refunded",
+                  "cancelled",
+                  "expired",
+                  "failed",
+                  "closed",
+                ]
+            ).map((s) => (
+              <option key={s} value={s}>
+                {ledgerLabels[s] || human(s)}
+              </option>
+            ))}
+          </select>
+        )}
+        <button className={primary}>查询流水</button>
+        <button
+          type="reset"
+          className={button}
+          onClick={(e) => {
+            e.preventDefault();
+            const form = e.currentTarget.form!;
+            for (const el of Array.from(form.elements))
+              if (
+                el instanceof HTMLInputElement ||
+                el instanceof HTMLSelectElement
+              )
+                el.value = "";
+            move([]);
+            apply({ user: "", q: "", status: "" });
+          }}
+        >
+          重置
+        </button>
+      </form>
+      <p className={note}>
+        {tab === "audit"
+          ? "记录钱包支付与购买事件。未关联的事件仅在全部账号中显示。"
+          : tab === "payments"
+            ? "已支付按付款时间显示，其余按下单时间显示。待支付积分未计入余额。"
+            : "按入账顺序倒序显示，余额为该笔变动后的积分。"}
+      </p>
+      {preview && result && (
+        <Suspense fallback={<p role="status">正在加载新版概览…</p>}>
+          <PaymentPreview
+            items={result.items}
+            paidOnly={filters.status === "paid"}
+            onFilter={() => {
+              move([]);
+              apply({
+                ...filters,
+                status: filters.status === "paid" ? "" : "paid",
+              });
+            }}
+          />
+        </Suspense>
+      )}
+      <div aria-live="polite">
+        {result === null ? (
+          <p className="py-4">读取失败，请重新查询。</p>
+        ) : !result ? (
+          <p className="py-4">正在查询流水…</p>
+        ) : !result.items.length ? (
+          <p className="py-4">没有符合条件的记录</p>
+        ) : (
+          result.items.map((r) => {
+            const u = users.find((v) => v.id === r.user);
+            return (
+              <div
+                key={r.id}
+                className="flex flex-wrap justify-between gap-2 border-b border-white/10 py-3 text-sm [overflow-wrap:anywhere]"
+              >
+                <div className="min-w-0">
+                  <strong>{ledgerLabels[r.kind] || human(r.kind)}</strong> ·{" "}
+                  {r.user ? "#" + r.user : "未关联账号"} {u && displayName(u)}
+                  <div className={note}>
+                    {date(r.time)} · 流水 #{r.id}
+                  </div>
+                  {r.reference && <div className={note}>{r.reference}</div>}
+                </div>
+                <div className="text-right tabular-nums">
+                  {r.amount != null && (
+                    <strong>
+                      ¥{r.amount.toFixed(2)} · {human(r.status)}
+                    </strong>
+                  )}
+                  {r.delta != null && (
+                    <div
+                      className={
+                        tab === "payments" && r.status !== "paid"
+                          ? note
+                          : r.delta > 0
+                            ? "text-emerald-300"
+                            : "text-orange-200"
+                      }
+                    >
+                      {tab === "payments" && r.status !== "paid"
+                        ? "订单积分 "
+                        : r.delta > 0
+                          ? "+"
+                          : ""}
+                      {r.delta} 积分
+                    </div>
+                  )}
+                  {r.balance != null && (
+                    <div className={note}>余额 {r.balance}</div>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+      {(pages.length > 0 || result?.more) && (
+        <div className="mt-4 flex items-center justify-between">
+          <button
+            className={button}
+            disabled={!before}
+            onClick={() => move(pages.slice(0, -1))}
+          >
+            上一页
+          </button>
+          第 {pages.length + 1} 页
+          <button
+            className={button}
+            disabled={!result?.more}
+            onClick={() =>
+              result?.more &&
+              move([...pages, result.items[result.items.length - 1].id])
+            }
+          >
+            下一页
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -563,17 +889,12 @@ export function AdminAccountsPage(props: Props) {
           v.toLowerCase().includes(query.q.toLowerCase()),
         )),
   );
-  const visible = group
-    ? candidates.slice(query.page * 25, query.page * 25 + 25).map((u) => u.id)
-    : (result?.items.flatMap((r) => (r.id ? [r.id] : [])) ?? []);
   const membership = useMembership(
     candidates,
-    visible,
     props.token,
     filters,
     revision,
     !!id,
-    query.page,
   );
   const matches = filtering
     ? candidates.filter((u) => membership.selected.has(u.id))
@@ -681,7 +1002,11 @@ export function AdminAccountsPage(props: Props) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">
             {group?.label ?? "账号目录"}{" "}
-            <span className={note}>{view?.total ?? "—"}</span>
+            <span className={note}>
+              {!view?.total && (membership.pending || membership.failed)
+                ? "—"
+                : (view?.total ?? "—")}
+            </span>
           </h2>
           <button
             className={button}
@@ -767,9 +1092,11 @@ export function AdminAccountsPage(props: Props) {
           <p role="status">正在查询…</p>
         ) : (
           <>
-            {!view.items.length && !membership.pending && (
-              <p className="py-6 text-center">没有找到账号</p>
-            )}
+            {!view.items.length &&
+              !membership.failed &&
+              !membership.pending && (
+                <p className="py-6 text-center">没有找到账号</p>
+              )}
             {view.items.map((row) => (
               <button
                 type="button"
@@ -847,25 +1174,27 @@ export function AdminAccountsPage(props: Props) {
                 </div>
               </button>
             ))}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <button
-                className={button}
-                disabled={!query.page}
-                onClick={() => setQuery({ ...query, page: query.page - 1 })}
-              >
-                上一页
-              </button>
-              <span className={note}>
-                {query.page + 1} / {Math.max(1, Math.ceil(view.total / 25))}
-              </span>
-              <button
-                className={button}
-                disabled={(query.page + 1) * 25 >= view.total}
-                onClick={() => setQuery({ ...query, page: query.page + 1 })}
-              >
-                下一页
-              </button>
-            </div>
+            {view.total > 25 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  className={button}
+                  disabled={!query.page}
+                  onClick={() => setQuery({ ...query, page: query.page - 1 })}
+                >
+                  上一页
+                </button>
+                <span className={note}>
+                  {query.page + 1} / {Math.max(1, Math.ceil(view.total / 25))}
+                </span>
+                <button
+                  className={button}
+                  disabled={(query.page + 1) * 25 >= view.total}
+                  onClick={() => setQuery({ ...query, page: query.page + 1 })}
+                >
+                  下一页
+                </button>
+              </div>
+            )}
           </>
         )}
       </section>

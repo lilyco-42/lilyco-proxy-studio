@@ -1,0 +1,23 @@
+[Unit]
+Description=Lilyco secondhand marketplace
+After=network.target lilyco42-wallet.service
+[Service]
+User=lilyco42-proxy
+LoadCredential=delivery.key:/etc/lilyco42-market/delivery.key
+WorkingDirectory=/opt/lilyco42-market
+Environment=PYTHONPATH=/opt/lilyco42-market/deps:/opt/lilyco42-wallet/app PYTHONDONTWRITEBYTECODE=1
+Environment=MARKET_DB=/var/lib/lilyco42-proxy/proxy-studio.db MARKET_MEDIA=/var/lib/lilyco42-market
+ExecStart=/opt/lilyco42-wallet/.venv/bin/python -m uvicorn market:app --host 127.0.0.1 --port 14826 --no-access-log --limit-concurrency 24
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+StateDirectory=lilyco42-market
+ReadWritePaths=/var/lib/lilyco42-proxy
+InaccessiblePaths=/etc/lilyco42-wallet
+UMask=0077
+MemoryMax=650M
+[Install]
+WantedBy=multi-user.target

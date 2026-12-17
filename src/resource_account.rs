@@ -276,3 +276,28 @@ pub(crate) fn router() -> Router<AppState> {
         .route(AUTHORIZE, get(authorize))
         .route("/api/v1/account/token", post(exchange))
 }
+
+pub(crate) fn admin_subject(st: &AppState, headers: &HeaderMap) -> Result<String, StatusCode> {
+    if headers.get("x-lilyco-admin").and_then(|v| v.to_str().ok()) != Some("session")
+        || headers.get("sec-fetch-site").and_then(|v| v.to_str().ok()) != Some("same-origin")
+        || check_origin(headers).is_err()
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let raw = cookie(headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    let identity = ledger::identity(&st.store, raw, Utc::now().timestamp())
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
+        .ok_or(StatusCode::UNAUTHORIZED)?;
+    Ok(identity.id)
+}
+
+pub(crate) fn authorize_admin(st: &AppState, headers: &HeaderMap) -> Result<(), StatusCode> {
+    let subject = admin_subject(st, headers)?;
+    if !st.config.admin_subjects.contains(&subject)
+        && !crate::account_admin::roles::granted(&st.store, &subject)
+            .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(())
+}

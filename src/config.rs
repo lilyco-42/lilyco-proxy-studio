@@ -19,6 +19,9 @@ pub struct AppConfig {
     /// Fail-closed admin token: always non-empty after `AppConfig::load()`.
     #[serde(default)]
     pub admin_token: String,
+    /// Immutable resource identity subjects, never usernames.
+    #[serde(default)]
+    pub admin_subjects: Vec<String>,
     /// Optional explicit CORS allowlist; empty means same-origin only.
     #[serde(default)]
     pub cors_origins: Vec<String>,
@@ -61,6 +64,7 @@ impl Default for AppConfig {
             rules_dir: default_rules_dir(),
             public_base_url: String::new(),
             admin_token: String::new(),
+            admin_subjects: Vec::new(),
             cors_origins: Vec::new(),
             rate_limit_per_min: default_rate_limit(),
             max_body_bytes: default_max_body_bytes(),
@@ -101,6 +105,14 @@ impl AppConfig {
         }
         if let Ok(url) = std::env::var("PROXY_STUDIO_PUBLIC_URL") {
             cfg.public_base_url = url.trim().trim_end_matches('/').to_string();
+        }
+        if let Ok(ids) = std::env::var("PROXY_STUDIO_ADMIN_SUBJECTS") {
+            cfg.admin_subjects = ids
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect();
         }
         if let Ok(tok) = std::env::var("PROXY_STUDIO_ADMIN_TOKEN") {
             let trimmed = tok.trim().to_string();

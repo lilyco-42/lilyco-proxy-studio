@@ -183,6 +183,7 @@ impl Store {
         };
         store.init_schema()?;
         store.init_commerce_schema()?;
+        store.lock_conn()?.execute_batch(include_str!("subscriptions.sql"))?;
         store.seed_defaults()?;
         Ok(store)
     }
@@ -226,6 +227,9 @@ impl Store {
             CREATE TABLE IF NOT EXISTS resource_identities (
                 user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                 subject TEXT NOT NULL UNIQUE
+            );
+            CREATE TABLE IF NOT EXISTS studio_super_admins (
+                subject TEXT PRIMARY KEY NOT NULL REFERENCES resource_identities(subject) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS resource_sessions (
                 token_hash BLOB PRIMARY KEY NOT NULL,
@@ -748,22 +752,16 @@ impl Store {
         let billed_up = ((upload_delta.max(0) as f64) * rate).round() as i64;
         let billed_down = ((download_delta.max(0) as f64) * rate).round() as i64;
 
-        let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
-        let user_id: Option<i64> = conn
-            .query_row(
-                "SELECT id FROM users WHERE uuid = ?1 OR sub_token = ?1",
-                params![uuid_or_token],
-                |r| r.get(0),
-            )
-            .optional()?;
-        let id = user_id.ok_or(StoreError::NotFound("user"))?;
-        conn.execute(
-            "UPDATE users SET upload_bytes = MAX(0, upload_bytes + ?1), download_bytes = MAX(0, download_bytes + ?2) WHERE id = ?3",
-            params![billed_up, billed_down, id],
-        )?;
+        let mut conn = self.lock_conn()?;
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let part = tx.query_row(
+            "SELECT id,part_id,sub_token,total_bytes-upload_bytes-download_bytes FROM vpn_lines WHERE uuid=?1 OR sub_token=?1",
+            [uuid_or_token], traffic_target,
+        ).optional()?.ok_or(StoreError::NotFound("user"))?;
+        charge_line(&tx, &part, billed_up, billed_down)?;
+        tx.commit()?;
         drop(conn);
-        self.find_user_by_id(id)?
-            .ok_or(StoreError::NotFound("user"))
+        self.subscription_by_token(&part.2)?.ok_or(StoreError::NotFound("user"))
     }
 
     /// 导出当前所有有效（已启用、未到期、未超额）用户的 UUID，兼容 `lain42-node-sync` 节点同步协议。
@@ -788,13 +786,13 @@ impl Store {
         let conn = self.conn.lock().map_err(|_| StoreError::Lock)?;
         let mut stmt = conn.prepare(
             "SELECT u.username, u.uuid, COALESCE(p.speed_limit_mbps, 0)
-             FROM users u
+             FROM vpn_lines u
              LEFT JOIN plans p ON p.name = u.plan_name OR p.code = u.plan_name
              WHERE u.enabled = 1
                AND u.expire_at > ?1
                AND u.total_bytes > 0
                AND (u.upload_bytes + u.download_bytes) < u.total_bytes
-             ORDER BY u.id ASC",
+             ORDER BY u.id ASC,u.main DESC,u.part_id",
         )?;
         let rows = stmt
             .query_map(params![now_ts], |r| {
@@ -1623,8 +1621,8 @@ impl Store {
     pub fn list_uniproxy_users(&self, now_ts: i64) -> Result<Vec<(i64, String, i64)>, StoreError> {
         let conn = self.lock_conn()?;
         let mut stmt = conn.prepare(
-            "SELECT u.id, u.uuid, COALESCE(p.speed_limit_mbps, 0)
-             FROM users u
+            "SELECT CASE WHEN u.main THEN u.id ELSE 1000000000+u.part_id END, u.uuid, COALESCE(p.speed_limit_mbps, 0)
+             FROM vpn_lines u
              LEFT JOIN plans p ON p.name = u.plan_name OR p.code = u.plan_name
              WHERE u.enabled = 1
                AND u.expire_at > ?1
@@ -1652,11 +1650,13 @@ impl Store {
             if up <= 0 && down <= 0 {
                 continue;
             }
-            let affected = tx.execute(
-                "UPDATE users SET upload_bytes = MAX(0, upload_bytes + ?1), download_bytes = MAX(0, download_bytes + ?2) WHERE id = ?3",
-                params![up.max(0), down.max(0), uid],
-            )?;
-            if affected > 0 {
+            let target = tx.query_row(
+                "SELECT id,part_id,sub_token,total_bytes-upload_bytes-download_bytes FROM vpn_lines
+                 WHERE (main=1 AND id=?1) OR (main=0 AND part_id=?1-1000000000)",
+                [uid], traffic_target,
+            ).optional()?;
+            if let Some(part) = target {
+                charge_line(&tx, &part, up.max(0), down.max(0))?;
                 count += 1;
             }
         }
@@ -1699,7 +1699,7 @@ impl Store {
     }
 }
 
-fn map_user_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<UserRecord> {
+pub(crate) fn map_user_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<UserRecord> {
     Ok(UserRecord {
         id: r.get(0)?,
         username: r.get(1)?,
@@ -1714,4 +1714,25 @@ fn map_user_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<UserRecord> {
         enabled: r.get::<_, i64>(10)? != 0,
         created_at: r.get(11)?,
     })
+}
+
+type TrafficTarget = (i64, i64, String, i64);
+
+fn traffic_target(r: &rusqlite::Row<'_>) -> rusqlite::Result<TrafficTarget> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+}
+
+fn charge_line(db: &Connection, part: &TrafficTarget, up: i64, down: i64) -> Result<(), StoreError> {
+    let (owner, line, _, left) = *part;
+    let (up, down) = if line > 0 {
+        let up = up.min(left.max(0));
+        (up, down.min((left.max(0) - up).max(0)))
+    } else {
+        (up, down)
+    };
+    db.execute("UPDATE vpn_parts SET up=up+?1,down=down+?2 WHERE id=?3 AND token IS NOT NULL",
+        params![up, down, line])?;
+    db.execute("UPDATE users SET upload_bytes=upload_bytes+?1,download_bytes=download_bytes+?2 WHERE id=?3",
+        params![up, down, owner])?;
+    Ok(())
 }

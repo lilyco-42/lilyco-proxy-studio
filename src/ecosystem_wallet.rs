@@ -1,4 +1,4 @@
-use crate::routes::{check_admin_token, AppState};
+use crate::routes::{check_admin_access, AppState};
 use crate::store::{Store, StoreError};
 use axum::extract::State;
 use axum::http::{header, HeaderMap, StatusCode};
@@ -678,7 +678,7 @@ pub(crate) async fn admin_adjust_wallet(
     headers: HeaderMap,
     Json(req): Json<AdminWalletAdjustRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin_token(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     if req.delta_paid_points == 0 || req.ref_id.trim().is_empty() || req.note.trim().is_empty() {

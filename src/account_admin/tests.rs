@@ -95,6 +95,9 @@ async fn directory_requires_admin_and_reason() {
         ("", "GET", false, 401),
         ("/1", "GET", false, 401),
         ("/1/apps", "GET", false, 401),
+        ("/memberships", "GET", false, 401),
+        ("/ledger?tab=points", "GET", false, 401),
+        ("/memberships", "GET", true, 200),
         ("/1/action", "POST", false, 401),
         ("", "GET", true, 200),
         ("/1/action", "POST", true, 400),
@@ -158,4 +161,24 @@ fn vpn_extension_requires_current_expiry_and_keeps_active_sessions() {
     let after = overview(&store, id).unwrap();
     assert_eq!(after["sessions"], 0);
     assert_eq!(after["enabled"], true);
+}
+
+#[tokio::test]
+async fn membership_snapshot_groups_paid_channels_without_receipts() {
+    let store = Store::open(":memory:").unwrap();
+    {
+        let db = store.lock_conn().unwrap();
+        db.execute_batch("CREATE TABLE wallet_orders(user_id INTEGER,payment_method TEXT,status TEXT,order_no TEXT);
+        INSERT INTO wallet_orders SELECT id,'wechat','paid','private-ref' FROM users;
+        INSERT INTO wallet_orders SELECT id,'wechat','paid','second-ref' FROM users;
+        INSERT INTO wallet_orders SELECT id,'alipay','pending','pending-ref' FROM users;").unwrap();
+    }
+    let st = AppState::new(store, std::sync::Arc::new(AppConfig::default()));
+    let data = members::list_inner(&st).unwrap();
+    let rows = data["rows"].as_object().unwrap();
+    assert!(!rows.is_empty());
+    for row in rows.values() {
+        assert_eq!(row["payments"], json!([{"kind":"wechat","status":"paid"}]));
+    }
+    assert!(!data.to_string().contains("private-ref"));
 }

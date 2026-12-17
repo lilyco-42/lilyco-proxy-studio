@@ -13,7 +13,13 @@ export type RoutePath =
   | "/admin/plans"
   | "/admin/nodes"
   | "/admin/commerce"
+  | "/admin/payments"
+  | "/admin/points"
+  | "/admin/wallet-audit"
   | "/admin/accounts"
+  | "/admin/labs"
+  | "/admin/labs/witch"
+  | "/admin/roles"
   | "/admin/users"
   | "/admin/audit";
 
@@ -91,7 +97,13 @@ export const ROUTES: Record<RoutePath, RouteMeta> = {
     subtitle: "订单确认发货、工单客服处理与礼品卡批量发卡",
     section: "admin",
   },
+  "/admin/payments": {path:"/admin/payments",title:"积分充值",subtitle:"各渠道充值订单与付款状态",section:"admin"},
+  "/admin/points": {path:"/admin/points",title:"积分流水",subtitle:"积分入账、消费与变动后余额",section:"admin"},
+  "/admin/wallet-audit": {path:"/admin/wallet-audit",title:"钱包审计",subtitle:"支付与购买事件",section:"admin"},
   "/admin/accounts": {path: "/admin/accounts",title:"统一账号管理",subtitle:"账号、权益、流水与登录状态",section:"admin"},
+  "/admin/labs": {path:"/admin/labs",title:"灰度测试中心",subtitle:"仅管理员可见",section:"admin"},
+  "/admin/labs/witch": {path:"/admin/labs/witch",title:"魔女动效",subtitle:"Lilyco UI · 动效测试",section:"admin"},
+  "/admin/roles": {path: "/admin/roles",title:"权限管理",subtitle:"角色、授权与撤销",section:"admin"},
   "/admin/users": {
     path: "/admin/users",
     title: "用户与营销",
@@ -128,6 +140,13 @@ function parseHash(): RoutePath {
     }
   }
   if (raw === "" || raw === "/") return "/home";
+  if (raw === "/admin/accounts") {
+    const channel = new URLSearchParams(location.hash.split("?")[1]).get("channel");
+    if (channel && ["afdian","wechat","alipay"].includes(channel)) {
+      history.replaceState(history.state,"","#/admin/payments?channel="+channel);
+      return "/admin/payments";
+    }
+  }
   if (raw === "/admin") return "/admin/accounts";
   if (raw in ROUTES) return raw as RoutePath;
   return "/home";

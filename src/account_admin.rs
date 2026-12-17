@@ -1,6 +1,6 @@
 //! Private operations console. Credentials, receipts and payment payloads are never projected.
 use crate::{
-    routes::{check_admin_token, map_store_error, AppState},
+    routes::{check_admin_access, map_store_error, AppState},
     store::{Store, StoreError},
 };
 use axum::{
@@ -15,6 +15,9 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::Deserialize;
 use serde_json::{json, Value};
 mod apps;
+mod ledger;
+pub(crate) mod roles;
+pub(crate) mod members;
 #[cfg(test)]
 mod tests;
 type Result<T> = std::result::Result<T, StoreError>;
@@ -22,6 +25,9 @@ type Result<T> = std::result::Result<T, StoreError>;
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/accounts", get(list))
+        .route("/api/v1/admin/accounts/roles", get(roles::list).post(roles::change))
+        .route("/api/v1/admin/accounts/ledger", get(ledger::list))
+        .route("/api/v1/admin/accounts/memberships", get(members::list))
         .route("/api/v1/admin/accounts/{id}", get(detail))
         .route("/api/v1/admin/accounts/{id}/action", post(action))
         .route("/api/v1/admin/accounts/{id}/apps", get(apps::get_info))
@@ -54,7 +60,7 @@ async fn list(
     headers: HeaderMap,
     Query(query): Query<Search>,
 ) -> Response {
-    if let Err(r) = check_admin_token(&headers, &st.config) {
+    if let Err(r) = check_admin_access(&headers, &st) {
         return *r;
     }
     reply(search(&st.store, &query))
@@ -207,7 +213,7 @@ fn overview(store: &Store, id: i64) -> Result<Value> {
     Ok(a)
 }
 async fn detail(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<i64>) -> Response {
-    if let Err(r) = check_admin_token(&headers, &st.config) {
+    if let Err(r) = check_admin_access(&headers, &st) {
         return *r;
     }
     reply(overview(&st.store, id))
@@ -282,7 +288,7 @@ async fn action(
     Path(id): Path<i64>,
     Json(change): Json<Action>,
 ) -> Response {
-    if let Err(r) = check_admin_token(&headers, &st.config) {
+    if let Err(r) = check_admin_access(&headers, &st) {
         return *r;
     }
     if !(2..=160).contains(&change.reason.trim().chars().count())
@@ -292,6 +298,7 @@ async fn action(
             "请填写 2 到 160 字的操作原因".into(),
         )));
     }
+    if let Err(e) = roles::regular(&st, id) { return reply(Err(e)); }
     if change.kind.starts_with("moji.") {
         reply(apps::apply(&st.store, id, &change).await)
     } else {

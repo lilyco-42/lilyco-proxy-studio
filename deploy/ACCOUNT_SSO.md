@@ -57,3 +57,11 @@ bash scripts/test_account_sso.sh
 主站模块在 src/account_admin.rs 与 src/account_admin/apps.rs。主站服务与钱包共用 SQLite，钱包生产源同步应用 deploy/account-holds.patch。账号控制表由服务初始化。私有服务配置由 /etc/lilyco42-proxy/directory.env 提供。LILYCO_MOJI_DIRECTORY_KEY 与墨页 Pages 同名变量配对，LILYCO_MUSIC_DIRECTORY_KEY 单独供音乐 Worker 查询。两个服务分别使用独立配置。墨页通过原有 R2 或 D1 绑定读取社区资料。音乐查询不返回订阅链接或关联凭证。
 
 本机执行 cargo test --locked、cargo build --locked、pnpm --dir web build，准备好 Chromium 与 playwright-core 后运行 bash scripts/test_admin_accounts.sh。该浏览器测试使用临时数据库，不针对线上账号执行变更。墨页另跑 node scripts/test-studio-directory.mjs；音乐运行 node deploy/music-access/directory.test.mjs。
+
+## 统一账号进入管理后台
+
+服务端读取 PROXY_STUDIO_ADMIN_SUBJECTS，多个身份标识用英文逗号分隔。默认列表为空。使用生产库 resource_identities.subject，通过 user_id 核对受权账号。不要填写可修改的用户名、邮箱、订阅令牌或浏览器 Cookie。列表内账号拥有完整后台管理权限。
+
+先发布后端，再验证并加载 lilyco42-site.caddy，最后更新 web/dist。网关只放行带 X-Lilyco-Admin 会话标记的同源浏览器管理请求，移除独立令牌头。后端逐次检查登录状态、账号启用状态和授权列表。公网入口需要 HTTPS。原有独立令牌入口保留在受限管理通道。
+
+验收时从 /account/ 登录，进入 /#/admin/accounts，选择使用当前账号进入后台。分别验证未登录返回 401、普通账号返回 403、授权账号能读取账号列表、退出后再次访问返回 401。撤权时从列表移除对应身份并重启服务。紧急关闭公网管理入口时先恢复原网关配置，再回退前后端。

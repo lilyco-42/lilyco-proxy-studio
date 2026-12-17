@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>路线社区 · 校园跑</title>
+<link rel="stylesheet" href="/campus/routes.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--background);color:var(--foreground);font-size:1rem;line-height:1.6;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline;text-underline-offset:3px}
+  .wrap{max-width:1080px;margin:0 auto;padding:1.25rem 1rem 4.5rem}
+  header{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:1.125rem}
+  h1{font-size:1.375rem;font-weight:600;margin:0}
+  .sub{color:var(--muted-foreground);font-size:.8125rem}
+  .grow{flex:1}
+  button{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;
+    height:2.25rem;padding:0 1rem;border:1px solid transparent;border-radius:var(--radius-md);
+    font-size:.875rem;font-weight:500;line-height:1;font-family:inherit;cursor:pointer;
+    background:var(--primary);color:var(--primary-foreground);box-shadow:var(--shadow-2xs);
+    transition:background-color .15s,color .15s,opacity .15s}
+  button:hover{background:color-mix(in oklab,var(--primary) 90%,transparent)}
+  button.ghost{border-color:var(--border);background:var(--background);color:var(--foreground)}
+  button.ghost:hover{background:var(--accent);color:var(--accent-foreground)}
+  button:disabled{opacity:.5;cursor:default}
+  button.sm{height:2rem;padding:0 .75rem;font-size:.8125rem;border-radius:var(--radius-sm)}
+  input,select,textarea{width:100%;height:2.25rem;padding:0 .75rem;background:transparent;
+    border:1px solid var(--input);color:var(--foreground);border-radius:var(--radius-md);
+    font-size:.875rem;font-family:inherit;box-shadow:var(--shadow-2xs);transition:border-color .15s,box-shadow .15s}
+  textarea{height:auto;min-height:4.5rem;padding:.5rem .75rem;line-height:1.6;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ring);
+    box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 25%,transparent)}
+  label{display:block;font-size:.8125rem;color:var(--muted-foreground);margin-bottom:.375rem}
+  .bar{display:flex;gap:.625rem;flex-wrap:wrap;align-items:flex-end;background:var(--card);
+    border:1px solid var(--border);border-radius:var(--radius-xl);padding:.875rem;margin-bottom:1rem;box-shadow:var(--shadow-sm)}
+  .bar .f{flex:1;min-width:130px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.875rem}
+  .item{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);
+    border-radius:var(--radius-xl);overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:var(--shadow-sm);transition:border-color .15s,box-shadow .15s}
+  .item:hover{border-color:var(--ring);box-shadow:var(--shadow-md)}
+  .thumb{height:140px;background:var(--muted) center/cover no-repeat;position:relative;
+    display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);font-size:.75rem}
+  .thumb .badge{position:absolute;top:.5rem;left:.5rem;background:var(--background);
+    color:var(--success);border:1px solid var(--border);padding:.125rem .5rem;
+    border-radius:var(--radius-md);font-size:.6875rem;font-weight:500}
+  .body{padding:.75rem .875rem .875rem;display:flex;flex-direction:column;gap:.5rem;flex:1}
+  .name{font-size:.9375rem;font-weight:600;line-height:1.3}
+  .meta{font-size:.75rem;color:var(--muted-foreground);display:flex;gap:.625rem;flex-wrap:wrap}
+  .desc{font-size:.75rem;color:var(--muted-foreground);line-height:1.5;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+  .foot{display:flex;align-items:center;gap:.5rem;margin-top:auto;padding-top:.375rem}
+  .price{font-size:1.0625rem;font-weight:700;color:var(--brand)}
+  .price span{font-size:.6875rem;color:var(--muted-foreground);font-weight:400}
+  .like{display:inline-flex;align-items:center;gap:.3125rem;font-size:.75rem;color:var(--muted-foreground);
+    background:none;border:none;box-shadow:none;height:auto;padding:.25rem .375rem;cursor:pointer;font-weight:500}
+  .like:hover{color:var(--destructive);background:none}
+  .like.on{color:var(--destructive)}
+  .dl{font-size:.6875rem;color:var(--muted-foreground)}
+  .empty{text-align:center;color:var(--muted-foreground);padding:3rem 1.25rem;font-size:.84375rem}
+  .modal{position:fixed;inset:0;background:rgb(0 0 0 / 62%);
+    display:none;align-items:center;justify-content:center;padding:1rem;z-index:50}
+  .modal.on{display:flex}
+  .sheet{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);
+    border-radius:var(--radius-xl);box-shadow:var(--shadow-lg);width:100%;max-width:520px;
+    max-height:90vh;overflow:auto;padding:1.25rem}
+  .sheet h2{margin:0 0 1rem;font-size:1rem;font-weight:600}
+  .sheet .row{display:flex;gap:.625rem}
+  .sheet .row>*{flex:1}
+  .field{margin-bottom:.75rem}
+  .hint{font-size:.6875rem;color:var(--muted-foreground);margin-top:.3125rem;line-height:1.5}
+  .toast{position:fixed;left:50%;bottom:1.625rem;transform:translateX(-50%);background:var(--foreground);
+    color:var(--background);padding:.625rem 1.125rem;border-radius:var(--radius-md);font-size:.8125rem;
+    box-shadow:var(--shadow-lg);opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;
+    max-width:90vw;text-align:center}
+  .toast.on{opacity:1}
+  .drop{border:1px dashed var(--input);border-radius:var(--radius-lg);padding:1.125rem;text-align:center;
+    color:var(--muted-foreground);font-size:.75rem;cursor:pointer;transition:border-color .15s,color .15s}
+  .drop:hover{border-color:var(--ring);color:var(--foreground)}
+  .drop.has{border-style:solid;border-color:var(--success);color:var(--success)}
+  .preview{max-width:100%;max-height:120px;border-radius:var(--radius-md);margin-top:.5rem;display:none}
+  .preview.on{display:block}
+  .who{font-size:.75rem;color:var(--muted-foreground)}
+  .who b{color:var(--brand);font-weight:600}
+  .tabs{display:inline-flex;align-items:center;gap:.25rem;padding:.1875rem;margin-bottom:.875rem;
+    border-radius:var(--radius-lg);background:var(--muted);color:var(--muted-foreground)}
+  .tab{display:inline-flex;align-items:center;justify-content:center;height:1.75rem;padding:0 .75rem;
+    border:1px solid transparent;border-radius:var(--radius-md);font-size:.875rem;font-weight:500;
+    color:inherit;background:transparent;cursor:pointer;transition:background-color .15s,color .15s}
+  .tab.on{background:var(--background);color:var(--foreground);box-shadow:var(--shadow-2xs)}
+  .stat{display:flex;gap:1rem;font-size:.75rem;color:var(--muted-foreground);margin-bottom:.75rem;flex-wrap:wrap}
+  .stat b{color:var(--foreground);font-weight:600}
+  .card-panel{margin:0 0 1rem;padding:1rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-sm);display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+  .card-panel h2{margin:0 0 .25rem;font-size:1rem;font-weight:600}
+  .card-panel p{margin:0;color:var(--muted-foreground);font-size:.8125rem;line-height:1.6}
+  .card-panel .meta{margin-left:auto;text-align:right}
+  .card-panel .meta b{color:var(--brand);font-size:1.25rem}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>路线社区</h1>
+      <div class="sub">上传你的打卡路线，别人用积分购买 · 平台抽成 10%</div>
+    </div>
+    <div class="grow"></div>
+    <span class="who" id="who">未登录</span>
+    <button class="ghost" id="btnLogin">登录</button>
+    <button id="btnUpload">上传路线</button>
+  </header>
+
+  <main id="main"><nav style="display:flex;gap:20px;flex-wrap:wrap;padding:16px 0"><a href="/campus/">← 校园跑</a><a href="/campus/account.html">账号与畅跑卡</a><a href="/campus/account.html#topup">充值积分</a></nav>
+  <section class="card-panel" id="card-panel">
+    <div>
+      <h2>校园跑 · 6 个月畅跑卡</h2>
+      <p>有效期内模拟路线不扣积分，不限次数；到期后回落到每次 1 积分。需要 450 积分。</p>
+    </div>
+    <div class="meta"><b>450</b> 积分 / 6 个月</div>
+    <button id="paodou-card-buy" data-product="paodou_6m" onclick="buyCampusCard()">用实付积分购买畅跑卡</button>
+  </section>
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-view="all">全部路线</div>
+    <div class="tab" data-view="mine">我的上传</div>
+    <div class="tab" data-view="bought">我购买的</div>
+  </div>
+
+  <div class="bar" id="filterBar">
+    <div class="f">
+      <label for="fSchool">学校</label>
+      <select id="fSchool"><option value="">全部学校</option></select>
+    </div>
+    <div class="f">
+      <label for="fQ">搜索</label>
+      <input id="fQ" placeholder="路线名 / 学校 / 简介" />
+    </div>
+    <div class="f" style="max-width:130px">
+      <label for="fSort">排序</label>
+      <select id="fSort">
+        <option value="new">最新发布</option>
+        <option value="hot">销量优先</option>
+        <option value="like">点赞最多</option>
+        <option value="cheap">价格从低到高</option>
+      </select>
+    </div>
+    <button class="ghost" onclick="loadList()">筛选</button>
+  </div>
+
+  <div class="stat" id="stat"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none"></div>
+  </main>
+</div>
+
+<!-- 登录 -->
+<div class="modal" id="mLogin">
+  <div class="sheet" style="max-width:400px">
+    <h2>登录 校园跑账号</h2>
+    <div class="field"><label for="lUser">用户名</label><input id="lUser" autocomplete="username" /></div>
+    <div class="field"><label for="lPass">密码</label><input id="lPass" type="password" autocomplete="current-password" /></div>
+    <div class="row" style="margin-top:16px">
+      <button class="ghost" onclick="closeModal('mLogin')">取消</button>
+      <button onclick="doLogin()">登录</button>
+    </div>
+    <div class="hint" style="margin-top:12px">还没有账号？<a href="/campus/account.html#register" target="_blank">去注册</a>（购买路线仅限实付积分）</div>
+  </div>
+</div>
+
+<!-- 上传 -->
+<div class="modal" id="mUpload">
+  <div class="sheet">
+    <h2>上传路线</h2>
+    <div class="row">
+      <div class="field"><label for="uName">路线名称 *</label><input id="uName" maxlength="60" placeholder="土木楼-11栋-60广场" /></div>
+      <div class="field"><label for="uPrice">价格（积分，≥10）*</label><input id="uPrice" type="number" min="10" max="5000" value="20" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="uSchool">学校 *</label><input id="uSchool" maxlength="40" placeholder="安徽水利水电职业技术学院" /></div>
+      <div class="field"><label for="uCity">城市</label><input id="uCity" maxlength="30" placeholder="合肥" /></div>
+    </div>
+    <div class="field"><label for="uDesc">简介</label><textarea id="uDesc" rows="2" maxlength="300" placeholder="绕操场一圈，含三个打卡点"></textarea></div>
+    <div class="field">
+      <label for="fRoute">路线文件（.route.json）*</label>
+      <div class="drop" id="dropRoute" onclick="document.getElementById('fRoute').click()">点击选择路线 JSON</div>
+      <input type="file" id="fRoute" accept=".json,application/json" style="display:none" />
+      <div class="hint" id="routeInfo"></div>
+    </div>
+    <div class="field">
+      <label for="fImg">预览图（可选，PNG/JPEG）</label>
+      <div class="drop" id="dropImg" onclick="document.getElementById('fImg').click()">点击选择预览图</div>
+      <input type="file" id="fImg" accept="image/png,image/jpeg" style="display:none" />
+      <img class="preview" id="imgPreview" alt="预览" />
+    </div>
+    <div class="hint" id="feeHint">平台抽成 10%，你实际到手 = 价格 − 抽成。</div>
+    <div class="row" style="margin-top:16px">
+      <button class="ghost" onclick="closeModal('mUpload')">取消</button>
+      <button id="btnSubmit" onclick="doUpload()">提交</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/campus/api';
+const TOK_KEY = 'campus_session_v1';
+let token = localStorage.getItem(TOK_KEY) || '';
+window.addEventListener('storage', e=>{if(e.key===TOK_KEY) location.reload()});
+let view = 'all';
+let routeFile = null, previewDataUrl = '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, ms) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms || 2200);
+}
+function closeModal(id) { $('#' + id).classList.remove('on'); }
+function openModal(id) { $('#' + id).classList.add('on'); }
+
+async function api(path, opt) {
+  opt = opt || {};
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opt.headers || {});
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const r = await fetch(API + path, Object.assign({}, opt, { headers, credentials:'omit', cache:'no-store' }));
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const msg = (data && (data.detail || data.message)) || ('HTTP ' + r.status);
+    const err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    err.status = r.status;
+    throw err;
+  }
+  return data;
+}
+
+/* ---------- 登录 ---------- */
+$('#btnLogin').onclick = () => {
+  if (token) { logout(); return; }
+  openModal('mLogin');
+};
+async function doLogin() {
+  const username = $('#lUser').value.trim(), password = $('#lPass').value;
+  if (!username || !password) return toast('请输入用户名和密码');
+  try {
+    const d = await api('/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    token = d.token; localStorage.setItem(TOK_KEY, token);
+    closeModal('mLogin'); toast('登录成功');
+    await refreshWho(); loadList();
+  } catch (e) { toast('登录失败：' + e.message); }
+}
+function logout() {
+  token = ''; localStorage.removeItem(TOK_KEY);
+  refreshWho(); loadList(); toast('已退出');
+}
+async function refreshWho() {
+  if (!token) { $('#who').innerHTML = '未登录'; $('#btnLogin').textContent = '登录'; return; }
+  try {
+    const me = await api('/me');
+    $('#who').innerHTML = `${esc(me.username)} · <b>${me.points.balance}</b> 积分`;
+    $('#btnLogin').textContent = '退出';
+  } catch (e) { if(e.status===401) logout(); else toast('暂时无法刷新账号'); }
+}
+
+/* ---------- 列表 ---------- */
+async function loadSchools() {
+  try {
+    const d = await api('/routes/schools');
+    const sel = $('#fSchool');
+    sel.innerHTML = '<option value="">全部学校</option>' +
+      d.schools.map(s => `<option value="${esc(s.school)}">${esc(s.school)}（${s.count}）</option>`).join('');
+  } catch (e) {}
+}
+
+function cardHtml(r) {
+  const ownTag = r.owned ? '<div class="badge">已拥有</div>' : '';
+  const thumb = r.has_preview
+    ? `<div class="thumb" style="background-image:url('${API}/routes/${r.id}/preview')">${ownTag}</div>`
+    : `<div class="thumb">暂无预览图${ownTag}</div>`;
+  const action = r.owned
+    ? `<button class="sm ghost" onclick="download(${r.id})">下载路线</button>`
+    : `<button class="sm" onclick="buy(${r.id}, ${r.price})">${r.price} 积分购买</button>`;
+  return `<div class="item">
+    ${thumb}
+    <div class="body">
+      <div class="name">${esc(r.name)}</div>
+      <div class="meta">
+        <span>${esc(r.school || '未填学校')}</span>
+        ${r.city ? `<span>· ${esc(r.city)}</span>` : ''}
+      </div>
+      <div class="desc">${esc(r.description || '—')}</div>
+      <div class="meta">
+        <span>${r.points_count} 个点</span>
+        <span>${(r.distance_m / 1000).toFixed(2)} km</span>
+        <span class="dl">↓ ${r.downloads} 次下载</span>
+      </div>
+      <div class="foot">
+        <div class="price">${r.price}<span> 积分</span></div>
+        <button class="like ${r.liked ? 'on' : ''}" onclick="toggleLike(${r.id}, event)">
+          ${r.liked ? '♥' : '♡'} ${r.likes}
+        </button>
+        <div class="grow" style="flex:1"></div>
+        ${action}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function loadList() {
+  const grid = $('#grid'), empty = $('#empty');
+  if (view !== 'all') { return loadMine(); }
+  grid.innerHTML = ''; empty.style.display = 'none';
+  const params = new URLSearchParams();
+  const school = $('#fSchool').value, q = $('#fQ').value.trim(), sort = $('#fSort').value;
+  if (school) params.set('school', school);
+  if (q) params.set('q', q);
+  params.set('sort', sort);
+  try {
+    const d = await api('/routes?' + params.toString());
+    $('#stat').innerHTML = `共 <b>${d.total}</b> 条路线`;
+    if (!d.routes.length) {
+      empty.textContent = '还没有路线，点右上角「上传路线」发布第一条吧';
+      empty.style.display = 'block';
+      return;
+    }
+    grid.innerHTML = d.routes.map(cardHtml).join('');
+  } catch (e) { toast('加载失败：' + e.message); }
+}
+
+async function loadMine() {
+  const grid = $('#grid'), empty = $('#empty');
+  grid.innerHTML = ''; empty.style.display = 'none';
+  try {
+    const d = await api('/routes/mine');
+    if (view === 'mine') {
+      $('#stat').innerHTML = `已上传 <b>${d.uploaded.length}</b> 条 · 累计收益 <b>${d.earned}</b> 积分`;
+      if (!d.uploaded.length) { empty.textContent = '你还没有上传过路线'; empty.style.display = 'block'; return; }
+      grid.innerHTML = d.uploaded.map(cardHtml).join('');
+    } else {
+      $('#stat').innerHTML = `已购买 <b>${d.purchased.length}</b> 条`;
+      if (!d.purchased.length) { empty.textContent = '你还没有购买过路线'; empty.style.display = 'block'; return; }
+      grid.innerHTML = d.purchased.map(cardHtml).join('');
+    }
+  } catch (e) {
+    if (e.status === 401) { toast('请先登录'); openModal('mLogin'); return; }
+    toast('加载失败：' + e.message);
+  }
+}
+
+/* ---------- 点赞 / 购买 / 下载 ---------- */
+async function toggleLike(id, ev) {
+  if (ev) ev.stopPropagation();
+  if (!token) { openModal('mLogin'); return; }
+  try {
+    const d = await api(`/routes/${id}/like`, { method: 'POST', body: '{}' });
+    loadList();
+  } catch (e) { toast('操作失败：' + e.message); }
+}
+
+async function buy(id, price) {
+  if (!token) { openModal('mLogin'); return; }
+  if (!confirm(`确认用 ${price} 积分购买这条路线？\n平台抽成 10%，作者实得 ${price - Math.max(1, Math.ceil(price * 0.1))} 积分。`)) return;
+  try {
+    const d = await api(`/routes/${id}/buy`, { method: 'POST', body: '{}' });
+    toast(d.idempotent ? '你已经买过了' : `购买成功，剩余 ${d.balance} 积分`);
+    saveRoute(d.route);
+    refreshWho(); loadList();
+  } catch (e) {
+    if (e.status === 401) { openModal('mLogin'); return; }
+    toast('购买失败：' + e.message);
+  }
+}
+
+async function download(id) {
+  if (!token) { openModal('mLogin'); return; }
+  try {
+    const d = await api(`/routes/${id}/download`, { method: 'POST', body: '{}' });
+    saveRoute(d.route, d.name);
+    toast('已下载路线');
+    loadList();
+  } catch (e) { toast('下载失败：' + e.message); }
+}
+async function buyCampusCard() {
+  if (!token) { openModal('mLogin'); return; }
+  const btn = $('#paodou-card-buy');
+  if (!confirm('确认用 450 实付积分购买校园跑 6 个月畅跑卡？')) return;
+  btn.disabled = true;
+  try {
+    const d = await api('/points/purchase', { method: 'POST', body: JSON.stringify({ product: 'paodou_6m' }) });
+    toast(d.idempotent ? '你已经买过了' : `购买成功，卡密 ${d.license_key || ''}，剩余 ${d.points} 积分`);
+    refreshWho();
+  } catch (e) {
+    if (e.status === 401) { openModal('mLogin'); return; }
+    toast('购买失败：' + e.message);
+  } finally { btn.disabled = false; }
+}
+
+function saveRoute(route, name) {
+  if (!route) return;
+  const blob = new Blob([JSON.stringify(route, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ((name || route.name || 'route') + '.route.json').replace(/[\\/:*?"<>|]/g, '_');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- 上传 ---------- */
+$('#btnUpload').onclick = () => {
+  if (!token) { openModal('mLogin'); return; }
+  openModal('mUpload');
+};
+$('#fRoute').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 512 * 1024) { toast('路线文件不能超过 512 KiB'); return; }
+  routeFile = f;
+  $('#dropRoute').classList.add('has');
+  $('#dropRoute').textContent = '已选择：' + f.name;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const n = (data.points || []).length;
+      $('#routeInfo').textContent = `${n} 个坐标点` +
+        (data.name ? ` · 文件内名称：${data.name}` : '');
+      if (!$('#uName').value && data.name) $('#uName').value = data.name;
+    } catch (err) { $('#routeInfo').textContent = '不是合法的 JSON'; }
+  };
+  reader.readAsText(f);
+};
+$('#fImg').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) { toast('预览图不能超过 2 MiB'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    previewDataUrl = reader.result;
+    $('#imgPreview').src = previewDataUrl;
+    $('#imgPreview').classList.add('on');
+    $('#dropImg').classList.add('has');
+    $('#dropImg').textContent = '已选择：' + f.name;
+  };
+  reader.readAsDataURL(f);
+};
+
+$('#uPrice').oninput = () => {
+  const p = parseInt($('#uPrice').value, 10) || 0;
+  const fee = Math.max(1, Math.ceil(p * 0.1));
+  $('#feeHint').textContent = p >= 10
+    ? `平台抽成 ${fee} 积分（10%），你实际到手 ${p - fee} 积分。`
+    : '价格不能低于 10 积分。';
+};
+
+async function doUpload() {
+  const name = $('#uName').value.trim();
+  const school = $('#uSchool').value.trim();
+  const price = parseInt($('#uPrice').value, 10);
+  if (!name) return toast('请填写路线名称');
+  if (!school) return toast('请填写学校');
+  if (!routeFile) return toast('请选择路线文件');
+  if (!(price >= 10)) return toast('价格不能低于 10 积分');
+
+  const btn = $('#btnSubmit'); btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    const text = await routeFile.text();
+    const body = {
+      name, school,
+      city: $('#uCity').value.trim(),
+      description: $('#uDesc').value.trim(),
+      price,
+      route: JSON.parse(text),
+      preview_data_url: previewDataUrl || null,
+    };
+    const d = await api('/routes', { method: 'POST', body: JSON.stringify(body) });
+    toast(`上传成功，ID ${d.route.id}`);
+    closeModal('mUpload');
+    $('#uName').value = ''; $('#uDesc').value = ''; routeFile = null; previewDataUrl = '';
+    $('#dropRoute').textContent = '点击选择路线 JSON';
+    $('#dropRoute').classList.remove('has');
+    $('#dropImg').textContent = '点击选择预览图';
+    $('#dropImg').classList.remove('has');
+    $('#imgPreview').classList.remove('on');
+    $('#routeInfo').textContent = '';
+    await loadSchools(); loadList();
+  } catch (e) {
+    toast('上传失败：' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '提交';
+  }
+}
+
+/* ---------- 视图切换 ---------- */
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    view = t.dataset.view;
+    $('#filterBar').style.display = view === 'all' ? 'flex' : 'none';
+    loadList();
+  };
+});
+
+/* ---------- 启动 ---------- */
+refreshWho();
+loadSchools();
+loadList();
+</script>
+</body>
+</html>

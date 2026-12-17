@@ -27,10 +27,15 @@ const base = 'http://127.0.0.1:' + (process.env.PREVIEW_PORT || '49382') + '/';
       await page.locator('main').waitFor();
       if (path === 'wallet') await page.getByLabel('微信充值档位').waitFor();
       if (path === 'memberships') await page.getByText(/当前可用生态积分/).waitFor();
+      if (path !== "wallet") await page.locator(".ly-tier-action button").first().waitFor();
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 920 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.equal(overflow, 0, path + ' overflow at ' + width);
+        if (width === 1440 && path !== "wallet") {
+          const tops = await page.locator(".ly-tier-action").evaluateAll(nodes => nodes.slice(0,3).map(n => n.offsetTop));
+          assert.equal(new Set(tops).size, 1, path + " action alignment " + tops);
+        }
       }
       assert.equal(await page.getByLabel('微信充值档位').count(), path === 'wallet' ? 1 : 0);
       console.log(path, 'passed');

@@ -1,0 +1,37 @@
+# Imported inside the lilyco42.top route, before any path stripping.
+redir /campus /campus/ 308
+@campusApi {
+    method GET HEAD POST DELETE
+    path_regexp campusPath ^/campus/api/(login|register(/challenge)?|me|points(/(consume|purchase|topup))?|redeem|paodou/entitlement|routes(/(schools|mine|[0-9]+(/(preview|like|download|buy))?))?|payments/((alipay|stripe|afdian)|alipay/(topups|notify)|(stripe|afdian)/webhook|(afdian|stripe)/intents|afdian/intents/[A-Za-z0-9_-]+/check|(alipay|stripe)/orders/[A-Za-z0-9_-]+/check))$
+}
+handle @campusApi {
+    request_body {
+        max_size 8MB
+    }
+    rewrite * /api/{re.campusPath.1}
+    reverse_proxy 127.0.0.1:14719 {
+        header_up Host lilyco42.top
+        header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+        header_up -Cookie
+        header_up -X-Admin-Token
+        header_up -X-Node-Secret
+        header_up -X-Forwarded-Host
+        header_up -CF-Connecting-IP
+        header_up -X-Real-IP
+        header_down -Set-Cookie
+        header_down -Access-Control-Allow-Origin
+        header_down Cache-Control "private, no-store"
+        transport http {
+            dial_timeout 6s
+            response_header_timeout 35s
+        }
+    }
+}
+respond /campus/api* 404
+handle /campus/* {
+    root * /opt/lilyco42-proxy/web
+    header Cache-Control "no-cache"
+    header Referrer-Policy "no-referrer"
+    header X-Frame-Options "SAMEORIGIN"
+    file_server
+}

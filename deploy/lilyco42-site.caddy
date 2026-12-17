@@ -13,6 +13,8 @@ http://:18842 {
 	route {
 		@foreignHost not host lilyco42.top
 		respond @foreignHost 421
+		import /etc/cloudflared-lilyco42/campus.caddy
+		import /etc/cloudflared-lilyco42/market.caddy
 
 		@legacyDownloads {
 			method GET HEAD
@@ -80,6 +82,20 @@ http://:18842 {
 			uri strip_prefix /internal/node-sync
 			header Cache-Control "no-store"
 			reverse_proxy 127.0.0.1:18012
+		}
+
+		@adminSession {
+			path /api/v1/admin/*
+			header X-Lilyco-Admin session
+			header Sec-Fetch-Site same-origin
+		}
+		handle @adminSession {
+			header Cache-Control "private, no-store"
+			reverse_proxy 127.0.0.1:14820 {
+				header_up -Authorization
+				header_up -X-Admin-Token
+				header_up X-Lilyco-Admin session
+			}
 		}
 
 		@internal path /api/v1/admin /api/v1/admin/* /api/v1/nodes/report /api/v1/nodes/active-users /api/v1/server/*

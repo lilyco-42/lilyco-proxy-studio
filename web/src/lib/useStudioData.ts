@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { showWallet } from "./wallet";
 import {
+  ACCOUNT_ADMIN,
   API_BASE,
   proxyApi,
   type AdminOverview,
@@ -120,6 +121,22 @@ export function useStudioData(): StudioData {
     return () => window.removeEventListener("storage", sync);
   }, []);
 
+  const lockAdmin = useCallback((silent = false) => {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    setAdminToken("");
+    setAdminAuthed(false);
+    setOverview(null);
+    setAdminOrders([]);
+    setUsers([]);
+    setAdminNodes([]);
+    setAdminPlans([]);
+    setCoupons([]);
+    setAdminGiftCards([]);
+    setAdminTickets([]);
+    setAdminAuditLogs([]);
+    if (!silent) toast.info("已锁定管理后台会话");
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE}/api/v1/account/logout`, { method: "POST" });
@@ -128,6 +145,7 @@ export function useStudioData(): StudioData {
       toast.error("统一账号会话未退出，请稍后重试。");
       return;
     }
+    lockAdmin(true);
     localStorage.removeItem(WALLET_SESSION_TOKEN);
     localStorage.removeItem(WALLET_LOGIN_KEY);
     sessionStorage.removeItem(WALLET_SESSION_TOKEN);
@@ -141,7 +159,7 @@ export function useStudioData(): StudioData {
     const failed = await logoutApplications();
     if (failed.length) toast.warning("主站已退出，以下应用未确认退出，请分别检查：" + failed.join("、"), { duration: 12000 });
     else toast.info("本浏览器的主站与三个应用均已退出");
-  }, []);
+  }, [lockAdmin]);
 
   const fetchPublic = useCallback(async () => {
     setPublicLoading(true);
@@ -223,32 +241,17 @@ export function useStudioData(): StudioData {
     if (!trimmed) return false;
     try {
       await proxyApi.adminOverview(trimmed);
-      sessionStorage.setItem(ADMIN_TOKEN_KEY, trimmed);
+      if (trimmed === ACCOUNT_ADMIN) sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      else sessionStorage.setItem(ADMIN_TOKEN_KEY, trimmed);
       setAdminToken(trimmed);
       setAdminAuthed(true);
       setAdminError(null);
-      toast.success("管理员令牌验证通过");
+      toast.success("管理员身份验证通过");
       return true;
-    } catch {
-      toast.error("管理员令牌无效（401 Unauthorized）");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "管理员鉴权失败");
       return false;
     }
-  }, []);
-
-  const lockAdmin = useCallback(() => {
-    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-    setAdminToken("");
-    setAdminAuthed(false);
-    setOverview(null);
-    setAdminOrders([]);
-    setUsers([]);
-    setAdminNodes([]);
-    setAdminPlans([]);
-    setCoupons([]);
-    setAdminGiftCards([]);
-    setAdminTickets([]);
-    setAdminAuditLogs([]);
-    toast.info("已锁定管理后台会话");
   }, []);
 
   return {

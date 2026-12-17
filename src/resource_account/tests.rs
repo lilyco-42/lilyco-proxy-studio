@@ -200,3 +200,66 @@ async fn issuer_recovers_only_the_authenticated_owner() {
         StatusCode::UNAUTHORIZED
     );
 }
+
+#[tokio::test]
+async fn admin_session_requires_live_allowlisted_identity_and_same_origin() {
+    let mut st = fixture();
+    let raw = start(&st, &HeaderMap::new(), DEMO).unwrap();
+    let pair = raw.to_str().unwrap().split(';').next().unwrap();
+    let make = |site: &str| {
+        let mut req = request("GET", "/api/v1/admin/overview", pair, Body::empty());
+        req.headers_mut()
+            .insert("sec-fetch-site", HeaderValue::from_str(site).unwrap());
+        req.headers_mut()
+            .insert("x-lilyco-admin", HeaderValue::from_static("session"));
+        req
+    };
+    let req = make("same-origin");
+    let session = cookie(req.headers()).unwrap();
+    let subject = ledger::identity(&st.store, session, Utc::now().timestamp())
+        .unwrap()
+        .unwrap()
+        .id;
+    assert_eq!(
+        authorize_admin(&st, req.headers()),
+        Err(StatusCode::FORBIDDEN)
+    );
+    Arc::make_mut(&mut st.config).admin_subjects.push(subject);
+    assert_eq!(
+        authorize_admin(&st, make("cross-site").headers()),
+        Err(StatusCode::FORBIDDEN)
+    );
+    let app = build_router(st.clone());
+    assert_eq!(
+        app.clone()
+            .oneshot(make("same-origin"))
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::OK
+    );
+    ledger::revoke(&st.store, session).unwrap();
+    assert_eq!(
+        app.oneshot(make("same-origin")).await.unwrap().status(),
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
+async fn delegated_session_cannot_assign_roles() {
+    let st = fixture();
+    let raw = start(&st, &HeaderMap::new(), DEMO).unwrap();
+    let pair = raw.to_str().unwrap().split(';').next().unwrap();
+    let mut req = request("POST", "/api/v1/admin/accounts/roles", pair,
+        Body::from(r#"{"id":1,"grant":true,"reason":"test"}"#));
+    for (name, value) in [("content-type","application/json"),("sec-fetch-site","same-origin"),("x-lilyco-admin","session")] {
+        req.headers_mut().insert(name, HeaderValue::from_static(value));
+    }
+    let subject = ledger::identity(&st.store,cookie(req.headers()).unwrap(),Utc::now().timestamp()).unwrap().unwrap().id;
+    st.store.lock_conn().unwrap().execute("INSERT INTO studio_super_admins VALUES(?)",[&subject]).unwrap();
+    assert!(authorize_admin(&st,req.headers()).is_ok());
+    let headers = req.headers().clone();
+    assert_eq!(build_router(st.clone()).oneshot(req).await.unwrap().status(),StatusCode::FORBIDDEN);
+    st.store.lock_conn().unwrap().execute("DELETE FROM studio_super_admins WHERE subject=?",[subject]).unwrap();
+    assert_eq!(authorize_admin(&st,&headers),Err(StatusCode::FORBIDDEN));
+}

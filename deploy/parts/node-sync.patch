@@ -1,0 +1,51 @@
+--- node-sync.py
++++ node-sync.py
+@@ -70,5 +70,5 @@
+                         """
+                         SELECT username, uuid
+-                        FROM users
++                        FROM vpn_lines
+                         WHERE enabled = 1
+                           AND expire_at > ?
+@@ -76,5 +76,5 @@
+                           AND (upload_bytes + download_bytes) < total_bytes
+                           AND uuid IS NOT NULL AND uuid != ''
+-                        ORDER BY id ASC
++                        ORDER BY id ASC,main DESC,part_id
+                         """,
+                         (now_ts,),
+@@ -146,19 +146,25 @@
+                         conn.execute("UPDATE users SET is_active = 0 WHERE id = ?", (uid,))
+                 else:
++                    if not conn.in_transaction:
++                        conn.execute("BEGIN IMMEDIATE")
+                     row = conn.execute(
+-                        "SELECT id, upload_bytes, download_bytes, total_bytes, enabled FROM users WHERE username = ?",
++                        "SELECT id,part_id,main,total_bytes-upload_bytes-download_bytes "
++                        "FROM vpn_lines WHERE username=?",
+                         (uname,),
+                     ).fetchone()
+                     if not row:
+                         continue
+-                    uid, used_up, used_down, limit, enabled = row
+-                    new_up = used_up + int(up * mult)
+-                    new_down = used_down + int(down * mult)
++                    uid, part, primary, left = row
++                    # A late report from one exhausted line must not drain its siblings.
++                    delta = min(delta, max(left, 0))
++                    billed_up = min(int(up * mult), delta)
++                    billed_down = delta - billed_up
++                    if not primary:
++                        conn.execute("UPDATE vpn_parts SET up=up+?,down=down+? WHERE id=?",
++                                     (billed_up,billed_down,part))
+                     conn.execute(
+-                        "UPDATE users SET upload_bytes = ?, download_bytes = ? WHERE id = ?",
+-                        (new_up, new_down, uid),
+-                    )
+-                    if enabled and limit > 0 and (new_up + new_down) >= limit:
+-                        conn.execute("UPDATE users SET enabled = 0 WHERE id = ?", (uid,))
++                        "UPDATE users SET upload_bytes=upload_bytes+?,download_bytes=download_bytes+?,"
++                        "enabled=CASE WHEN upload_bytes+download_bytes+?>=total_bytes THEN 0 ELSE enabled END "
++                        "WHERE id=?", (billed_up,billed_down,delta,uid))
+                 applied += 1
+                 total_bytes += delta

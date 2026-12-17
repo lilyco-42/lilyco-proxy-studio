@@ -21,9 +21,9 @@
 | [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) | MIT | 视分类而定 | — | 备选：可补充全球广告分类 |
 | [felixonmars/dnsmasq-china-list](https://github.com/felixonmars/dnsmasq-china-list) | **WTFPL-2.0** | 109,506 | — | **采用**：中国大陆域名直连，补齐长尾 .com |
 
-> 覆盖率以本项目 `TELEMETRY_BLOCK_SUFFIXES` 的 19 个域名做后缀匹配统计；社区列表未覆盖的
-> `play.googleapis.com`、`dc.services.visualstudio.com`、`cm.bilibili.com`、`mcs.doubao.com`
-> 由项目内置精确清单补齐，因此最终覆盖为 19/19。
+> 表中覆盖率为历史抽样。Google Play API、登录、商店图片和下载域名优先走代理。
+> 保留明确的遥测例外。远程广告和国内直连规则在 Google 业务域名之后匹配。
+> 更新已有客户端时需要重新拉取完整订阅，仅更新远程规则集不会替换内置规则。
 
 ## 大陆地区绕过为什么需要两层
 

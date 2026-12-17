@@ -107,6 +107,7 @@ pub struct AppState {
     pub health: HealthTracker,
     pub evolution: Arc<ApiEvolutionMetrics>,
     pub risk: Arc<RiskGuard>,
+    pub(crate) memberships: Arc<crate::account_admin::members::Cache>,
     pub(crate) email_auth: Option<Arc<EmailAuth>>,
     pub(crate) password_policy: Arc<password_auth::Policy>,
 }
@@ -121,6 +122,7 @@ impl AppState {
             health: HealthTracker::new(),
             evolution: Arc::new(ApiEvolutionMetrics::default()),
             risk: Arc::new(RiskGuard::new(5, 15)),
+            memberships: Default::default(),
             email_auth: EmailAuth::from_env().map(Arc::new),
             password_policy: Arc::new(password_auth::Policy::load()),
         }
@@ -184,6 +186,20 @@ fn err_resp(status: StatusCode, code: &'static str, message: String, hint: &str)
 
 pub(crate) fn map_store_error(err: StoreError) -> Response {
     map_store_err(err)
+}
+
+pub(crate) fn check_admin_access(headers: &HeaderMap, st: &AppState) -> Result<(), Box<Response>> {
+    if !headers.contains_key("x-lilyco-admin") {
+        return check_admin(headers, &st.config);
+    }
+    resource_account::authorize_admin(st, headers).map_err(|status| {
+        Box::new(err_resp(
+            status,
+            "E_ADMIN_SESSION",
+            "Administrator session required".into(),
+            "Login with an authorized Lilyco account",
+        ))
+    })
 }
 
 pub(crate) fn check_admin_token(headers: &HeaderMap, cfg: &AppConfig) -> Result<(), Box<Response>> {
@@ -424,6 +440,7 @@ pub struct HealthResponse {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct SubscriberPortal {
+    pub subscriptions: Vec<crate::subscriptions::SubscriptionLine>,
     pub user: UserRecord,
     pub used_bytes: i64,
     pub remaining_bytes: i64,
@@ -828,7 +845,7 @@ fn render_subscription_response(
     explicit_format: Option<&str>,
     headers: &HeaderMap,
 ) -> Response {
-    let user = match st.store.find_user_by_token(token) {
+    let user = match st.store.subscription_by_token(token) {
         Ok(Some(u)) => u,
         Ok(None) => {
             return err_resp(
@@ -935,7 +952,12 @@ async fn get_subscriber_portal(State(st): State<AppState>, Path(token): Path<Str
     } else {
         0.0
     };
+    let subscriptions = match st.store.subscription_lines(user.id) {
+        Ok(rows) => rows,
+        Err(e) => return map_store_err(e),
+    };
     let portal = SubscriberPortal {
+        subscriptions,
         subscription_userinfo: format_subscription_userinfo(&user),
         sub_path: format!("/sub/{}", user.sub_token),
         used_bytes: used,
@@ -1008,7 +1030,7 @@ async fn create_ticket(
 
 #[utoipa::path(get, path = "/api/v1/admin/gift-cards", responses((status = 200, body = Vec<GiftCardRecord>)))]
 async fn admin_list_gift_cards(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_gift_cards() {
@@ -1023,7 +1045,7 @@ async fn admin_batch_gift_cards(
     headers: HeaderMap,
     Json(body): Json<BatchGiftCardRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.batch_generate_gift_cards(
@@ -1039,7 +1061,7 @@ async fn admin_batch_gift_cards(
 
 #[utoipa::path(get, path = "/api/v1/admin/tickets", responses((status = 200, body = Vec<TicketRecord>)))]
 async fn admin_list_tickets(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_all_tickets() {
@@ -1055,7 +1077,7 @@ async fn admin_reply_ticket(
     Path(id): Path<i64>,
     Json(body): Json<ReplyTicketRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.reply_ticket(id, &body.reply, &body.status) {
@@ -1066,7 +1088,7 @@ async fn admin_reply_ticket(
 
 #[utoipa::path(get, path = "/api/v1/admin/audit-logs", responses((status = 200, body = Vec<AuditLogRecord>)))]
 async fn admin_list_audit_logs(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_audit_logs() {
@@ -1076,7 +1098,7 @@ async fn admin_list_audit_logs(State(st): State<AppState>, headers: HeaderMap) -
 }
 
 async fn admin_risk_stats(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     Json(serde_json::json!({
@@ -1117,7 +1139,7 @@ async fn list_announcements(State(st): State<AppState>) -> Response {
 
 #[utoipa::path(get, path = "/api/v1/admin/plans", responses((status = 200, body = Vec<PlanRecord>)))]
 async fn admin_list_plans(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_plans(false) {
@@ -1132,7 +1154,7 @@ async fn admin_create_plan(
     headers: HeaderMap,
     Json(body): Json<CreatePlanRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     let rec = PlanRecord {
@@ -1160,7 +1182,7 @@ async fn admin_update_plan(
     Path(id): Path<i64>,
     Json(body): Json<UpdatePlanRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.update_plan(
@@ -1187,7 +1209,7 @@ async fn admin_delete_plan(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.delete_plan(id) {
@@ -1198,7 +1220,7 @@ async fn admin_delete_plan(
 
 #[utoipa::path(get, path = "/api/v1/admin/coupons", responses((status = 200, body = Vec<CouponRecord>)))]
 async fn admin_list_coupons(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_coupons() {
@@ -1213,7 +1235,7 @@ async fn admin_create_coupon(
     headers: HeaderMap,
     Json(body): Json<CreateCouponRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.create_coupon(
@@ -1233,7 +1255,7 @@ async fn admin_delete_coupon(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.delete_coupon(id) {
@@ -1248,7 +1270,7 @@ async fn admin_create_announcement(
     headers: HeaderMap,
     Json(body): Json<CreateAnnouncementRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st
@@ -1266,7 +1288,7 @@ async fn admin_delete_announcement(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.delete_announcement(id) {
@@ -1282,7 +1304,7 @@ async fn confirm_order(
     headers: HeaderMap,
     Path(order_no): Path<String>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.confirm_order(&order_no) {
@@ -1309,7 +1331,7 @@ async fn report_traffic(
     headers: HeaderMap,
     Json(body): Json<TrafficReportRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.report_traffic(
@@ -1333,7 +1355,7 @@ async fn report_traffic(
 
 #[utoipa::path(get, path = "/api/v1/nodes/active-users", responses((status = 200, body = Vec<SyncUserItem>)))]
 async fn list_active_sync_users(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     let now = Utc::now().timestamp();
@@ -1360,7 +1382,7 @@ async fn list_active_sync_users(State(st): State<AppState>, headers: HeaderMap) 
 
 #[utoipa::path(get, path = "/api/v1/admin/overview", responses((status = 200, body = AdminOverview)))]
 async fn admin_overview(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.admin_overview() {
@@ -1371,7 +1393,7 @@ async fn admin_overview(State(st): State<AppState>, headers: HeaderMap) -> Respo
 
 #[utoipa::path(get, path = "/api/v1/admin/orders", responses((status = 200, body = Vec<OrderRecord>)))]
 async fn admin_list_orders(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_recent_orders() {
@@ -1382,7 +1404,7 @@ async fn admin_list_orders(State(st): State<AppState>, headers: HeaderMap) -> Re
 
 #[utoipa::path(get, path = "/api/v1/admin/users", responses((status = 200, body = Vec<UserRecord>)))]
 async fn admin_list_users(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_users() {
@@ -1397,7 +1419,7 @@ async fn admin_create_user(
     headers: HeaderMap,
     Json(body): Json<CreateUserRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.create_user(
@@ -1419,8 +1441,11 @@ async fn admin_update_user(
     Path(id): Path<i64>,
     Json(body): Json<UpdateUserRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
+    }
+    if let Err(e) = crate::account_admin::roles::regular(&st, id) {
+        return map_store_err(e);
     }
     match st.store.update_user(
         id,
@@ -1441,8 +1466,11 @@ async fn admin_reset_user_token(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
+    }
+    if let Err(e) = crate::account_admin::roles::regular(&st, id) {
+        return map_store_err(e);
     }
     match st.store.reset_user_token(id) {
         Ok(user) => Json(serde_json::json!({ "ok": true, "data": user })).into_response(),
@@ -1456,8 +1484,11 @@ async fn admin_delete_user(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
+    }
+    if let Err(e) = crate::account_admin::roles::regular(&st, id) {
+        return map_store_err(e);
     }
     match st.store.delete_user(id) {
         Ok(()) => Json(serde_json::json!({ "ok": true, "deleted_id": id })).into_response(),
@@ -1467,7 +1498,7 @@ async fn admin_delete_user(
 
 #[utoipa::path(get, path = "/api/v1/admin/nodes", responses((status = 200, body = Vec<NodeRecord>)))]
 async fn admin_list_nodes(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.list_nodes(false) {
@@ -1482,7 +1513,7 @@ async fn admin_create_node(
     headers: HeaderMap,
     Json(body): Json<CreateNodeRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     let rec = NodeRecord {
@@ -1608,7 +1639,7 @@ async fn admin_import_extras_nodes(
     headers: HeaderMap,
     Json(items): Json<Vec<ExtraNodeItem>>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     let mut inserted = 0usize;
@@ -1691,7 +1722,7 @@ async fn admin_import_legacy_users(
     headers: HeaderMap,
     Json(items): Json<Vec<LegacyUserImport>>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     let mut inserted = 0usize;
@@ -1729,7 +1760,7 @@ async fn admin_import_legacy_users(
 
 #[utoipa::path(post, path = "/api/v1/admin/nodes/probe", responses((status = 200, body = Vec<NodeProbeResult>)))]
 async fn admin_probe_nodes(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     let results = st.health.probe_all(&st.store, 1).await;
@@ -1743,7 +1774,7 @@ async fn admin_toggle_node(
     Path(id): Path<i64>,
     Json(body): Json<ToggleNodeRequest>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.toggle_node(id, body.enabled) {
@@ -1759,7 +1790,7 @@ async fn admin_delete_node(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(resp) = check_admin(&headers, &st.config) {
+    if let Err(resp) = check_admin_access(&headers, &st) {
         return *resp;
     }
     match st.store.delete_node(id) {
@@ -1769,6 +1800,7 @@ async fn admin_delete_node(
 }
 
 pub fn build_router(state: AppState) -> Router {
+    crate::account_admin::members::warm(&state);
     let static_dir = state.config.static_dir.clone();
     let rules_dir = state.config.rules_dir.clone();
     let max_body = state.config.max_body_bytes;
@@ -1807,6 +1839,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/plans", get(list_plans))
         .route("/api/v1/nodes", get(list_nodes))
         .route("/api/v1/announcements", get(list_announcements))
+        .route("/api/v1/me/subscriptions/change", post(change_subscription))
         .route("/api/v1/me/{token}", get(get_subscriber_portal))
         .route("/api/v1/auth/register", post(register_subscriber))
         .route("/api/v1/gift-cards/redeem", post(redeem_gift_card))
@@ -1913,4 +1946,11 @@ pub fn build_router(state: AppState) -> Router {
     }
 
     router.layer(CompressionLayer::new())
+}
+
+async fn change_subscription(State(st): State<AppState>, Json(req): Json<crate::subscriptions::ChangeLine>) -> Response {
+    match st.store.change_line(req) {
+        Ok(()) => Json(serde_json::json!({"ok":true,"data":true})).into_response(),
+        Err(e) => map_store_err(e),
+    }
 }

@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Lilyco points and trades every five minutes
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=10s
+[Install]
+WantedBy=timers.target

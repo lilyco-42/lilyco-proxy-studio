@@ -90,7 +90,14 @@ export interface AuditLogRecord {
   created_at: number;
 }
 
+export interface SubscriptionLine {
+  id: number; main: boolean; plan: string; label: string; paused: boolean;
+  enabled: boolean; used: number; total: number; expires: number; path: string;
+  order_suffix: string | null;
+}
+
 export interface SubscriberPortal {
+  subscriptions?: SubscriptionLine[];
   user: UserRecord;
   used_bytes: number;
   remaining_bytes: number;

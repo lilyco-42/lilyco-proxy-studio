@@ -74,6 +74,11 @@ export function Layout({
 
   const adminNav: NavItem[] = [
     { path: "/admin/accounts", label: "统一账号管理", icon: Users },
+    { path: "/admin/payments", label: "积分充值", icon: Wallet },
+    { path: "/admin/points", label: "积分流水", icon: Receipt },
+    { path: "/admin/wallet-audit", label: "钱包审计", icon: ClipboardList },
+    { path: "/admin/labs", label: "灰度测试中心", icon: Sparkles },
+    { path: "/admin/roles", label: "权限管理", icon: ShieldCheck },
     { path: "/admin/overview", label: "运营概览", icon: LayoutDashboard, badge: pendingOrderCount },
     { path: "/admin/plans", label: "套餐管理", icon: Package },
     { path: "/admin/nodes", label: "节点与流量", icon: Server },
@@ -238,7 +243,7 @@ export function Layout({
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-7 sm:px-6">
+        <main className={`mx-auto w-full flex-1 space-y-6 px-4 py-7 sm:px-6 ${route.startsWith("/admin/") ? "studio-admin max-w-6xl" : "max-w-4xl"}`}>
           {!signingIn && !route.startsWith("/admin/") && !["/resources", "/wallet", "/memberships"].includes(route) && announcements.length > 0 && (
             <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#2a2a2a]/70 px-4 py-2.5 text-xs text-[#d4d4d4]">
               <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#9b9b9b]" />

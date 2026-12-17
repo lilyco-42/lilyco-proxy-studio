@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园跑账号 · Lilyco</title><link rel="stylesheet" href="/campus/account.css">
+<script src="/campus/account.js" defer></script></head>
+<body><main>
+<nav><a href="/campus/">← 跑都不跑</a><a href="/campus/routes.html">路线社区 ↗</a></nav>
+<header><small>LILYCO　 /　校园跑</small><h1>账号与畅跑卡</h1>
+<p>使用原校园跑账号登录。积分、已购路线与畅跑卡均保留。校园跑积分与 VPN 钱包分开结算。</p></header>
+<div role="status" id="notice" aria-live="polite">正在读取登录状态…</div>
+<section id="auth" hidden>
+<div class="row"><h2 id="formtitle">登录</h2><a id="switch" href="#register">注册新账号</a></div>
+<form id="login">
+<label>用户名<span id="emailhint">或邮箱</span><input name="username" required autocomplete="username" maxlength="64"></label>
+<label id="mailfield" hidden>联系邮箱（选填）<input name="email" type="email" autocomplete="email"></label>
+<label>密码<input id="pass" name="password" type="password" required autocomplete="current-password"></label>
+<button id="submit">登录</button></form></section>
+<div id="profile" hidden>
+<section><div class="row"><h2 id="username"></h2><button class="link" id="logout">退出校园跑</button></div>
+<div class="stats"><div><small>可用积分</small><strong id="balance"></strong></div><div><small>实付积分</small><strong id="paid"></strong></div></div>
+<div class="row"><a href="#topup">充值积分 ↓</a><button id="refresh" class="link">刷新权益</button></div></section>
+<section><small>畅跑卡　 /　180 天</small><h2 id="entitlement">正在查询</h2>
+<p>有效期内模拟路线不扣积分。购买畅跑卡和社区路线仅可使用实付积分。</p>
+<button id="buy" disabled>用 450 实付积分开通</button>
+<details><summary>已有卡密？在这里兑换</summary>
+<form id="redeem"><label>卡密<input name="code" required autocomplete="off"></label><button>确认兑换</button></form></details>
+</section></div>
+<section id="topup"><h2>充值校园跑积分</h2><p id="payhint">登录后可选择支付方式与充值金额。</p>
+<form id="pay" hidden>
+<label>支付方式<select id="channel"></select></label>
+<label>金额和到账积分<select id="amount"></select></label>
+<button id="order">确认充值信息</button></form>
+<div id="pending" hidden><p id="quote"></p><a id="checkout" target="_blank" rel="noopener noreferrer">打开收银台 ↗</a>
+<button id="check">我已付款，核对到账</button></div>
+<p id="paystatus" role="status"></p></section>
+<section id="ledger" hidden><h2>近期积分记录</h2><div id="entries"></div></section>
+<nav><a href="/campus/">下载 Android 版</a><a href="/campus/referral.html">分享校园跑</a></nav>
+</main></body></html>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { request } from "../../api";
 import type { UserRecord } from "../../types";
 import type { Apps, Detail } from "./AdminAccountsPage";
@@ -74,76 +74,85 @@ function billing(d: Detail): Billing {
   };
 }
 
-// Keep only the fields needed by the list. No session, device or order identifiers.
-function useLookup<T, R>(
-  key: string,
+type Snapshot = {
+  rows: Record<string, Detail & { apps?: Apps | null }>;
+  refreshing: number;
+};
+function useSnapshot(
+  users: UserRecord[],
   token: string,
-  path: string,
-  read: (raw: R) => T,
   revision: number,
+  paused: boolean,
 ) {
-  const cache = useRef(new Map<number, T | null>());
-  const [, redraw] = useState(0);
+  const [data, setData] = useState<{
+    token: string;
+    revision: number;
+    value: Snapshot | null;
+  }>();
   useEffect(() => {
-    cache.current.clear();
-    redraw((n) => n + 1);
-  }, [token, revision]);
-  useEffect(() => {
-    if (!key) return;
-    const controller = new AbortController(),
-      signal = controller.signal;
-    const todo = key
-      .split(",")
-      .map(Number)
-      .filter((id) => !cache.current.has(id));
-    async function worker() {
-      while (todo.length && !signal.aborted) {
-        const id = todo.shift()!;
-        let value: T | null = null;
-        try {
-          const raw = await request<R>(
-            "/api/v1/admin/accounts/" + id + path,
-            { signal },
-            token,
-          );
-          value = read(raw);
-        } catch {
-          if (signal.aborted) return;
-        }
-        if (!signal.aborted) {
-          cache.current.set(id, value);
-          redraw((n) => n + 1);
-        }
+    if (paused || !token) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    async function load() {
+      try {
+        const value = await request<Snapshot>(
+          "/api/v1/admin/accounts/memberships",
+          { signal: controller.signal },
+          token,
+        );
+        if (controller.signal.aborted) return;
+        setData({ token, revision, value });
+        if (value.refreshing) timer = window.setTimeout(load, 2500);
+      } catch {
+        if (!controller.signal.aborted)
+          setData({ token, revision, value: null });
       }
     }
-    const count = Math.min(3, todo.length);
-    for (let i = 0; i < count; i++) void worker();
-    return () => controller.abort();
-  }, [key, token, path, read, revision]);
-  return cache.current;
+    void load();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [token, revision, paused]);
+  const value =
+    data?.token === token && data.revision === revision
+      ? data.value
+      : undefined;
+  return useMemo(() => {
+    const apps = new Map<number, Summary | null>(),
+      bills = new Map<number, Billing | null>();
+    for (const u of users) {
+      const row = value?.rows[u.id];
+      if (row) bills.set(u.id, billing(row));
+      else if (value !== undefined) bills.set(u.id, null);
+      if (row?.apps) apps.set(u.id, remote(row.apps));
+      else if (
+        value !== undefined &&
+        (!value?.refreshing || row?.apps === null)
+      )
+        apps.set(u.id, null);
+    }
+    return { apps, bills, refreshing: value?.refreshing };
+  }, [value, users]);
 }
 export function useMembership(
   users: UserRecord[],
-  visible: number[],
   token: string,
   f: Filters,
   revision: number,
   paused: boolean,
-  page: number,
 ) {
   const bought = f.status === "bought",
     verified = f.status === "verified";
   const needsOrder = bought || verified;
   const filterPlan = !!(f.app || f.tier || f.status);
   const needApps = filterPlan && !bought && f.app !== "vpn";
-  const all = users.map((u) => u.id).join(",");
   const needsBill = needsOrder || !!f.payment;
-  const bills = useLookup<Billing, Detail>(
-    paused || !needsBill ? "" : all,
+  const { apps, bills, refreshing } = useSnapshot(
+    users,
     token,
-    "",
-    billing,
     revision,
+    paused,
   );
   function vpn(u: UserRecord): Plan[] {
     if (
@@ -171,7 +180,6 @@ export function useMembership(
       !!b?.channels.some((c) => f.payment === "paid" || f.payment === c)
     );
   }
-  const ready = !needsBill || users.every((u) => bills.has(u.id));
   const candidates = users.filter((u) => {
     const b = bills.get(u.id);
     if (!paymentMatch(b) || (needsOrder && !b?.orders.some(planMatch)))
@@ -182,20 +190,6 @@ export function useMembership(
       vpn(u).some((p) => planMatch(p) && stateMatch(p))
     );
   });
-  // Resolve local payment filters before requesting cross-site membership lookups.
-  const targets = needApps
-    ? candidates
-    : filterPlan || needsBill
-      ? candidates.slice(page * 25, page * 25 + 25)
-      : null;
-  const ids = targets ? targets.map((u) => u.id) : visible;
-  const apps = useLookup<Summary, Apps>(
-    paused || !ready ? "" : ids.join(","),
-    token,
-    "/apps",
-    remote,
-    revision,
-  );
   const wanted = new Set(candidates.map((u) => u.id));
   const selected = new Set<number>(),
     tiers = new Set<string>(),
@@ -257,6 +251,7 @@ export function useMembership(
     summaries,
     badges,
     apps,
+    refreshing,
     pending,
     failed,
   };
@@ -378,8 +373,8 @@ export function MembershipFilter({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400">
         <p>
           已购查主站 VPN
-          订单、墨页和抠图兑换，不含音乐站独立付款。订单和充值各取最近 25
-          条，渠道只筛选充值用户。
+          订单、墨页和抠图兑换，不含音乐站独立付款。按全部已支付记录筛选，渠道仅指钱包充值。应用状态缓存
+          5 分钟。
         </p>
         {Object.values(f).some(Boolean) && (
           <button
@@ -394,6 +389,9 @@ export function MembershipFilter({
         <p className="text-sm text-amber-200">
           音乐独立订单未接入，请选「当前有效」查看音乐会员。
         </p>
+      )}
+      {!!result.refreshing && !result.pending && (
+        <span>正在后台更新应用状态</span>
       )}
       {result.pending > 0 && (
         <p role="status" className="text-sm text-sky-200">

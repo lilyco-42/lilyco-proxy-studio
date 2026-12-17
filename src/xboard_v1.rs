@@ -106,7 +106,7 @@ async fn client_subscribe(
         )
             .into_response();
     };
-    let user = match st.store.find_user_by_token(token) {
+    let user = match st.store.subscription_by_token(token) {
         Ok(Some(u)) => u,
         Ok(None) => {
             return (

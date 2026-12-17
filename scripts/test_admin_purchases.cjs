@@ -100,8 +100,96 @@ const { chromium } = require("playwright-core");
         },
       ],
     };
+    let snapshots = 0,
+      individual = 0;
+    fixtures["accounts/memberships"] = {
+      refreshing: 0,
+      rows: {
+        351: {
+          ...fixtures["accounts/351"],
+          apps: fixtures["accounts/351/apps"],
+        },
+      },
+    };
+    for (let id = 1; id <= 268; id++) {
+      fixtures.users.push({
+        ...user,
+        id,
+        username: "sample" + id,
+        email: "sample" + id + "@example.org",
+        plan_name: "",
+        total_bytes: 0,
+      });
+      fixtures["accounts/memberships"].rows[id] = {
+        apps: { linked: false },
+        orders: [],
+        payments: [],
+        redemptions: [],
+      };
+    }
     await p.route("**/api/v1/admin/**", (r) => {
       const key = new URL(r.request().url()).pathname.split("/admin/")[1];
+      if (key === "accounts/ledger") {
+        const args = new URL(r.request().url()).searchParams;
+        const tab = args.get("tab"),
+          older = args.get("before") !== "0";
+        const payment = tab === "payments",
+          audit = tab === "audit";
+        if (payment && args.get("q") === "afdian")
+          return r.fulfill({
+            json: {
+              ok: true,
+              data: {
+                more: false,
+                items: [1, 30].map((amount) => ({
+                  id: amount,
+                  user: 351,
+                  time: user.created_at,
+                  kind: "afdian",
+                  amount,
+                  delta: amount * 10,
+                  status: "paid",
+                })),
+              },
+            },
+          });
+        const item = {
+          id: older ? 1 : 2,
+          user: 351,
+          time: user.created_at,
+          reference: "check-wallet-history",
+          kind: audit ? "payment.wechat" : payment ? "wechat" : "测试入账",
+          amount: payment ? 20 : null,
+          delta: audit ? null : 200,
+          status: payment ? "paid" : "in",
+          balance: payment || audit ? null : older ? 100 : 300,
+        };
+        return r.fulfill({
+          json: {
+            ok: true,
+            data: {
+              more: !older && tab === "points",
+              items:
+                args.get("user") === "999"
+                  ? []
+                  : payment && !args.get("status")
+                    ? [
+                        item,
+                        {
+                          ...item,
+                          id: 7,
+                          status: "pending",
+                          amount: 99,
+                          delta: 990,
+                        },
+                      ]
+                    : [item],
+            },
+          },
+        });
+      }
+      if (key === "accounts/memberships") snapshots++;
+      if (/^accounts\/\d/.test(key)) individual++;
       return Object.hasOwn(fixtures, key)
         ? r.fulfill({ json: { ok: true, data: fixtures[key] } })
         : r.continue();
@@ -131,6 +219,7 @@ const { chromium } = require("playwright-core");
     await p.getByText("墨页 PRO · 有效", { exact: true }).waitFor();
     await p.getByText("音乐 VIP · 有效", { exact: true }).waitFor();
     await widths("directory");
+    assert.equal(await p.getByLabel("流水关键词").count(), 0);
     const choose = (label, value) =>
       p.getByRole("combobox", { name: label, exact: true }).selectOption(value);
     await choose("应用", "moji");
@@ -159,6 +248,8 @@ const { chromium } = require("playwright-core");
     await choose("套餐", "VIP");
     await p.getByText("音乐 VIP · 有效", { exact: true }).waitFor();
     await widths("filtered");
+    if (individual || snapshots !== 1)
+      throw Error(JSON.stringify({ individual, snapshots }));
     await p.getByText("清除会员筛选").click();
     await p.getByRole("button", { name: /系统编号\s*1/ }).click();
     await p.getByText(user.email, { exact: true }).waitFor();
@@ -192,6 +283,61 @@ const { chromium } = require("playwright-core");
     await p.getByText("支付宝", { exact: true }).waitFor();
     await p.getByText("待支付", { exact: true }).waitFor();
     await widths("wallet");
+    assert.deepEqual(errors, []);
+    await p.evaluate(() => {
+      location.hash = "/admin/commerce";
+    });
+    await p.getByRole("link", { name: /爱发电充值/ }).click();
+    await p.getByText("¥1.00 · 已支付", { exact: true }).waitFor();
+    await p.getByText("¥30.00 · 已支付", { exact: true }).waitFor();
+    const walletTab = (name) =>
+      p.getByRole("button", { name, exact: true }).click();
+    await p.evaluate(() => {
+      location.hash = "/admin/points";
+    });
+    await p.getByText("余额 300", { exact: true }).waitFor();
+    await widths("history");
+    await walletTab("下一页");
+    await p.getByText("余额 100", { exact: true }).waitFor();
+    await p.getByLabel("用户编号", { exact: true }).fill("999");
+    await walletTab("查询流水");
+    await p.getByText("没有符合条件的记录").waitFor();
+    await walletTab("重置");
+    await p.getByRole("link", { name: "积分充值", exact: true }).click();
+    await p.getByText("¥20.00 · 已支付", { exact: true }).waitFor();
+    assert(
+      !(await p.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((e) => e.name.includes("PaymentPreview-")),
+      )),
+    );
+    await walletTab("试用新版概览");
+    await p.getByText("本页实收", { exact: true }).waitFor();
+    const paidStats = p.getByRole("region", { name: "充值概览" });
+    assert((await paidStats.innerText()).includes("¥20.00"));
+    assert(!(await paidStats.innerText()).includes("¥119.00"));
+    await paidStats.getByText("200", { exact: true }).waitFor();
+    await walletTab("爱发电");
+    await p.getByText("¥1.00 · 已支付", { exact: true }).waitFor();
+    await p.getByText("¥30.00 · 已支付", { exact: true }).waitFor();
+    const summary = p.getByRole("region", { name: "充值概览" });
+    await summary.getByText("¥31.00", { exact: true }).first().waitFor();
+    await summary.getByText("310", { exact: true }).waitFor();
+    await widths("preview");
+    await walletTab("收起明细");
+    await walletTab("只看已支付");
+    await walletTab("查看全部状态");
+    await walletTab("切回旧版");
+    assert.equal(await summary.count(), 0);
+    await p.getByRole("link", { name: "钱包审计", exact: true }).click();
+    await p.getByText("微信充值", { exact: true }).waitFor();
+    assert.equal(await p.getByLabel("搜索账号", { exact: true }).count(), 0);
+    await p.evaluate(() => {
+      location.hash = "/admin/accounts?channel=afdian";
+    });
+    await p.getByText("¥1.00 · 已支付", { exact: true }).waitFor();
+    assert(p.url().endsWith("/admin/payments?channel=afdian"));
     assert.deepEqual(errors, []);
     console.log(
       "Purchased items, wallet credits, exclusions, filters and four widths passed",

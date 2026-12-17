@@ -22,12 +22,16 @@ export const API_BASE =
     ? "/proxy-studio"
     : "");
 
+export const ACCOUNT_ADMIN = "@lilyco-session";
+
 export async function request<T>(path: string, init?: RequestInit, adminToken?: string): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init?.headers as Record<string, string> | undefined),
   };
-  if (adminToken && adminToken.trim() !== "") {
+  if (adminToken === ACCOUNT_ADMIN) {
+    headers["X-Lilyco-Admin"] = "session";
+  } else if (adminToken && adminToken.trim() !== "") {
     headers["X-Admin-Token"] = adminToken.trim();
   }
   const resp = await fetch(`${API_BASE}${path}`, {
@@ -43,6 +47,12 @@ export async function request<T>(path: string, init?: RequestInit, adminToken?: 
     payload = JSON.parse(body) as { ok?: boolean; data?: T; message?: string } | null;
   } catch {
     payload = null;
+  }
+  if (adminToken && !resp.ok) {
+    if (resp.status === 404) throw new Error("管理接口未开放或资源不存在（404）");
+    if (resp.status === 403) throw new Error("当前账号无管理权限或请求来源不受信任（403）");
+    if (resp.status === 401) throw new Error(adminToken === ACCOUNT_ADMIN
+      ? "请先登录 Lilyco 账号，再进入后台（401）" : "管理员令牌无效（401）");
   }
   if (payload === null) {
     if (body.includes("within.website") || body.includes("Making sure you")) {

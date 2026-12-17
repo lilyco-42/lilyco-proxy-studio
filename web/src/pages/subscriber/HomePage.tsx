@@ -1,3 +1,4 @@
+import { SubscriptionLines } from "./SubscriptionLines";
 import { AccountPassword } from "./AccountPassword";
 import { WALLET_SESSION_TOKEN, WALLET_LOGIN_KEY } from "../../lib/useStudioData";
 import { Copy, Smartphone } from "lucide-react";
@@ -174,7 +175,10 @@ export function HomePage({
     );
   }
 
-  const isRunning = portal.user.enabled && portal.remaining_bytes > 0;
+  const lines = portal.subscriptions ?? [];
+  const multi = lines.length > 1;
+  const isRunning = multi ? lines.some(s=>s.enabled && s.used<s.total && s.expires>Date.now()/1000)
+    : portal.user.enabled && portal.remaining_bytes > 0 && portal.user.expire_at>Date.now()/1000;
   const fullSubUrl = `${window.location.origin}${API_BASE}${portal.sub_path}`;
 
   const handleCancelOrder = async (orderNo: string) => {
@@ -211,14 +215,14 @@ export function HomePage({
                 }`}
               />
               <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#ececec]">
-                {portal.user.plan_name}
+                {multi ? "订阅总览" : portal.user.plan_name}
               </h2>
               <Badge tone={isRunning ? "success" : "warning"}>
                 {isRunning ? "运行中" : "已暂停"}
               </Badge>
             </div>
             <p className="mt-2 text-[13px] text-[#9b9b9b]">
-              账号 <span className="text-[#ececec]">{loginName || portal.user.username}</span> · 到期日{" "}
+              账号 <span className="text-[#ececec]">{loginName || portal.user.username}</span> · {multi ? "最晚到期" : "到期日"}{" "}
               <span className="text-[#ececec]">{formatDate(portal.user.expire_at)}</span> · 在线节点{" "}
               <span className="text-[#ececec]">{nodes.length}</span> 个
             </p>
@@ -238,7 +242,7 @@ export function HomePage({
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/[0.14] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[#ececec] transition hover:bg-white/[0.06]"
             >
               <Copy className="h-3.5 w-3.5" />
-              复制链接
+              {multi ? "复制主链接" : "复制链接"}
             </button>
             <button type="button" onClick={onSignOut}
               className="min-h-11 rounded-full border border-white/[0.14] px-4 text-sm text-[#ececec] hover:bg-white/[0.06]">
@@ -271,7 +275,7 @@ export function HomePage({
           </div>
         </div>
 
-        {/* Minimal Share-style Subscription Link Pill */}
+        {!multi && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#171717] px-4 py-3">
           <div className="min-w-0 flex-1 font-mono text-xs text-[#d4d4d4] truncate">
             {fullSubUrl}
@@ -296,12 +300,13 @@ export function HomePage({
               onClick={() => onNavigate("/vpn/plans")}
               className="font-medium text-[#10a37f] hover:underline"
             >
-              续费扩容 →
+              新购订阅 →
             </button>
           </div>
-        </div>
+        </div>)}
       </section>
 
+      {multi && <SubscriptionLines lines={lines} token={subToken} refresh={onRefresh} resetMain={handleResetMySub} />}
       <AccountPassword key={subToken} subToken={subToken} loginName={loginName} onSignIn={onSignIn} />
 
       {/* Clean Recent Orders */}

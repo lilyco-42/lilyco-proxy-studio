@@ -1,0 +1,15 @@
+[Unit]
+Description=Lilyco points and marketplace reconciliation
+After=lilyco42-market.service
+[Service]
+Type=oneshot
+User=lilyco42-proxy
+WorkingDirectory=/opt/lilyco42-market
+Environment=MARKET_DB=/var/lib/lilyco42-proxy/proxy-studio.db
+ExecStart=/opt/lilyco42-wallet/.venv/bin/python -B guard.py
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lilyco42-proxy
+UMask=0077

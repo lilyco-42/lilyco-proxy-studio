@@ -1,4 +1,7 @@
-import { AdminAccountsPage } from "./pages/admin/AdminAccountsPage";
+import { lazy, Suspense } from "react";
+import { AdminLabs } from "./pages/admin/AdminLabs";
+import { AdminRolesPage } from "./pages/admin/AdminRolesPage";
+import { AdminAccountsPage, WalletHistory } from "./pages/admin/AdminAccountsPage";
 import { ResourcesPage } from "./pages/subscriber/ResourcesPage";
 import { Toaster, toast } from "sonner";
 import { Layout } from "./components/Layout";
@@ -19,6 +22,7 @@ import { VpnPlansPage } from "./pages/subscriber/VpnPlansPage";
 import { WalletPage } from "./pages/subscriber/WalletPage";
 import { MembershipsPage } from "./pages/subscriber/MembershipsPage";
 
+const WitchLab = lazy(() => import("./pages/admin/WitchLab"));
 export function App() {
   const [route, navigate] = useHashRoute();
   const data = useStudioData();
@@ -83,6 +87,14 @@ export function App() {
       case "/guide":
         return <GuidePage fullSubUrl={fullSubUrl} />;
 
+      case "/admin/labs": return <AdminLabs />;
+      case "/admin/labs/witch": return <Suspense fallback={<p role="status">正在加载动效…</p>}><WitchLab /></Suspense>;
+      case "/admin/roles":
+        return <AdminRolesPage token={data.adminToken} users={data.users} refresh={data.refreshAll} />;
+      case "/admin/payments":
+      case "/admin/points":
+      case "/admin/wallet-audit":
+        return <WalletHistory key={route} token={data.adminToken} users={data.users} tab={route==="/admin/payments"?"payments":route==="/admin/points"?"points":"audit"} />;
       case "/admin/accounts":
         return <AdminAccountsPage users={data.users} orders={data.adminOrders} cards={data.adminGiftCards} token={data.adminToken} onRefresh={data.refreshAll} />;
       case "/admin/overview":

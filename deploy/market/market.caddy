@@ -1,0 +1,27 @@
+redir /market /market/ 308
+handle /market/api/* {
+    request_body {
+        max_size 9MB
+    }
+    uri strip_prefix /market
+    header Cache-Control "private, no-store"
+    reverse_proxy 127.0.0.1:14826 {
+        header_up -Authorization
+        header_up X-Market-Peer {http.request.header.CF-Connecting-IP}
+        header_up -X-Admin-Token
+        header_down -Set-Cookie
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 25s
+        }
+    }
+}
+handle /market/* {
+    root * /opt/lilyco42-proxy/web
+    @marketDocument path /market/ /market/index.html
+    header @marketDocument Cache-Control "no-cache, no-transform"
+    header Referrer-Policy "no-referrer"
+    header X-Frame-Options "DENY"
+    header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+    file_server
+}

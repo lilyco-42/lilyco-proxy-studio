@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../node_modules/@lyco-team/lilyco-ui/dist-lib/chunk-*.js";
 
 @layer base {
   :root {
@@ -31,3 +32,45 @@
     background: rgba(255, 255, 255, 0.24);
   }
 }
+
+/* Shared management palette, including legacy Tailwind controls. */
+.studio-admin {
+  --color-slate-950: #171717;
+  --color-slate-900: #212121;
+  --color-slate-800: #2c2c2c;
+  --color-slate-700: #414141;
+  --color-slate-600: #555;
+  --color-slate-500: #aaa;
+  --color-slate-400: #b6b6b6;
+  --color-slate-300: #ccc;
+  --color-slate-200: #ddd;
+  --color-slate-100: #f4f4f4;
+  --color-indigo-300: #b6f0da;
+  --color-indigo-400: #a0e7ce;
+  --color-indigo-500: #52bc98;
+  --color-indigo-600: #17664e;
+  --color-indigo-700: #10533e;
+  --color-indigo-800: #194537;
+  --color-indigo-900: #15372c;
+  min-width: 0;
+}
+.studio-admin section.rounded-2xl {
+  background-color: #252525;
+  border-color: #ffffff1a;
+}
+.studio-admin :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) {
+  background-color: #171717;
+  border-color: #ffffff26;
+  border-radius: .75rem;
+  min-height: 2.625rem;
+  color: #eee;
+}
+.studio-admin :focus-visible { outline: 2px solid #a0e7ce; outline-offset: 3px; }
+.studio-admin button.bg-indigo-600 {
+  background: #a0e7ce;
+  color: #12271f;
+  border-radius: .75rem;
+}
+.studio-admin button.bg-indigo-600:hover { background: #c0f4e2; }
+.studio-admin thead { background: #202020; color: #ccc; }
+.studio-admin tbody tr:hover { background: #ffffff06; }

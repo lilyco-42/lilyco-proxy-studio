@@ -32,12 +32,18 @@ async fn invoke(service: &str, mut payload: Value) -> Result<Value> {
         Hmac::<Sha256>::new_from_slice(key.trim().as_bytes()).map_err(|_| unavailable())?;
     mac.update(body.as_bytes());
     let sig = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
-    let response = reqwest::Client::builder()
-        .user_agent("Lilyco-Studio/1.0 (+https://lilyco42.top)")
-        .timeout(Duration::from_secs(7))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| unavailable())?
+    static CLIENT: std::sync::OnceLock<Option<reqwest::Client>> = std::sync::OnceLock::new();
+    let response = CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .user_agent("Lilyco-Studio/1.0 (+https://lilyco42.top)")
+                .timeout(Duration::from_secs(7))
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .ok()
+        })
+        .as_ref()
+        .ok_or_else(unavailable)?
         .post(url)
         .header("Content-Type", "application/json")
         .header("X-Lilyco-Signature", sig)
@@ -54,7 +60,7 @@ async fn invoke(service: &str, mut payload: Value) -> Result<Value> {
     }
     Ok(value)
 }
-async fn info(id: i64) -> Result<Value> {
+pub(super) async fn info(id: i64) -> Result<Value> {
     let mut data = invoke("moji", json!({"owner":id,"kind":"lookup"})).await?;
     if let Some(subject) = data
         .get_mut("subject")
@@ -72,7 +78,7 @@ pub(super) async fn get_info(
     headers: HeaderMap,
     Path(id): Path<i64>,
 ) -> Response {
-    if let Err(r) = check_admin_token(&headers, &st.config) {
+    if let Err(r) = check_admin_access(&headers, &st) {
         return *r;
     }
     if let Err(e) = st

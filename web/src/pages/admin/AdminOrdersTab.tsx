@@ -41,6 +41,12 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
 
   return (
     <Card>
+      <div className="flex flex-wrap items-center gap-3 border-b border-white/10 px-5 py-4 text-sm">
+        <span className="text-slate-400">查实际充值金额</span>
+        {["afdian","wechat","alipay"].map(channel => (
+          <a key={channel} href={"#/admin/payments?channel="+channel} className="rounded-lg border border-white/15 px-3 py-2 text-indigo-300 hover:bg-white/5">{human(channel)}充值 ↗</a>
+        ))}
+      </div>
       <CardHeader
         title={`VPN 套餐订单 (${filtered.length})`}
         description="显示最近 50 笔套餐订单。套餐标价不代表当次充值金额，点击用户下方的「钱包流水」查看实际充值。"

@@ -82,7 +82,6 @@ const TELEMETRY_BLOCK_SUFFIXES: &[&str] = &[
     "clientmetrics-pa.googleapis.com",
     "crashlyticsreports-pa.googleapis.com",
     "telemetry.googleapis.com",
-    "play.googleapis.com",
     "ogads-pa.clients6.google.com",
     "analytics.google.com",
     "google-analytics.com",
@@ -96,6 +95,23 @@ const TELEMETRY_BLOCK_SUFFIXES: &[&str] = &[
     "data.bilibili.com",
     "cm.bilibili.com",
     "mcs.doubao.com",
+];
+
+/// https://support.google.com/work/android/answer/10513641
+/// Keep specific telemetry exceptions first, then route Play before remote lists.
+const GOOGLE_PROXY_SUFFIXES: &[&str] = &[
+    "google.com",
+    "googleapis.com",
+    "googleusercontent.com",
+    "gstatic.com",
+    "gvt1.com",
+    "gvt2.com",
+    "gvt3.com",
+    "ggpht.com",
+    "android.com",
+    "googleapis.cn",
+    "googleplay.com",
+    "googlevideo.com",
 ];
 
 /// 国内直播 / 视频 / 网盘 / 常用大流量 .com 域名：强制直连，不消耗代理额度。
@@ -381,6 +397,9 @@ pub(crate) fn render_clash_yaml_with_rules(
     traffic_rules.push_str("  # 2. IDE / AGY / 客户端高消耗遥测与崩溃日志拦截（默认 REJECT 省流量，可手动切 DIRECT）\n");
     for d in TELEMETRY_BLOCK_SUFFIXES {
         traffic_rules.push_str(&format!("  - DOMAIN-SUFFIX,{d},🛡️ 遥测省流拦截\n"));
+    }
+    for d in GOOGLE_PROXY_SUFFIXES {
+        traffic_rules.push_str(&format!("  - DOMAIN-SUFFIX,{d},🚀 节点选择\n"));
     }
     traffic_rules.push_str("  # 3. 社区 anti-AD（MIT）广告 / 追踪规则集：默认走省流拦截组\n");
     traffic_rules.push_str("  - RULE-SET,anti-ad,🛡️ 遥测省流拦截\n");
@@ -761,6 +780,10 @@ pub(crate) fn render_singbox_json_with_rules(
                     "outbound": "block"
                 },
                 {
+                    "domain_suffix": GOOGLE_PROXY_SUFFIXES,
+                    "outbound": "proxy"
+                },
+                {
                     "rule_set": ["anti-ad"],
                     "outbound": "block"
                 },
@@ -943,6 +966,57 @@ mod tests {
             assert!(
                 !CN_DIRECT_SUFFIXES.contains(d),
                 "{d} appears in both block and direct lists"
+            );
+        }
+    }
+
+    #[test]
+    fn play_store_first_match_is_proxy_before_remote_lists() {
+        let yaml = render_clash_yaml(&paid_user(), &one_node(), 1_800_000_000, 0);
+        let sb: serde_json::Value = serde_json::from_str(&render_singbox_json(
+            &paid_user(),
+            &one_node(),
+            1_800_000_000,
+            0,
+        ))
+        .unwrap();
+        for host in [
+            "play.googleapis.com",
+            "play.google.com",
+            "accounts.google.com",
+            "android.clients.google.com",
+            "dl.google.com",
+            "lh3.googleusercontent.com",
+            "play-lh.googleusercontent.com",
+            "redirector.gvt1.com",
+            "android.apis.google.com",
+            "www.gstatic.com",
+            "lh3.ggpht.com",
+            "services.googleapis.cn",
+            "android.com",
+            "play-fe.googleapis.com",
+        ] {
+            let matches = |suffix: &str| host == suffix || host.ends_with(&format!(".{suffix}"));
+            let clash = yaml
+                .lines()
+                .take_while(|l| !l.contains("RULE-SET,"))
+                .filter_map(|l| l.trim().strip_prefix("- DOMAIN-SUFFIX,")?.split_once(','))
+                .find(|(suffix, _)| matches(suffix));
+            assert_eq!(clash.map(|(_, tag)| tag), Some("🚀 节点选择"), "{host}");
+            let rule = sb["route"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .take_while(|r| r.get("rule_set").is_none())
+                .find(|r| {
+                    r["domain_suffix"]
+                        .as_array()
+                        .is_some_and(|arr| arr.iter().any(|v| matches(v.as_str().unwrap())))
+                });
+            assert_eq!(
+                rule.and_then(|r| r["outbound"].as_str()),
+                Some("proxy"),
+                "{host}"
             );
         }
     }

@@ -1,0 +1,15 @@
+[Unit]
+Description=Private transport to Lilyco campus API
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=campuslink
+ExecStart=/usr/bin/ssh -F /dev/null -NT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/var/lib/campuslink/known_hosts -o ServerAliveInterval=12 -o ServerAliveCountMax=3 -o ConnectTimeout=10 -o ExitOnForwardFailure=yes -i /var/lib/campuslink/id_ed25519 -R 127.0.0.1:14719:127.0.0.1:4719 campuslink@107.174.95.132
+Restart=always
+RestartSec=4
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

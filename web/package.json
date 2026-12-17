@@ -5,15 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 4821",
-    "build": "tsc --noEmit && vite build && node stage-campus.mjs",
+    "build": "tsc --noEmit && vite build && vite build market --base=/market/ --outDir=../dist/market --emptyOutDir && node stage-campus.mjs",
     "preview": "vite preview --port 4821"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@lyco-team/lilyco-ui": "0.4.1",
+    "@openuidev/react-lang": "1.3.0",
+    "@openuidev/react-ui": "0.20.6",
+    "class-variance-authority": "^0.7.1",
+    "cn": "0.4.0",
     "lucide-react": "^0.469.0",
     "qrcode.react": "4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "sonner": "^2.0.0"
+    "react-parallax-tilt": "^1.7.365",
+    "sonner": "^2.0.0",
+    "vaul": "^1.1.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
