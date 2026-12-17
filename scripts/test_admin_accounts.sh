@@ -11,3 +11,4 @@ trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true; rm -rf -- "$d"' EXIT
 sleep .6
 kill -0 "$pid"
 node scripts/test_admin_accounts.cjs
+node scripts/test_admin_purchases.cjs

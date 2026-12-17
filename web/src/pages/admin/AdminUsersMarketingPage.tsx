@@ -1,3 +1,4 @@
+import {displayName} from "./AccountPurchases";
 import { useState } from "react";
 import { KeyRound, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -137,7 +138,7 @@ export function AdminUsersMarketingPage({
                   return (
                     <TableRow key={u.id}>
                       <TableTd>
-                        <div className="font-mono font-semibold text-slate-100">{u.username}</div>
+                        <a className="font-semibold text-emerald-200 hover:underline [overflow-wrap:anywhere]" href={`#/admin/accounts?user=${u.id}`}>{displayName(u)} · 详情</a>
                         <div className="text-[11px] text-slate-500">{u.plan_name}</div>
                       </TableTd>
                       <TableTd className="font-mono text-slate-300">

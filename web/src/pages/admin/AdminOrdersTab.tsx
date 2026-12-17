@@ -83,7 +83,7 @@ export function AdminOrdersTab({ adminToken, orders, loading, onRefresh }: Admin
               {filtered.map((o) => (
                 <TableRow key={o.id}>
                   <TableTd className="font-mono font-semibold text-white">{o.order_no}</TableTd>
-                  <TableTd className="font-mono text-slate-400">#{o.user_id}</TableTd>
+                  <TableTd><a className="text-emerald-300 hover:underline" href={`#/admin/accounts?user=${o.user_id}`}>#{o.user_id} · 详情</a></TableTd>
                   <TableTd>{o.plan_name}</TableTd>
                   <TableTd className="font-mono">
                     <span className="font-semibold text-emerald-300">

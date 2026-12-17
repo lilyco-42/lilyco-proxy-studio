@@ -84,7 +84,7 @@ export function App() {
         return <GuidePage fullSubUrl={fullSubUrl} />;
 
       case "/admin/accounts":
-        return <AdminAccountsPage token={data.adminToken} onRefresh={data.refreshAll} />;
+        return <AdminAccountsPage users={data.users} orders={data.adminOrders} cards={data.adminGiftCards} token={data.adminToken} onRefresh={data.refreshAll} />;
       case "/admin/overview":
         return (
           <AdminOverviewPage

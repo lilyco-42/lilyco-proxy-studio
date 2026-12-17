@@ -1,3 +1,12 @@
+import {
+  UsersRound,
+  UserRoundPlus,
+  Fingerprint,
+  ShoppingBag,
+  UserRound,
+} from "lucide-react";
+import { displayName, generated, human, Purchases } from "./AccountPurchases";
+import type { UserRecord, OrderRecord, GiftCardRecord } from "../../types";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -18,6 +27,7 @@ const gb = (n: number) => (n / 1073741824).toFixed(1);
 type Row = {
   id: number | null;
   credential: number | null;
+  created?: number;
   username: string;
   login?: string;
   email: string;
@@ -35,6 +45,7 @@ type Entry = {
 type Detail = Row & {
   id: number;
   loginEmail?: string;
+  identified?: boolean;
   sessions: number;
   failures: number;
   created: number;
@@ -60,7 +71,13 @@ type Apps = {
   music?: { linked: boolean; plan?: string; active: boolean } | null;
   cutout?: { tier: string; active: boolean; expiresAt: number };
 };
-type Props = { token: string; onRefresh: () => Promise<void> };
+type Props = {
+  users: UserRecord[];
+  orders: OrderRecord[];
+  cards: GiftCardRecord[];
+  token: string;
+  onRefresh: () => Promise<void>;
+};
 const labels = {
   disable: "停用主站账号",
   enable: "恢复主站账号",
@@ -73,13 +90,15 @@ function Badge({ row }: { row: Row }) {
   return (
     <span
       className={
-        row.enabled === null
-          ? "text-amber-200"
+        "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs " +
+        (row.enabled === null
+          ? "bg-amber-400/10 text-amber-200"
           : row.enabled
-            ? "text-[#93dfc0]"
-            : "text-rose-300"
+            ? "bg-emerald-400/10 text-[#93dfc0]"
+            : "bg-rose-400/10 text-rose-300")
       }
     >
+      <span className="size-1.5 rounded-full bg-current" />
       {row.enabled === null ? "待关联" : row.enabled ? "正常" : "已停用"}
     </span>
   );
@@ -101,7 +120,7 @@ function Records({ data }: { data: Detail }) {
         {groups.map((t) => (
           <button
             type="button"
-            aria-pressed={tab === t}
+            aria-pressed={tab[0] === t[0]}
             key={t[0]}
             className={tab[0] === t[0] ? primary : button}
             onClick={() => setTab(t)}
@@ -124,7 +143,7 @@ function Records({ data }: { data: Detail }) {
             className="mt-3 flex flex-wrap justify-between gap-2 border-t border-white/10 pt-3 text-sm"
           >
             <div className="min-w-0">
-              <strong>{r.kind}</strong>
+              <strong>{human(r.kind)}</strong>
               <p className={note}>
                 {date(r.time)} · {r.reference}
               </p>
@@ -137,7 +156,7 @@ function Records({ data }: { data: Detail }) {
                     : r.amount + " 积分"}
                 </strong>
               )}
-              <p>{r.status}</p>
+              <p>{human(r.status)}</p>
             </div>
           </div>
         ))
@@ -148,6 +167,8 @@ function Records({ data }: { data: Detail }) {
 
 function Account({
   id,
+  orders,
+  cards,
   token,
   onRefresh,
   back,
@@ -231,6 +252,9 @@ function Account({
       </button>
     );
   }
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
   const device = apps?.device;
   return (
     <div className="space-y-4 [overflow-wrap:anywhere]">
@@ -257,7 +281,23 @@ function Account({
             <p className={note}>
               账号 #{id} · <Badge row={data} /> · 创建于 {date(data.created)}
             </p>
-            <h2 className="my-2 text-2xl font-semibold">{data.username}</h2>
+            <div className="my-3 flex flex-wrap items-center gap-3">
+              <h2 className="text-2xl font-semibold">{displayName(data)}</h2>
+              {data.identified && (
+                <span className="rounded-lg bg-sky-300/10 px-2 py-1 text-xs text-sky-200">
+                  已关联统一身份
+                </span>
+              )}
+              {data.points?.some((p) => p.kind.includes("积分迁移")) && (
+                <span className="rounded-lg bg-violet-300/10 px-2 py-1 text-xs text-violet-200">
+                  有积分迁移记录
+                </span>
+              )}
+            </div>
+            <p className={note}>
+              {generated(data.username) ? "系统生成编号" : "主站用户名"} ·{" "}
+              {data.username}
+            </p>
             <p className={note}>
               登录名 {data.login || "未设置"} ·{" "}
               {data.loginEmail || data.email || "未绑定邮箱"}
@@ -318,6 +358,7 @@ function Account({
               VPN，保留余额和历史记录。子站已有会话由各站管理。
             </p>
           </section>
+          <Purchases data={data} orders={orders} cards={cards} />
           <section className={box + " space-y-4"}>
             <h3 className="font-semibold">应用权益</h3>
             <div>
@@ -411,7 +452,7 @@ function Account({
             >
               <h2 className="text-lg font-semibold">{choice.title}</h2>
               <p className="my-3">
-                账号 #{id} · {data.username}
+                账号 #{id} · {displayName(data)}
               </p>
               <p className={note}>
                 {choice.kind.startsWith("moji.")
@@ -459,12 +500,77 @@ export function AdminAccountsPage(props: Props) {
   const [query, setQuery] = useState({ q: "", filter: "", page: 0 });
   const [result, setResult] = useState<{ total: number; items: Row[] }>();
   const [error, setError] = useState("");
-  const [id, select] = useState<number>();
+  const [id, select] = useState<number | undefined>(() => {
+    const n = Number(
+      new URLSearchParams(location.hash.split("?")[1]).get("user"),
+    );
+    return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+  });
+  const [scope, setScope] = useState("directory");
+  const paid = new Map<number, OrderRecord>();
+  for (const o of props.orders)
+    if (
+      o.status === "paid" &&
+      o.created_at > (paid.get(o.user_id)?.created_at ?? -1)
+    )
+      paid.set(o.user_id, o);
+  const since = Date.now() / 1000 - 86400;
+  const icons = [UsersRound, UserRoundPlus, Fingerprint, ShoppingBag];
+  const groups = [
+    { key: "users", label: "主站账号", people: props.users },
+    {
+      key: "recent",
+      label: "近 24 小时新增",
+      people: props.users.filter((u) => u.created_at >= since),
+    },
+    {
+      key: "auto",
+      label: "系统编号",
+      people: props.users.filter((u) => generated(u.username)),
+    },
+    {
+      key: "paid",
+      label: "近期套餐买家",
+      people: props.users.filter((u) => paid.has(u.id)),
+    },
+  ];
+  const group = groups.find((g) => g.key === scope);
+  const matches = group?.people.filter(
+    (u) =>
+      (!query.filter || (query.filter === "active" ? u.enabled : !u.enabled)) &&
+      (!query.q ||
+        String(u.id) === query.q ||
+        [u.username, u.email].some((v) =>
+          v.toLowerCase().includes(query.q.toLowerCase()),
+        )),
+  );
+  const view: { total: number; items: Row[] } | undefined = matches
+    ? {
+        total: matches.length,
+        items: matches
+          .slice(query.page * 25, query.page * 25 + 25)
+          .map((u) => ({
+            id: u.id,
+            credential: null,
+            username: u.username,
+            email: u.email,
+            enabled: u.enabled,
+            plan: u.plan_name,
+            created: u.created_at,
+            expires: u.expire_at,
+          })),
+      }
+    : result;
+  function switchScope(next: string) {
+    setScope(next);
+    setQ("");
+    setQuery({ q: "", page: 0, filter: "" });
+  }
   useEffect(() => {
-    if (id) return;
+    setError("");
+    if (id || scope !== "directory") return;
     const controller = new AbortController();
     const { signal } = controller;
-    setError("");
     setResult(undefined);
     const params = new URLSearchParams({ ...query, page: String(query.page) });
     void request<{ total: number; items: Row[] }>(
@@ -479,7 +585,7 @@ export function AdminAccountsPage(props: Props) {
         if (!signal.aborted) setError(e.message);
       });
     return () => controller.abort();
-  }, [id, query, props.token]);
+  }, [id, query, props.token, scope]);
   if (id)
     return (
       <Account
@@ -487,113 +593,224 @@ export function AdminAccountsPage(props: Props) {
         {...props}
         id={id}
         changed={() => setQuery({ ...query })}
-        back={() => select(undefined)}
+        back={() => {
+          history.replaceState(null, "", "#/admin/accounts");
+          select(undefined);
+        }}
       />
     );
   return (
-    <section className={box}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">
-          全部账号 <span className={note}>{result?.total ?? "—"}</span>
-        </h2>
-        <button
-          className={button}
-          aria-label="刷新账号"
-          onClick={() => setQuery({ ...query })}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {groups.map(({ key, label, people }, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              key={key}
+              aria-pressed={key === scope}
+              onClick={() => switchScope(scope === key ? "directory" : key)}
+              className={
+                "rounded-2xl border p-4 text-left transition-colors " +
+                (scope === key
+                  ? "border-[#93dfc0] bg-[#203932]"
+                  : "border-white/10 bg-[#222629] hover:border-[#93dfc0]/60")
+              }
+            >
+              <span className="flex items-center justify-between gap-1 text-sm text-[#c5cecf]">
+                {label}
+                <Icon aria-hidden size={17} className="shrink-0 opacity-75" />
+              </span>
+              <span
+                className={
+                  "mt-1 block text-3xl font-semibold tabular-nums " +
+                  [
+                    "text-white",
+                    "text-emerald-300",
+                    "text-sky-300",
+                    "text-amber-200",
+                  ][i]
+                }
+              >
+                {people.length}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <form
-        className="my-4 flex flex-wrap gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setQuery({ ...query, q: q.trim(), page: 0 });
-        }}
-      >
-        <input
-          className={field + " w-full sm:w-auto sm:flex-1"}
-          aria-label="搜索账号"
-          placeholder="用户名、邮箱或账号编号"
-          maxLength={254}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <select
-          aria-label="账号状态"
-          className={field + " flex-1 sm:flex-none"}
-          value={query.filter}
-          onChange={(e) =>
-            setQuery({ q: q.trim(), filter: e.target.value, page: 0 })
-          }
+      <section className={box}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">
+            {group?.label ?? "账号目录"}{" "}
+            <span className={note}>{view?.total ?? "—"}</span>
+          </h2>
+          <button
+            className={button}
+            aria-label="刷新账号"
+            onClick={() => {
+              setQuery({ ...query });
+              void props.onRefresh();
+            }}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        </div>
+        <form
+          className="my-4 flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setQuery({ ...query, q: q.trim(), page: 0 });
+          }}
         >
-          <option value="">全部状态</option>
-          <option value="active">正常</option>
-          <option value="disabled">已停用</option>
-          <option value="unlinked">待关联</option>
-        </select>
-        <button className={primary}>
-          <Search className="mr-1 inline h-4 w-4" />
-          搜索
-        </button>
-      </form>
-      <p className={note}>
-        待关联的历史登录名需本人验证。相同邮箱的账号不会自动合并。
-      </p>
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : !result ? (
-        <p role="status">正在查询…</p>
-      ) : (
-        <>
-          {!result.items.length && (
-            <p className="py-6 text-center">没有找到账号</p>
+          <input
+            className={field + " w-full sm:w-auto sm:flex-1"}
+            aria-label="搜索账号"
+            placeholder={
+              group ? "主站用户名、邮箱或编号" : "用户名、登录名、邮箱或编号"
+            }
+            maxLength={254}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select
+            aria-label="账号状态"
+            className={field + " flex-1 sm:flex-none"}
+            value={query.filter}
+            onChange={(e) =>
+              setQuery({ q: q.trim(), filter: e.target.value, page: 0 })
+            }
+          >
+            <option value="">全部状态</option>
+            <option value="active">正常</option>
+            <option value="disabled">已停用</option>
+            {!group && <option value="unlinked">待关联</option>}
+          </select>
+          <button className={primary}>
+            <Search className="mr-1 inline h-4 w-4" />
+            搜索
+          </button>
+        </form>
+        <p className={note}>
+          {group && (
+            <button
+              className="mr-3 min-h-9 text-[#93dfc0]"
+              onClick={() => switchScope("directory")}
+            >
+              返回完整目录
+            </button>
           )}
-          {result.items.map((row) => (
-            <button
-              type="button"
-              key={row.id ?? "c" + row.credential}
-              disabled={!row.id}
-              onClick={() => select(row.id ?? undefined)}
-              className="flex w-full items-center justify-between gap-3 border-b border-white/10 py-4 text-left text-sm enabled:hover:bg-white/5"
-            >
-              <div className="min-w-0 [overflow-wrap:anywhere]">
-                <strong>{row.username}</strong> ·{" "}
-                {row.id ? "#" + row.id : "历史登录名"}
-                <p className={note}>
-                  {row.email || "未绑定邮箱"}
-                  {row.login && row.login !== row.username
-                    ? " · " + row.login
-                    : ""}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <Badge row={row} />
-                {row.id && <ChevronRight className="h-4 w-4" />}
-              </div>
-            </button>
-          ))}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <button
-              className={button}
-              disabled={!query.page}
-              onClick={() => setQuery({ ...query, page: query.page - 1 })}
-            >
-              上一页
-            </button>
-            <span className={note}>
-              {query.page + 1} / {Math.max(1, Math.ceil(result.total / 25))}
-            </span>
-            <button
-              className={button}
-              disabled={(query.page + 1) * 25 >= result.total}
-              onClick={() => setQuery({ ...query, page: query.page + 1 })}
-            >
-              下一页
-            </button>
-          </div>
-        </>
-      )}
-    </section>
+          {scope === "paid"
+            ? "按最近 50 笔 VPN 订单中的已支付买家去重。"
+            : scope === "auto"
+              ? "邮箱登录或用户名冲突时可能自动生成 user_ 编号，编号本身不能判断异常。"
+              : group
+                ? "仅统计主站账号，不含待关联的历史登录名。"
+                : "目录含历史登录名，待关联记录不计入主站账号。系统编号可由邮箱登录或用户名冲突产生。"}
+        </p>
+        {error && !group ? (
+          <p role="alert">{error}</p>
+        ) : !view ? (
+          <p role="status">正在查询…</p>
+        ) : (
+          <>
+            {!view.items.length && (
+              <p className="py-6 text-center">没有找到账号</p>
+            )}
+            {view.items.map((row) => (
+              <button
+                type="button"
+                key={row.id ?? "c" + row.credential}
+                disabled={!row.id}
+                onClick={() => select(row.id ?? undefined)}
+                className="flex w-full items-center justify-between gap-3 border-b border-white/10 py-4 text-left text-sm transition-colors enabled:hover:bg-white/5"
+              >
+                <span
+                  aria-hidden
+                  className={
+                    "hidden size-10 shrink-0 items-center justify-center rounded-xl font-semibold md:flex " +
+                    (row.id
+                      ? "bg-[#303e40] text-[#b0e5d9]"
+                      : "bg-white/5 text-neutral-400")
+                  }
+                >
+                  {row.id ? (
+                    Array.from(displayName(row))[0]?.toUpperCase()
+                  ) : (
+                    <UserRound size={18} />
+                  )}
+                </span>
+                <div className="grid min-w-0 flex-1 gap-2 [overflow-wrap:anywhere] md:grid-cols-[1.4fr_1fr_1fr] md:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong>{displayName(row)}</strong>
+                      <span className="text-xs text-neutral-400">
+                        {row.id ? "#" + row.id : "历史登录名"}
+                      </span>
+                      {generated(row.username) && (
+                        <span className="rounded-md bg-sky-300/10 px-2 py-1 text-xs text-sky-200">
+                          系统编号
+                        </span>
+                      )}
+                    </div>
+                    <p className={note + " mt-1"}>
+                      {displayName(row) === row.email
+                        ? "邮箱作为显示名"
+                        : row.email || "未绑定邮箱"}
+                    </p>
+                  </div>
+                  <div>
+                    {row.id && paid.has(row.id) ? (
+                      <>
+                        <span className="font-medium text-[#a0e7ce]">
+                          已购 · {paid.get(row.id)?.plan_name}
+                        </span>
+                        <p className={note}>
+                          {paid.get(row.id)?.traffic_gb} GB ·{" "}
+                          {paid.get(row.id)?.duration_days} 天
+                        </p>
+                      </>
+                    ) : (
+                      <span className={note}>
+                        {row.id
+                          ? "当前套餐 · " + (row.plan || "未设置")
+                          : "等待本人关联"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs leading-5 text-neutral-400">
+                    创建于 {date(row.created)}
+                    {row.expires && row.expires > 0 ? (
+                      <p>到期 {date(row.expires)}</p>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Badge row={row} />
+                  {row.id && <ChevronRight className="h-4 w-4" />}
+                </div>
+              </button>
+            ))}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <button
+                className={button}
+                disabled={!query.page}
+                onClick={() => setQuery({ ...query, page: query.page - 1 })}
+              >
+                上一页
+              </button>
+              <span className={note}>
+                {query.page + 1} / {Math.max(1, Math.ceil(view.total / 25))}
+              </span>
+              <button
+                className={button}
+                disabled={(query.page + 1) * 25 >= view.total}
+                onClick={() => setQuery({ ...query, page: query.page + 1 })}
+              >
+                下一页
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
   );
 }
