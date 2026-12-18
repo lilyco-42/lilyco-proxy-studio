@@ -9,5 +9,5 @@ mod password_auth;
 mod resource_account;
 pub mod routes;
 pub mod store;
-pub mod xboard_v1;
 mod subscriptions;
+pub mod xboard_v1;

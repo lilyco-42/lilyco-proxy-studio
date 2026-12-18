@@ -183,7 +183,9 @@ impl Store {
         };
         store.init_schema()?;
         store.init_commerce_schema()?;
-        store.lock_conn()?.execute_batch(include_str!("subscriptions.sql"))?;
+        store
+            .lock_conn()?
+            .execute_batch(include_str!("subscriptions.sql"))?;
         store.seed_defaults()?;
         Ok(store)
     }
@@ -761,7 +763,8 @@ impl Store {
         charge_line(&tx, &part, billed_up, billed_down)?;
         tx.commit()?;
         drop(conn);
-        self.subscription_by_token(&part.2)?.ok_or(StoreError::NotFound("user"))
+        self.subscription_by_token(&part.2)?
+            .ok_or(StoreError::NotFound("user"))
     }
 
     /// 导出当前所有有效（已启用、未到期、未超额）用户的 UUID，兼容 `lain42-node-sync` 节点同步协议。
@@ -1722,7 +1725,12 @@ fn traffic_target(r: &rusqlite::Row<'_>) -> rusqlite::Result<TrafficTarget> {
     Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
 }
 
-fn charge_line(db: &Connection, part: &TrafficTarget, up: i64, down: i64) -> Result<(), StoreError> {
+fn charge_line(
+    db: &Connection,
+    part: &TrafficTarget,
+    up: i64,
+    down: i64,
+) -> Result<(), StoreError> {
     let (owner, line, _, left) = *part;
     let (up, down) = if line > 0 {
         let up = up.min(left.max(0));
@@ -1730,8 +1738,10 @@ fn charge_line(db: &Connection, part: &TrafficTarget, up: i64, down: i64) -> Res
     } else {
         (up, down)
     };
-    db.execute("UPDATE vpn_parts SET up=up+?1,down=down+?2 WHERE id=?3 AND token IS NOT NULL",
-        params![up, down, line])?;
+    db.execute(
+        "UPDATE vpn_parts SET up=up+?1,down=down+?2 WHERE id=?3 AND token IS NOT NULL",
+        params![up, down, line],
+    )?;
     db.execute("UPDATE users SET upload_bytes=upload_bytes+?1,download_bytes=download_bytes+?2 WHERE id=?3",
         params![up, down, owner])?;
     Ok(())
