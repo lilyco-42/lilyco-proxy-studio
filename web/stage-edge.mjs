@@ -11,7 +11,11 @@ const files = [
 for (const file of readdirSync("dist/assets")) {
   if (/^[\w-]+-[\w-]{8,}\.(js|css)$/.test(file)) files.push("assets/" + file);
 }
+// Marketplace HTML stays on its independent release cycle and retains the origin CSP.
+for (const file of readdirSync("dist/market/assets")) {
+  if (/^[\w-]+-[\w-]{8,}\.(js|css|png)$/.test(file)) files.push("market/assets/" + file);
+}
 rmSync("dist-edge", { recursive: true, force: true });
-for (const dir of ["assets", "apps/en", "apps/zh"])
+for (const dir of ["assets", "market/assets", "apps/en", "apps/zh"])
   mkdirSync("dist-edge/" + dir, { recursive: true });
 for (const file of files) copyFileSync("dist/" + file, "dist-edge/" + file);

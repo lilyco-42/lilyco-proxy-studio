@@ -36,7 +36,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
   assert.deepEqual(
     readdirSync(new URL("./dist-edge/", import.meta.url)).sort(),
-    ["apps", "assets", "index.html", "llms.txt", "robots.txt", "sitemap.xml"],
+    ["apps", "assets", "index.html", "llms.txt", "market", "robots.txt", "sitemap.xml"],
   );
 });
 
@@ -63,6 +63,10 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/assets/old-12345678.js",
     "/assets/a.js",
     "/market/",
+    "/market/api/orders",
+    "/market/assets/old-12345678.js",
+    "/campus/account.html",
+    "/campus/api/login",
   ]) {
     const request = new Request(origin + path);
     assert.equal(await (await worker.fetch(request, env)).text(), "origin");
@@ -82,12 +86,14 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/apps/en/",
     "/apps/zh/",
     "/assets/new-12345678.css",
+    "/market/assets/hero-B0Hi-AGL.png",
+    "/market/assets/index-12345678.js",
   ]) {
     const res = await worker.fetch(new Request(origin + path), env);
     assert.equal(await res.text(), "static");
     assert.equal(
       res.headers.get("Cache-Control").includes("immutable"),
-      path.startsWith("/assets/"),
+      path.startsWith("/assets/") || path.startsWith("/market/assets/"),
     );
     assert.equal(res.headers.get("Referrer-Policy"), "no-referrer");
   }

@@ -1,12 +1,12 @@
 # lilyco42.top 公开门户
 
-主站沿用现有 React、Lilyco UI 和 Axum 接口。构建生成两份产物。完整源站使用 web/dist，Cloudflare Worker 只上传 web/dist-edge。后者包含入口、带指纹的 JS/CSS、双语目录、robots.txt、sitemap.xml 和 llms.txt。目录来自 portal.toml 和 resources.toml 中的三个公开应用，正文和 JSON-LD 共享数据。llms.txt 仅提供公开摘要，不能保证引用或收录。
+主站沿用现有 React、Lilyco UI 和 Axum 接口。构建生成两份产物。完整源站使用 web/dist，Cloudflare Worker 只上传 web/dist-edge。后者包含入口、门户和集市带指纹的 JS/CSS/PNG、双语目录、robots.txt、sitemap.xml 和 llms.txt。目录来自 portal.toml 和 resources.toml 中的三个公开应用，正文和 JSON-LD 共享数据。llms.txt 仅提供公开摘要，不能保证引用或收录。
 
 ## 路由边界
 
-- web/wrangler.json 只配置 HTTPS 首页、两个目录、三个发现文件及 /assets/*。使用已有代理域名的 Worker Routes，保留原 DNS 和回源服务。参见 [Cloudflare 路由规则](https://developers.cloudflare.com/workers/configuration/routing/routes/) 和 [静态资源绑定](https://developers.cloudflare.com/workers/static-assets/binding/)。
+- web/wrangler.json 只配置 HTTPS 首页、两个目录、三个发现文件、/assets/* 和 /market/assets/*。使用已有代理域名的 Worker Routes，保留原 DNS 和回源服务。参见 [Cloudflare 路由规则](https://developers.cloudflare.com/workers/configuration/routing/routes/) 和 [静态资源绑定](https://developers.cloudflare.com/workers/static-assets/binding/)。
 - Worker 只读静态文件，带查询参数、非 GET/HEAD、非白名单及旧资源缺失时回源。页面每次重新验证。哈希入口如 /#/wallet 共用首页外壳，用户数据仍从原接口读取。不要给全站配置 Cache Everything。
-- 账号、钱包、集市、校园、订阅和下载继续由现有服务处理。robots.txt 不提供鉴权。上线后确认 Cloudflare 托管规则和站点 Sitemap 行都保留，若托管配置覆盖站点文件，先回滚该路径并核对区域配置。
+- 账号、钱包、集市 HTML 与接口、校园、订阅和下载继续由现有服务处理。robots.txt 不提供鉴权。上线后确认 Cloudflare 托管规则和站点 Sitemap 行都保留，若托管配置覆盖站点文件，先回滚该路径并核对区域配置。
 - 统一登录沿用 [现有验收流程](ACCOUNT_SSO.md)。保留源站会话与钱包、集市共享的 SQLite 事务。迁移前需验证跨实例会话撤销、一次性授权码原子消费、付款回调幂等、扣款与发货一致性。
 
 ## 复现与发布
@@ -25,6 +25,13 @@ cargo build --locked
 bash scripts/test_account_sso.sh
 ```
 
-发布前保存上一版完整静态目录、Worker 版本和现有路由。先将同一次构建的 dist 同步到源站并保留旧哈希文件，验证 /account/、/?setup=verge 和 /#/home，再在 web 下执行 ../community/node_modules/.bin/wrangler deploy。Rust 新增的 X-Robots-Tag 随源站二进制发布。独立旧 Studio 只有在存在可验证的 JS 与 CSS 入口时才可在生成 dist-edge 前运行 prepare-portal.mjs。仅有模块入口的版本需同步发布整套前端，不能将门户加载器当作 Studio 入口。
+发布前保存上一版完整静态目录、Worker 版本和现有路由。先追加门户新资源并原子替换入口，保留旧哈希文件。集市资源须与线上版本核对哈希，不能用整份 dist 覆盖独立发布的校园、集市或下载目录，验证 /account/、/?setup=verge 和 /#/home，再在仓库根目录执行 `PATH="$PWD/community/node_modules/.bin:$PATH" lilyco-rapid deploy --target cloudflare --dir web --publish`。私有路径 X-Robots-Tag 由 Caddy 提供，更新生产配置时保留独立服务的 import。独立旧 Studio 只有在存在可验证的 JS 与 CSS 入口时才可在生成 dist-edge 前运行 prepare-portal.mjs。仅有模块入口的版本需同步发布整套前端，不能将门户加载器当作 Studio 入口。
 
-检查线上 /apps/zh/、/apps/en/、/sitemap.xml、/robots.txt、/llms.txt 的 MIME 和正文，复测登录、退出和只读余额。发生异常时恢复旧 Worker 版本及路由，首次部署可移除本次七条路由让请求回源，必要时恢复旧静态目录。
+检查线上 /apps/zh/、/apps/en/、/sitemap.xml、/robots.txt、/llms.txt 的 MIME 和正文，复测登录、退出和只读余额。发生异常时恢复旧 Worker 版本及路由，首次部署可移除本次八条路由让请求回源，必要时恢复旧静态目录。
+
+
+## 2026-12-18 生产切换
+
+Worker lilyco42-portal 版本 f70846f4-59ba-485e-a61d-f3b998da293a 已接入八条路由。前一版本 2cfb5312-810d-4a00-b9ed-c1ebe9c39aa1 提供门户七条路由，回退集市时另移除 /market/assets/* 路由。检查静态响应的 X-Lilyco-Delivery 为 worker。旧文件缺失时仍可回源。运行 `PORTAL_LIVE=1 node scripts/test_portal_edge.cjs` 验证线上门户。
+
+源站备份位于 /opt/lilyco42-proxy/portal-20261218-103157，包含 previous/index.html 和 Caddyfile.before。回退时只还原门户入口及本次改动的配置段，保留后续校园定价与独立应用变更。原生服务、账本和会话均未替换。

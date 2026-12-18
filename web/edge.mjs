@@ -6,7 +6,7 @@ const pages = new Set([
   "/robots.txt",
   "/llms.txt",
 ]);
-const asset = /^\/assets\/[\w-]+-[\w-]{8,}\.(js|css)$/;
+const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
 
 export default {
   async fetch(request, env) {
@@ -23,6 +23,7 @@ export default {
     // Older browser tabs and pinned Studio releases can still need origin chunks.
     if (response.status === 404) return fetch(request);
     const output = new Response(response.body, response);
+    output.headers.set("X-Lilyco-Delivery", "worker");
     output.headers.set("X-Content-Type-Options", "nosniff");
     output.headers.set("X-Frame-Options", "DENY");
     output.headers.set("Referrer-Policy", "no-referrer");

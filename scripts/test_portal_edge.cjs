@@ -1,6 +1,6 @@
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
-const host = "http://127.0.0.1:48913";
+const host = process.env.PORTAL_LIVE === "1" ? "https://lilyco42.top" : "http://127.0.0.1:48913";
 (async () => {
   const browser = await chromium.launch({
     executablePath: "/usr/bin/chromium",

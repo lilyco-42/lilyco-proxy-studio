@@ -13,6 +13,10 @@ http://:18842 {
 	route {
 		@foreignHost not host lilyco42.top
 		respond @foreignHost 421
+		@portalPrivate path /account /account/* /api/* /wallet-api/* /sub/* /internal/* /studio/api/* /panel/api/* /proxy-studio/* /downloads/* /lyco/*
+		header @portalPrivate X-Robots-Tag "noindex, nofollow"
+		@portalQuery expression `{http.request.uri.path} == "/" && {http.request.uri.query} != ""`
+		header @portalQuery X-Robots-Tag "noindex, nofollow"
 		import /etc/cloudflared-lilyco42/campus.caddy
 		import /etc/cloudflared-lilyco42/market.caddy
 
