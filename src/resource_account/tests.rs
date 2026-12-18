@@ -250,16 +250,47 @@ async fn delegated_session_cannot_assign_roles() {
     let st = fixture();
     let raw = start(&st, &HeaderMap::new(), DEMO).unwrap();
     let pair = raw.to_str().unwrap().split(';').next().unwrap();
-    let mut req = request("POST", "/api/v1/admin/accounts/roles", pair,
-        Body::from(r#"{"id":1,"grant":true,"reason":"test"}"#));
-    for (name, value) in [("content-type","application/json"),("sec-fetch-site","same-origin"),("x-lilyco-admin","session")] {
-        req.headers_mut().insert(name, HeaderValue::from_static(value));
+    let mut req = request(
+        "POST",
+        "/api/v1/admin/accounts/roles",
+        pair,
+        Body::from(r#"{"id":1,"grant":true,"reason":"test"}"#),
+    );
+    for (name, value) in [
+        ("content-type", "application/json"),
+        ("sec-fetch-site", "same-origin"),
+        ("x-lilyco-admin", "session"),
+    ] {
+        req.headers_mut()
+            .insert(name, HeaderValue::from_static(value));
     }
-    let subject = ledger::identity(&st.store,cookie(req.headers()).unwrap(),Utc::now().timestamp()).unwrap().unwrap().id;
-    st.store.lock_conn().unwrap().execute("INSERT INTO studio_super_admins VALUES(?)",[&subject]).unwrap();
-    assert!(authorize_admin(&st,req.headers()).is_ok());
+    let subject = ledger::identity(
+        &st.store,
+        cookie(req.headers()).unwrap(),
+        Utc::now().timestamp(),
+    )
+    .unwrap()
+    .unwrap()
+    .id;
+    st.store
+        .lock_conn()
+        .unwrap()
+        .execute("INSERT INTO studio_super_admins VALUES(?)", [&subject])
+        .unwrap();
+    assert!(authorize_admin(&st, req.headers()).is_ok());
     let headers = req.headers().clone();
-    assert_eq!(build_router(st.clone()).oneshot(req).await.unwrap().status(),StatusCode::FORBIDDEN);
-    st.store.lock_conn().unwrap().execute("DELETE FROM studio_super_admins WHERE subject=?",[subject]).unwrap();
-    assert_eq!(authorize_admin(&st,&headers),Err(StatusCode::FORBIDDEN));
+    assert_eq!(
+        build_router(st.clone())
+            .oneshot(req)
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+    st.store
+        .lock_conn()
+        .unwrap()
+        .execute("DELETE FROM studio_super_admins WHERE subject=?", [subject])
+        .unwrap();
+    assert_eq!(authorize_admin(&st, &headers), Err(StatusCode::FORBIDDEN));
 }

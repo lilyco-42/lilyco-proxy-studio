@@ -1948,7 +1948,10 @@ pub fn build_router(state: AppState) -> Router {
     router.layer(CompressionLayer::new())
 }
 
-async fn change_subscription(State(st): State<AppState>, Json(req): Json<crate::subscriptions::ChangeLine>) -> Response {
+async fn change_subscription(
+    State(st): State<AppState>,
+    Json(req): Json<crate::subscriptions::ChangeLine>,
+) -> Response {
     match st.store.change_line(req) {
         Ok(()) => Json(serde_json::json!({"ok":true,"data":true})).into_response(),
         Err(e) => map_store_err(e),

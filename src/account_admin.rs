@@ -16,8 +16,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 mod apps;
 mod ledger;
-pub(crate) mod roles;
 pub(crate) mod members;
+pub(crate) mod roles;
 #[cfg(test)]
 mod tests;
 type Result<T> = std::result::Result<T, StoreError>;
@@ -25,7 +25,10 @@ type Result<T> = std::result::Result<T, StoreError>;
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/accounts", get(list))
-        .route("/api/v1/admin/accounts/roles", get(roles::list).post(roles::change))
+        .route(
+            "/api/v1/admin/accounts/roles",
+            get(roles::list).post(roles::change),
+        )
         .route("/api/v1/admin/accounts/ledger", get(ledger::list))
         .route("/api/v1/admin/accounts/memberships", get(members::list))
         .route("/api/v1/admin/accounts/{id}", get(detail))
@@ -298,7 +301,9 @@ async fn action(
             "请填写 2 到 160 字的操作原因".into(),
         )));
     }
-    if let Err(e) = roles::regular(&st, id) { return reply(Err(e)); }
+    if let Err(e) = roles::regular(&st, id) {
+        return reply(Err(e));
+    }
     if change.kind.starts_with("moji.") {
         reply(apps::apply(&st.store, id, &change).await)
     } else {
