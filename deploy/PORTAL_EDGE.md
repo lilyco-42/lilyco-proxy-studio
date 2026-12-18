@@ -47,3 +47,7 @@ Worker 版本 `d6b26fa6-5337-49fc-8ea5-739d960e2979` 沿用上述八条路由。
 Worker 版本 `c38e94e5-0439-40a1-bebe-83a467336b14` 在已有的 /assets/* 路由提供 /assets/lilyco-icon.png，固定地址需重新验证缓存。首页包含静态简介与 WebSite 结构化数据。登录页加载客户端后使用独立标题和描述，继续由源站提供并禁止索引。
 
 如需回退，先核实当前版本，恢复 Worker 至 `d6b26fa6-5337-49fc-8ea5-739d960e2979`。源站旧版首页、中英文目录与 llms.txt 位于 `/opt/lilyco42-proxy/seo-20261218-105554/previous/`，按原相对路径还原至 web 目录。
+
+## 2026-12-18 快捷菜单配色
+
+Worker 版本 `d9ec98c2-bf2c-4662-99ac-00d89c53d4e6` 沿用八条路由。运行 `PORTAL_LIVE=1 node scripts/test_command_themes.cjs` 验证首页六种配色和选中项对比度。若需回退，核对当前版本后恢复 Worker 至 `c38e94e5-0439-40a1-bebe-83a467336b14`，源站入口备份位于 `/opt/lilyco42-proxy/sky-20261218-110038/previous.html`。
