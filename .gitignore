@@ -9,3 +9,5 @@
 .DS_Store
 websearch.log
 __pycache__/
+/web/dist-edge
+/web/.wrangler

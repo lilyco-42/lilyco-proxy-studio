@@ -1,0 +1,37 @@
+const pages = new Set([
+  "/",
+  "/apps/zh/",
+  "/apps/en/",
+  "/sitemap.xml",
+  "/robots.txt",
+  "/llms.txt",
+]);
+const asset = /^\/assets\/[\w-]+-[\w-]{8,}\.(js|css)$/;
+
+export default {
+  async fetch(request, env) {
+    const { pathname, search } = new URL(request.url);
+    const immutable = asset.test(pathname);
+    if (
+      !["GET", "HEAD"].includes(request.method) ||
+      search ||
+      (!pages.has(pathname) && !immutable)
+    )
+      return fetch(request);
+
+    const response = await env.ASSETS.fetch(request);
+    // Older browser tabs and pinned Studio releases can still need origin chunks.
+    if (response.status === 404) return fetch(request);
+    const output = new Response(response.body, response);
+    output.headers.set("X-Content-Type-Options", "nosniff");
+    output.headers.set("X-Frame-Options", "DENY");
+    output.headers.set("Referrer-Policy", "no-referrer");
+    output.headers.set(
+      "Cache-Control",
+      immutable && response.ok
+        ? "public, max-age=31536000, immutable"
+        : "no-cache",
+    );
+    return output;
+  },
+};

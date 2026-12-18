@@ -55,6 +55,8 @@ type Copy = PreferenceLabels & {
     | "empty"
     | "results"
     | "apps"
+    | "directory"
+    | "highlights"
     | "services"
     | "skip",
     string
@@ -130,7 +132,7 @@ function Portal() {
     if (id === "services") setQuery("");
     requestAnimationFrame(() => {
       document.getElementById(id)?.focus({ preventScroll: true });
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     });
   };
 
@@ -189,7 +191,7 @@ function Portal() {
         />
       </div>
 
-      <EcosystemRibbon items={ribbonItems} />
+      <EcosystemRibbon label={t.highlights} items={ribbonItems} />
 
       <main id="content" tabIndex={-1}>
         <div className="lp-tools">
@@ -276,7 +278,7 @@ function Portal() {
         )}
       </main>
 
-      <PortalFooter topLabel={t.top} onTop={() => jump("start")} />
+      <PortalFooter language={state.language} directory={t.directory} topLabel={t.top} onTop={() => jump("start")} />
     </div>
   );
 }
