@@ -4,9 +4,9 @@
 
 ## 路由边界
 
-- web/wrangler.json 配置 HTTPS 首页、两个目录、三个发现文件、/assets/*、/market/assets/* 及下列五个精确 API 路由。使用已有代理域名的 Worker Routes，保留原 DNS 和回源服务。参见 [Cloudflare 路由规则](https://developers.cloudflare.com/workers/configuration/routing/routes/) 和 [静态资源绑定](https://developers.cloudflare.com/workers/static-assets/binding/)。
+- web/wrangler.json 配置 HTTPS 首页、两个目录、三个发现文件、/assets/*、/market/assets/*、集市与校园静态入口、三个 APK 及下列五个精确 API 路由。使用已有代理域名的 Worker Routes，保留原 DNS 和回源服务。参见 [Cloudflare 路由规则](https://developers.cloudflare.com/workers/configuration/routing/routes/) 和 [静态资源绑定](https://developers.cloudflare.com/workers/static-assets/binding/)。
 - Worker 分发静态文件并处理匿名只读查询，带查询参数、非 GET/HEAD、非白名单及旧资源缺失时回源。页面每次重新验证。哈希入口如 /#/wallet 共用首页外壳，用户数据仍从原接口读取。不要给全站配置 Cache Everything。
-- 账号、钱包、集市 HTML 与接口、校园、订阅和下载继续由现有服务处理。robots.txt 不提供鉴权。上线后确认 Cloudflare 托管规则和站点 Sitemap 行都保留，若托管配置覆盖站点文件，先回滚该路径并核对区域配置。
+- 已登录会话、钱包、集市和校园业务接口、订阅及其他下载继续由现有服务处理。robots.txt 不提供鉴权。上线后确认 Cloudflare 托管规则和站点 Sitemap 行都保留，若托管配置覆盖站点文件，先回滚该路径并核对区域配置。
 - 统一登录沿用 [现有验收流程](ACCOUNT_SSO.md)。保留源站会话与钱包、集市共享的 SQLite 事务。迁移前需验证跨实例会话撤销、一次性授权码原子消费、付款回调幂等、扣款与发货一致性。
 
 ## 复现与发布
@@ -68,3 +68,13 @@ Worker `9bdd5a5a-f249-47bd-996b-a735b1fc1c01` 使用 13 条精确或静态资源
 检查 `SELECT path, unixepoch()-refreshed_ms/1000 AS age FROM public_catalog`，至少跨两个调度周期确认三条记录的时间戳有更新。本次上线使用 `redirect: "manual"` 避免默认兼容性拒绝定时回源；跨周期时间戳更新与 `PORTAL_LIVE=1 node scripts/test_public_delivery.cjs`（匿名资源、节点、套餐、会员与钱包页）已通过。断开定时任务仍有读取回源，不能据此判断所有服务已迁移。
 
 回滚时核实当前线上版本，恢复 Worker `7740636a-b420-4c01-b105-b28c8f2ccfa3`、原八条路由和空调度列表。还原源站 `/opt/lilyco42-proxy/catalog-20261218-115821/previous.html` 到 web/index.html，保留哈希资源和 D1 数据。
+
+
+## 2026-12-18 集市与校园静态发布
+
+Worker `cbb3caba-62fd-4213-8028-08837635c43a` 使用 26 条路由。集市首页保持源站的 CSP、禁止嵌套和 no-transform。校园的 4 个页面、3 个脚本和样式文件保留原 SAMEORIGIN，账户和支付服务仍由 Caddy 处理。边缘构建使用 public/campus/index.html 的原始同站下载链接，供本地构建的 GitHub 备用链接不会进入 Worker。
+
+1. 核对当前页面、价格、有效期、APK 校验和以及源站业务版本。只同步审核过的公开资源。不要上传登录、支付或用户数据。
+2. APK 使用独立私有桶 lilyco42-portal-downloads，键为 campus/ 加 64 位小写 SHA-256 十六进制和 .apk 后缀。新增版本时先验证签名和哈希，上传后更新 web/downloads.mjs 及 web/wrangler.json 的精确路径。不要清除客户端仍在使用的旧版本。
+3. 构建、运行 edge 和测试，通过后部署。运行 `node scripts/test_app_delivery.cjs` 验证源站文件哈希、响应头、分段下载和整包哈希。运行 `PORTAL_LIVE=1 node scripts/test_public_delivery.cjs` 复查公开接口。
+4. 需要回滚时，核实当前版本后恢复 Worker `9bdd5a5a-f249-47bd-996b-a735b1fc1c01` 和对应的 13 条路由，保留 D1 调度。此次未改源站和 DNS，无需删除桶内历史文件。

@@ -16,19 +16,34 @@ const files = [
   "llms.txt",
   "robots.txt",
   "assets/lilyco-icon.png",
+  "market/index.html",
+  "campus/account.js",
+  "campus/account.css",
+  "campus/routes.css",
 ];
 for (const file of readdirSync("dist/assets")) {
   if (/^[\w-]+-[\w-]{8,}\.(js|css)$/.test(file)) files.push("assets/" + file);
 }
-// Marketplace HTML stays on its independent release cycle and retains the origin CSP.
+// The Worker preserves the marketplace CSP on its document and assets.
 for (const file of readdirSync("dist/market/assets")) {
   if (/^[\w-]+-[\w-]{8,}\.(js|css|png)$/.test(file))
     files.push("market/assets/" + file);
 }
 rmSync("dist-edge", { recursive: true, force: true });
-for (const dir of ["assets", "market/assets", "apps/en", "apps/zh"])
+for (const dir of ["assets", "market/assets", "campus", "apps/en", "apps/zh"])
   mkdirSync("dist-edge/" + dir, { recursive: true });
 for (const file of files) copyFileSync("dist/" + file, "dist-edge/" + file);
+
+// The main site mirrors its versioned APK in R2. Keep the original same-site
+// link even when a local desktop build uses the GitHub fallback.
+copyFileSync("public/campus/index.html", "dist-edge/campus/index.html");
+for (const page of ["account", "referral", "routes"]) {
+  mkdirSync("dist-edge/campus/" + page);
+  copyFileSync(
+    "dist/campus/" + page + ".html",
+    "dist-edge/campus/" + page + "/index.html",
+  );
+}
 
 // Match Rust's EcosystemSku serialization, including its default opt-out.
 // Only the public contract is copied, never future internal TOML fields.

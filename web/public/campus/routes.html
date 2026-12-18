@@ -116,10 +116,10 @@
   <main id="main"><nav style="display:flex;gap:20px;flex-wrap:wrap;padding:16px 0"><a href="/campus/">← 校园跑</a><a href="/campus/account.html">账号与畅跑卡</a><a href="/campus/account.html#topup">充值积分</a></nav>
   <section class="card-panel" id="card-panel">
     <div>
-      <h2>校园跑 · 6 个月畅跑卡</h2>
-      <p>有效期内模拟路线不扣积分，不限次数；到期后回落到每次 1 积分。需要 450 积分。</p>
+      <h2>校园跑 · 畅跑月卡</h2>
+      <p>30 元（300 实付积分）开通 120 天（买 1 个月送 3 个月），有效期内模拟路线不扣积分、不限次数；到期后回落到每次 10 积分。</p>
     </div>
-    <div class="meta"><b>450</b> 积分 / 6 个月</div>
+    <div class="meta"><b>300</b> 积分 / 120 天</div>
     <button id="paodou-card-buy" data-product="paodou_6m" onclick="buyCampusCard()">用实付积分购买畅跑卡</button>
   </section>
   <div class="tabs" id="tabs">
@@ -387,7 +387,7 @@ async function download(id) {
 async function buyCampusCard() {
   if (!token) { openModal('mLogin'); return; }
   const btn = $('#paodou-card-buy');
-  if (!confirm('确认用 450 实付积分购买校园跑 6 个月畅跑卡？')) return;
+  if (!confirm('确认用 300 实付积分（30 元）购买校园跑 120 天畅跑月卡（买 1 个月送 3 个月）？')) return;
   btn.disabled = true;
   try {
     const d = await api('/points/purchase', { method: 'POST', body: JSON.stringify({ product: 'paodou_6m' }) });

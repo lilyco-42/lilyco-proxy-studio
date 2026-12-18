@@ -14,7 +14,7 @@
 1. 在账本主机用 0700 权限目录存放 deploy/campus 下的 Python 文件。升级共享模块前保存当前版本，并用 python3 build_origin.py 从审核过的账本版本生成 ledger_api.py。审查其模块级调用，确保无额外扫描器。运行 bash check-origin.sh，测试仅复制表结构到临时目录，使用临时密钥、模拟账号和积分。禁止把生产环境文件加载进测试脚本。
 2. 部署两个 systemd 单元并确认开机启用。确认 4719 与新站 14719 的 /api/routes 内容一致，/api/admin 返回 404。共享服务版本更新后要重复上述测试。
 3. 安装 /etc/cloudflared-lilyco42/campus.caddy。保留线上其他配置并验证候选 Caddyfile，先通过临时端口测试，再切换。切换失败时恢复上个版本的片段及对应页面。涉及支付回调时须保留已签发订单中的通知地址。
-4. 在仓库根目录运行 node deploy/campus/checkout.test.mjs，然后在 web 运行 pnpm run build。只发布 dist/campus，保留旧 APK，最后原子替换 index.html。本机缺少对应 APK 时构建会使用 GitHub 备用地址。
+4. 在仓库根目录运行 node deploy/campus/checkout.test.mjs，然后在 web 运行 pnpm run build。源站仅发布 dist/campus，保留旧 APK，最后原子替换 index.html。同步按 [门户发布流程](PORTAL_EDGE.md) 更新 Worker 和 R2 镜像。本机缺少对应 APK 时构建会使用 GitHub 备用地址。
 5. 检查 /campus/api/routes?limit=1、/campus/api/routes/schools 和 /campus/api/register/challenge 返回 JSON。未登录请求 /campus/api/me 应返回 401，/campus/api/admin 应返回 404。下载 APK 后用 apksigner 核对签名，用 sha256sum 核对页面摘要。
 
 ## 支付与旧站退役
