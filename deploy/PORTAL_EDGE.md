@@ -4,8 +4,8 @@
 
 ## 路由边界
 
-- web/wrangler.json 只配置 HTTPS 首页、两个目录、三个发现文件、/assets/* 和 /market/assets/*。使用已有代理域名的 Worker Routes，保留原 DNS 和回源服务。参见 [Cloudflare 路由规则](https://developers.cloudflare.com/workers/configuration/routing/routes/) 和 [静态资源绑定](https://developers.cloudflare.com/workers/static-assets/binding/)。
-- Worker 只读静态文件，带查询参数、非 GET/HEAD、非白名单及旧资源缺失时回源。页面每次重新验证。哈希入口如 /#/wallet 共用首页外壳，用户数据仍从原接口读取。不要给全站配置 Cache Everything。
+- web/wrangler.json 配置 HTTPS 首页、两个目录、三个发现文件、/assets/*、/market/assets/* 及下列五个精确 API 路由。使用已有代理域名的 Worker Routes，保留原 DNS 和回源服务。参见 [Cloudflare 路由规则](https://developers.cloudflare.com/workers/configuration/routing/routes/) 和 [静态资源绑定](https://developers.cloudflare.com/workers/static-assets/binding/)。
+- Worker 分发静态文件并处理匿名只读查询，带查询参数、非 GET/HEAD、非白名单及旧资源缺失时回源。页面每次重新验证。哈希入口如 /#/wallet 共用首页外壳，用户数据仍从原接口读取。不要给全站配置 Cache Everything。
 - 账号、钱包、集市 HTML 与接口、校园、订阅和下载继续由现有服务处理。robots.txt 不提供鉴权。上线后确认 Cloudflare 托管规则和站点 Sitemap 行都保留，若托管配置覆盖站点文件，先回滚该路径并核对区域配置。
 - 统一登录沿用 [现有验收流程](ACCOUNT_SSO.md)。保留源站会话与钱包、集市共享的 SQLite 事务。迁移前需验证跨实例会话撤销、一次性授权码原子消费、付款回调幂等、扣款与发货一致性。
 
@@ -55,3 +55,16 @@ Worker 版本 `d9ec98c2-bf2c-4662-99ac-00d89c53d4e6` 沿用八条路由。运行
 ## 2026-12-18 工作台快捷搜索
 
 Worker 版本 `7740636a-b420-4c01-b105-b28c8f2ccfa3` 沿用八条路由。工作台采用半透明面板，降低透明度时使用实色。需要回退时先核实当前版本，再恢复 Worker 至 `d9ec98c2-bf2c-4662-99ac-00d89c53d4e6`。源站入口备份位于 `/opt/lilyco42-proxy/glass-20261218-114909/previous.html`。
+
+
+## 2026-12-18 公开接口与匿名访问
+
+Worker `9bdd5a5a-f249-47bd-996b-a735b1fc1c01` 使用 13 条精确或静态资源路由。
+
+- `/api/v1/account/session` 在没有账号 Cookie 及认证头时直接返回 401。可能携带身份的请求交给原鉴权服务。响应始终禁止共享缓存。
+- `/api/v1/ecosystem/catalog` 由构建生成。源数据为 Rust 同样内嵌的 config/ecosystem-skus.toml。变更商品、兑换比率前需比对源站响应。实际扣款、签发凭据仍由原服务执行。
+- `/api/v1/plans`、`/api/v1/nodes`、`/api/v1/announcements` 使用独立 D1 库 lilyco-portal-public。初始化时在 web 目录运行 `wrangler d1 execute CATALOG --remote --file public-catalog.sql`。定时任务每分钟匿名读取源站，按字段白名单保存。缺失、过期两分钟、读取异常时回源。后台公告编辑后以查询参数获取实时列表。该库不保存用户、凭证、交易或余额。
+
+检查 `SELECT path, unixepoch()-refreshed_ms/1000 AS age FROM public_catalog`，至少跨两个调度周期确认三条记录的时间戳有更新。本次上线使用 `redirect: "manual"` 避免默认兼容性拒绝定时回源；跨周期时间戳更新与 `PORTAL_LIVE=1 node scripts/test_public_delivery.cjs`（匿名资源、节点、套餐、会员与钱包页）已通过。断开定时任务仍有读取回源，不能据此判断所有服务已迁移。
+
+回滚时核实当前线上版本，恢复 Worker `7740636a-b420-4c01-b105-b28c8f2ccfa3`、原八条路由和空调度列表。还原源站 `/opt/lilyco42-proxy/catalog-20261218-115821/previous.html` 到 web/index.html，保留哈希资源和 D1 数据。

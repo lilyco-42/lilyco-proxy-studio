@@ -74,7 +74,9 @@ export const proxyApi = {
     request<SubscriberPortal>(`/api/v1/me/${encodeURIComponent(token)}`),
   listPlans: () => request<PlanRecord[]>("/api/v1/plans"),
   listNodes: () => request<NodeRecord[]>("/api/v1/nodes"),
-  listAnnouncements: () => request<AnnouncementRecord[]>("/api/v1/announcements"),
+  listAnnouncements: (live = false) => request<AnnouncementRecord[]>(
+    live ? "/api/v1/announcements?live=1" : "/api/v1/announcements",
+  ),
   registerSubscriber: (body: { username: string; email: string; invite_code?: string }) =>
     request<UserRecord>("/api/v1/auth/register", {
       method: "POST",

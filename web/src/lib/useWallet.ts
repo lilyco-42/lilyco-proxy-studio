@@ -13,7 +13,7 @@ export function useWallet(subToken: string, includeMembership: boolean) {
   const refreshWallet = useCallback(async () => {
     const id = ++refreshId.current;
     async function loadWallet() {
-      if (!showWallet) return;
+      if (!showWallet || !subToken) return;
       const status = await wallet.status();
       const balance = status.mode !== "disabled" && subToken ? await wallet.balance(subToken) : null;
       if (id !== refreshId.current) return;

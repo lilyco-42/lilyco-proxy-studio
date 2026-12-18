@@ -36,7 +36,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
   assert.deepEqual(
     readdirSync(new URL("./dist-edge/", import.meta.url)).sort(),
-    ["apps", "assets", "index.html", "llms.txt", "market", "robots.txt", "sitemap.xml"],
+    ["apps", "assets", "index.html", "llms.txt", "market", "public-skus.json", "robots.txt", "sitemap.xml"],
   );
 });
 

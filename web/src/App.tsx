@@ -25,7 +25,7 @@ import { MembershipsPage } from "./pages/subscriber/MembershipsPage";
 const WitchLab = lazy(() => import("./pages/admin/WitchLab"));
 export function App() {
   const [route, navigate] = useHashRoute();
-  const data = useStudioData();
+  const data = useStudioData(route);
   const isAdminRoute = ROUTES[route].section === "admin";
 
   const pendingOrderCount = data.adminOrders.filter((o) => o.status === "pending").length;

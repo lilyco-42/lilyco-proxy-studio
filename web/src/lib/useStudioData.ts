@@ -1,5 +1,6 @@
+import type { RoutePath } from "./router";
 import { logoutApplications } from "./accountApps";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { showWallet } from "./wallet";
 import {
@@ -71,7 +72,7 @@ function readSubToken(): string {
   return "";
 }
 
-export function useStudioData(): StudioData {
+export function useStudioData(route: RoutePath): StudioData {
   const [subToken, setSubToken] = useState(readSubToken);
   const [loginName, setLoginName] = useState(() => (showWallet ? localStorage.getItem(WALLET_LOGIN_KEY) ?? "" : ""));
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? "");
@@ -161,28 +162,48 @@ export function useStudioData(): StudioData {
     else toast.info("本浏览器的主站与三个应用均已退出");
   }, [lockAdmin]);
 
+  // Route changes must not trigger another private subscription lookup.
+  const portalRevision = useRef(0);
+  const [portalLoading, setPortalLoading] = useState(Boolean(subToken));
+  const fetchPortal = useCallback(async () => {
+    const revision = ++portalRevision.current;
+    setPortalLoading(Boolean(subToken));
+    const value = subToken ? await proxyApi.getPortal(subToken).catch(() => null) : null;
+    if (revision === portalRevision.current) {
+      setPortal(value);
+      setPortalLoading(false);
+    }
+  }, [subToken]);
+
+  useEffect(() => { void fetchPortal(); }, [fetchPortal]);
+
+  const publicRevision = useRef(0);
   const fetchPublic = useCallback(async () => {
+    const revision = ++publicRevision.current;
+    const needsNodes = route === "/nodes" || route === "/home";
+    const needsPlans = route === "/vpn/plans";
+    const needsNews = needsNodes || needsPlans || route === "/guide" || route === "/admin/users";
     setPublicLoading(true);
     setPublicError(null);
     try {
-      const [p, pl, nd, anns] = await Promise.all([
-        subToken ? proxyApi.getPortal(subToken).catch(() => null) : Promise.resolve(null),
-        proxyApi.listPlans(),
-        proxyApi.listNodes(),
-        proxyApi.listAnnouncements().catch(() => []),
+      const [pl, nd, anns] = await Promise.all([
+        needsPlans ? proxyApi.listPlans() : [],
+        needsNodes ? proxyApi.listNodes() : [],
+        needsNews ? proxyApi.listAnnouncements(route === "/admin/users").catch(() => []) : [],
       ]);
-      setPortal(p);
+      if (revision !== publicRevision.current) return;
       setPlans(pl);
       setNodes(nd);
       setAnnouncements(anns);
     } catch (err) {
+      if (revision !== publicRevision.current) return;
       const msg = err instanceof Error ? err.message : "加载公共数据失败";
       setPublicError(msg);
       toast.error(msg);
     } finally {
-      setPublicLoading(false);
+      if (revision === publicRevision.current) setPublicLoading(false);
     }
-  }, [subToken]);
+  }, [route]);
 
   const fetchAdmin = useCallback(async (tok: string) => {
     const trimmed = tok.trim();
@@ -225,8 +246,8 @@ export function useStudioData(): StudioData {
   }, []);
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([fetchPublic(), fetchAdmin(adminToken)]);
-  }, [fetchPublic, fetchAdmin, adminToken]);
+    await Promise.all([fetchPortal(), fetchPublic(), fetchAdmin(adminToken)]);
+  }, [fetchPortal, fetchPublic, fetchAdmin, adminToken]);
 
   useEffect(() => {
     void fetchPublic();
@@ -268,7 +289,7 @@ export function useStudioData(): StudioData {
     plans,
     nodes,
     announcements,
-    publicLoading,
+    publicLoading: publicLoading || portalLoading,
     publicError,
     overview,
     adminOrders,
