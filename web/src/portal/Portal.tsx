@@ -1,21 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Activity,
-  BookOpen,
-  CodeXml,
-  Wallet,
-  Store,
-  Sparkles,
-  Download,
-  Globe,
-  Images,
-  Music2,
-  Route,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
-import { resourcesCatalog } from "../lib/resources";
+import { entries, appCount, destinations } from "./catalog";
 import { usePreferences, type PreferenceLabels } from "./preferences";
 import { type IrisTone } from "./iris/IrisScene";
 import { PortalLink, RouteSignal } from "./iris/RouteSignal";
@@ -63,39 +48,6 @@ type Copy = PreferenceLabels & {
   > & { names: string[]; details: string[] };
 
 declare const __PORTAL__: Record<"zh" | "en", Copy>;
-
-const icons = [
-  BookOpen,
-  Music2,
-  Images,
-  Route,
-  Activity,
-  ShieldCheck,
-  Globe,
-  Download,
-  UserRound,
-  CodeXml,
-  Wallet,
-  Sparkles,
-  Store,
-];
-
-const destinations = [
-  ...resourcesCatalog.items.map((item) => item.href),
-  "/campus/",
-  "/#/home",
-  "/#/vpn/plans",
-  "/#/nodes",
-  "/#/guide",
-  "/#/resources",
-  "/docs",
-  "/#/wallet",
-  "/#/memberships",
-  "/market/",
-];
-
-const appCount = resourcesCatalog.items.length + 1;
-const entries = destinations.map((href, id) => ({ href, id, Icon: icons[id] }));
 
 function Portal() {
   const state = usePreferences();

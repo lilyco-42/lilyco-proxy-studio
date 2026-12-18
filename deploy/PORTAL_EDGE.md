@@ -35,3 +35,9 @@ bash scripts/test_account_sso.sh
 Worker lilyco42-portal 版本 f70846f4-59ba-485e-a61d-f3b998da293a 已接入八条路由。前一版本 2cfb5312-810d-4a00-b9ed-c1ebe9c39aa1 提供门户七条路由，回退集市时另移除 /market/assets/* 路由。检查静态响应的 X-Lilyco-Delivery 为 worker。旧文件缺失时仍可回源。运行 `PORTAL_LIVE=1 node scripts/test_portal_edge.cjs` 验证线上门户。
 
 源站备份位于 /opt/lilyco42-proxy/portal-20261218-103157，包含 previous/index.html 和 Caddyfile.before。回退时只还原门户入口及本次改动的配置段，保留后续校园定价与独立应用变更。原生服务、账本和会话均未替换。
+
+## 2026-12-18 Clarity 命令面板
+
+Worker 版本 `d6b26fa6-5337-49fc-8ea5-739d960e2979` 沿用上述八条路由。首页、教程和工作台可使用 Ctrl/⌘ + K。运行 `PORTAL_LIVE=1 node scripts/test_site_commands.cjs` 检查中英文搜索、键盘操作、焦点恢复和移动布局。
+
+本次只追加源站静态资源并切换首页。若需回退，确认当前仍是此版本，再恢复 Worker 版本 `f70846f4-59ba-485e-a61d-f3b998da293a` 和源站 `/opt/lilyco42-proxy/clarity-20261218-105336/previous.html` 至 `web/index.html`，保留已缓存页面所用的哈希资源。

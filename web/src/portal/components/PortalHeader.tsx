@@ -1,3 +1,4 @@
+import { SiteCommands } from "../SiteCommands";
 import { Orbit } from "lucide-react";
 import { PortalLink } from "../iris/RouteSignal";
 import { Preferences, type PreferenceLabels } from "../preferences";
@@ -38,6 +39,7 @@ export function PortalHeader({
         <PortalLink href="/?setup=verge">{tutorialLabel}</PortalLink>
         <PortalLink href="/docs">{apiDocsLabel}</PortalLink>
       </nav>
+      <SiteCommands state={state} />
       <Preferences state={state} labels={labels} />
     </header>
   );

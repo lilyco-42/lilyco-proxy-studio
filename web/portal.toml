@@ -1,4 +1,10 @@
 [zh]
+commands="快捷搜索"
+actions="快捷操作"
+switch_dark="切换到深色模式"
+switch_light="切换到浅色模式"
+switch_language="切换到英文"
+
 opening="正在打开页面…"
 slow="连接较慢，请稍候。按 Esc 可停止加载。"
 explore="探索应用"
@@ -36,6 +42,12 @@ ribbon_labels=["墨页漫画馆藏","音乐歌单同步","高精去背作品库"
 ribbon_descs=["阅读优先 · 无干扰排版","跨端收藏 · 即点即听","透明通道 · 一键导出","一账号畅游全部服务"]
 
 [en]
+commands="Quick search"
+actions="Actions"
+switch_dark="Switch to dark mode"
+switch_light="Switch to light mode"
+switch_language="Switch to Chinese"
+
 opening="Opening page…"
 slow="Slow connection. Press Esc to stop loading."
 explore="Explore apps"

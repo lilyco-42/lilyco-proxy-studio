@@ -1,0 +1,62 @@
+.lp header .lc-trigger {
+  flex-shrink: 0;
+  color: #fff4dc;
+  background: #ffffff0c;
+  border: 1px solid #ffffff4a;
+  border-radius: 24px;
+  padding: 6px 12px;
+  font-size: 14px;
+  --lc-line: #ffffff54;
+}
+.lp header .lc-trigger:hover {
+  background: #ffffff20;
+}
+.lp header .lc-input button,
+.tutorial nav .lc-input button {
+  display: grid;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: var(--lc-dim);
+}
+.lp[data-lilyco-theme] .lp-night .lc-input input:focus-visible,
+.tutorial[data-lilyco-theme] .lc-input input:focus-visible {
+  outline: none;
+}
+.lp .lc-menu:focus-within,
+.tutorial .lc-menu:focus-within {
+  border-color: var(--lc-accent);
+}
+@media (min-width: 941px) and (max-width: 1200px) {
+  .lp header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .lp header nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .lp header .lyco-preferences {
+    width: 100%;
+  }
+  .lp header .lyco-preferences select {
+    flex: 1;
+    max-width: none;
+  }
+  .lp header .lc-trigger {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 480px) {
+  header .lc-trigger kbd,
+  .tutorial nav .lc-trigger kbd {
+    display: none;
+  }
+  header .lc-trigger {
+    font-size: 13px;
+    gap: 6px;
+    padding: 6px 9px;
+  }
+}

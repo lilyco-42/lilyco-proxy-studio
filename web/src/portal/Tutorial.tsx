@@ -1,3 +1,4 @@
+import { SiteCommands } from "./SiteCommands";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -124,6 +125,7 @@ function Tutorial() {
       <div className="tutorial-wrap">
         <nav>
           <PortalLink href="/">← Lilyco · {t.home}</PortalLink>
+          <SiteCommands state={pref} />
           <Preferences state={pref} labels={labels} />
         </nav>
         <h1>{t.title}</h1>

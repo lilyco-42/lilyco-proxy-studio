@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { SiteCommands } from "../portal/SiteCommands";
 import { API_BASE } from "../api";
 import { ROUTES, type RoutePath } from "../lib/router";
 import type { AnnouncementRecord } from "../types";
@@ -223,6 +224,7 @@ export function Layout({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {!signingIn && <SiteCommands onNavigate={handleSelect} />}
               {username && (
                 <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#2a2a2a] px-3 py-1 text-xs text-[#d4d4d4] md:inline-flex">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#10a37f]" />
