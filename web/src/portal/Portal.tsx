@@ -59,6 +59,9 @@ function Portal() {
 
   useEffect(() => {
     document.title = t.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t.intro);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t.title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t.intro);
   }, [t]);
 
   const term = query.trim().toLowerCase();

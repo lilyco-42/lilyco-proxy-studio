@@ -24,6 +24,14 @@ function language() {
 }
 const locale = language();
 const copy = __BOOT__[locale];
+if (location.pathname === "/account/") {
+  document.title = copy.account;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", copy.account_intro);
+  document.querySelector('meta[property="og:title"]')?.setAttribute("content", copy.account);
+  document.querySelector('meta[property="og:description"]')?.setAttribute("content", copy.account_intro);
+  document.querySelector('link[rel="canonical"]')?.remove();
+  document.querySelector('meta[property="og:url"]')?.remove();
+}
 const message = document.getElementById("ly-message");
 const retry = document.getElementById("ly-retry");
 const root = document.getElementById("root");

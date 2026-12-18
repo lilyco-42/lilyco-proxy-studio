@@ -41,3 +41,9 @@ Worker lilyco42-portal 版本 f70846f4-59ba-485e-a61d-f3b998da293a 已接入八�
 Worker 版本 `d6b26fa6-5337-49fc-8ea5-739d960e2979` 沿用上述八条路由。首页、教程和工作台可使用 Ctrl/⌘ + K。运行 `PORTAL_LIVE=1 node scripts/test_site_commands.cjs` 检查中英文搜索、键盘操作、焦点恢复和移动布局。
 
 本次只追加源站静态资源并切换首页。若需回退，确认当前仍是此版本，再恢复 Worker 版本 `f70846f4-59ba-485e-a61d-f3b998da293a` 和源站 `/opt/lilyco42-proxy/clarity-20261218-105336/previous.html` 至 `web/index.html`，保留已缓存页面所用的哈希资源。
+
+## 2026-12-18 站点图标与搜索摘要
+
+Worker 版本 `c38e94e5-0439-40a1-bebe-83a467336b14` 在已有的 /assets/* 路由提供 /assets/lilyco-icon.png，固定地址需重新验证缓存。首页包含静态简介与 WebSite 结构化数据。登录页加载客户端后使用独立标题和描述，继续由源站提供并禁止索引。
+
+如需回退，先核实当前版本，恢复 Worker 至 `d6b26fa6-5337-49fc-8ea5-739d960e2979`。源站旧版首页、中英文目录与 llms.txt 位于 `/opt/lilyco42-proxy/seo-20261218-105554/previous/`，按原相对路径还原至 web 目录。

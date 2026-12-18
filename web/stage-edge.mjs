@@ -7,6 +7,7 @@ const files = [
   "sitemap.xml",
   "llms.txt",
   "robots.txt",
+  "assets/lilyco-icon.png",
 ];
 for (const file of readdirSync("dist/assets")) {
   if (/^[\w-]+-[\w-]{8,}\.(js|css)$/.test(file)) files.push("assets/" + file);

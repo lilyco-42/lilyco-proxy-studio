@@ -61,6 +61,12 @@ const host = process.env.PORTAL_LIVE === "1" ? "https://lilyco42.top" : "http://
       }
     const plain = await browser.newPage({ javaScriptEnabled: false });
     await plain.goto(host);
+    const body = await plain.locator("body").innerText();
+    const description = await plain.locator('meta[name="description"]').getAttribute("content");
+    assert.ok(description && body.includes(description));
+    assert.doesNotMatch(body, /正在载入|重新加载/);
+    assert.equal(await plain.locator('link[rel="icon"]').getAttribute("href"),
+      "https://lilyco42.top/assets/lilyco-icon.png");
     await plain.locator('a[href="/apps/en/"]').click();
     assert.equal(await plain.locator("article a").count(), 3);
     assert.deepEqual([...failures], []);

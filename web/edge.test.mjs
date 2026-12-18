@@ -98,3 +98,25 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     assert.equal(res.headers.get("Referrer-Policy"), "no-referrer");
   }
 });
+
+test("homepage exposes readable copy, site identity and a cache-revalidated icon", async () => {
+  const html = read("index.html");
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(schema["@type"], "WebSite");
+  assert.equal(schema.url, origin + "/");
+  assert.ok(html.split("<body>")[1].includes(schema.description));
+  assert.doesNotMatch(html, /正在载入|重新加载/);
+  assert.match(html, /<div data-nosnippet[^>]*>[\s\S]*?id="ly-retry"[^>]*><\/a><\/div>/);
+  assert.equal(schema.image, origin + "/assets/lilyco-icon.png");
+  for (const page of [html, read("apps/en/index.html"), read("apps/zh/index.html")]) {
+    assert.ok(page.includes('rel="icon" type="image/png" sizes="512x512" href="' + schema.image + '"'));
+  }
+  const icon = readFileSync(new URL("./dist-edge/assets/lilyco-icon.png", import.meta.url));
+  assert.equal(icon.readUInt32BE(16), 512);
+  assert.equal(icon.readUInt32BE(20), 512);
+  const response = await worker.fetch(new Request(schema.image), {
+    ASSETS: { fetch: async () => new Response(icon) },
+  });
+  assert.equal(response.headers.get("Cache-Control"), "no-cache");
+  assert.equal(response.headers.get("X-Lilyco-Delivery"), "worker");
+});

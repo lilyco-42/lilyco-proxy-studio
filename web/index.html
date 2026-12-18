@@ -8,10 +8,7 @@
     />
     <meta name="theme-color" content="#172445" />
     <title>Lilyco · 应用与订阅</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23172445'/%3E%3Cpath d='M20 3 Q21 19 36 20 Q21 21 20 37 Q19 21 4 20 Q19 19 20 3' fill='%23ffdc91'/%3E%3C/svg%3E"
-    />
+
     <style>
       body {
         margin: 0;
@@ -80,11 +77,11 @@
   </head>
   <body>
     <div id="root">
-      <div id="ly-start" role="status">
+      <div id="ly-start">
         <i aria-hidden="true">✦</i>
         <strong>Lilyco</strong>
-        <p id="ly-message">正在载入…</p>
-        <a href="" id="ly-retry">重新加载</a>
+        <div data-nosnippet role="status"><p id="ly-message"></p>
+        <a href="" id="ly-retry"></a></div>
       </div>
     </div>
     <script type="module" src="/src/entry.ts"></script>

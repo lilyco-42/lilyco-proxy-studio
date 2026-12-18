@@ -24,6 +24,22 @@ const alternates = keys
     (k) => `<link rel="alternate" hreflang="${locales[k]}" href="${url(k)}">`,
   )
   .join("\n");
+const icon = origin + "/assets/lilyco-icon.png";
+const branding = `<link rel="icon" type="image/png" sizes="512x512" href="${icon}">
+<link rel="apple-touch-icon" href="${icon}">
+<meta property="og:site_name" content="Lilyco">
+<meta property="og:image" content="${icon}">
+<meta property="og:image:alt" content="Lilyco">
+<meta name="twitter:card" content="summary">`;
+const website = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Lilyco",
+  url: origin + "/",
+  description: copy.zh.intro,
+  image: icon,
+  inLanguage: ["zh-CN", "en"],
+};
 const pages = [origin + "/"];
 let summary = "# Lilyco\n";
 for (const k of keys) {
@@ -57,6 +73,7 @@ for (const k of keys) {
 <html lang="${lang}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title>
+${branding}
 <meta name="description" content="${escape(t.intro)}">
 <link rel="canonical" href="${url(k)}">
 ${alternates}
@@ -119,7 +136,9 @@ write(
   index
     .replace(
       "</head>",
-      `<noscript><style>#ly-message,#ly-retry{display:none}</style></noscript>
+      `<noscript><style>#ly-start [data-nosnippet]{display:none}</style></noscript>
+${branding}
+<script type="application/ld+json">${JSON.stringify(website).replaceAll("<", "\u003c")}</script>
 <link rel="canonical" href="${origin}/">
 <meta name="description" content="${escape(copy.zh.intro)}">
 <meta property="og:title" content="${escape(copy.zh.title)}">
@@ -129,7 +148,9 @@ write(
 </head>`,
     )
     .replace(
-      '<a href="" id="ly-retry">',
-      `<noscript><nav>${links}</nav></noscript><a href="" id="ly-retry">`,
+      "<strong>Lilyco</strong>",
+      `<strong>Lilyco</strong>
+      <p style="max-width:32em;padding:0 1.5em">${escape(copy.zh.intro)}</p>
+      <noscript><nav>${links}</nav></noscript>`,
     ),
 );

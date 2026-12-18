@@ -4,6 +4,7 @@ const pages = new Set([
   "/apps/en/",
   "/sitemap.xml",
   "/robots.txt",
+  "/assets/lilyco-icon.png",
   "/llms.txt",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
