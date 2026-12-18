@@ -64,6 +64,29 @@ function luminance(css) {
     }
     assert.equal(backgrounds.size, 6);
     assert.equal(selections.size, 6);
+
+    await page.goto(origin + "/#/resources", { waitUntil: "domcontentloaded" });
+    const trigger = page.locator(".studio-topbar .lc-trigger");
+    await trigger.waitFor();
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 760 });
+      await trigger.click();
+      const dialog = page.locator(".studio-topbar dialog[open]");
+      const glass = await dialog.evaluate((el) => {
+        const menu = el.querySelector(".lc-menu");
+        return {
+          blur: getComputedStyle(el).backdropFilter,
+          paper: getComputedStyle(menu).backgroundColor,
+          fits: el.scrollWidth <= el.clientWidth && el.clientWidth <= innerWidth,
+        };
+      });
+      assert.match(glass.blur, /blur\(/);
+      assert.match(glass.paper, /^rgba\(/);
+      assert.ok(glass.fits);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+    }
+    console.log("Studio glass and mobile layout OK");
   } finally {
     await browser.close();
   }

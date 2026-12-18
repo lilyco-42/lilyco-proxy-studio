@@ -207,7 +207,7 @@ export function Layout({
       {/* Main Column */}
       <div className="flex min-h-screen flex-col lg:pl-60">
         {/* Topbar */}
-        <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#212121]/90 backdrop-blur-md">
+        <header className="studio-topbar sticky top-0 z-20 border-b border-white/[0.06] bg-[#212121]/90 backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button

@@ -121,3 +121,46 @@
     padding: 6px 9px;
   }
 }
+
+/* Studio has a neutral charcoal canvas, independent of the landing page sky. */
+.studio-topbar .lc-trigger,
+.studio-topbar .lc-dialog .lc-menu {
+  --lc-paper: #292a2d;
+  --lc-panel: rgb(0 0 0 / 12%);
+  --lc-line: rgb(255 255 255 / 14%);
+  --lc-ink: #f5f5f6;
+  --lc-dim: #c5c6ca;
+  --lc-accent: #fff;
+  --lc-soft: rgb(255 255 255 / 12%);
+}
+.studio-topbar .lc-trigger {
+  border-radius: 22px;
+  background: rgb(255 255 255 / 5%);
+}
+.studio-topbar .lc-trigger:hover {
+  background: var(--lc-soft);
+}
+.studio-topbar .lc-dialog {
+  box-shadow: 0 20px 64px #0006, 0 2px 10px #0002;
+}
+.studio-topbar .lc-dialog::backdrop {
+  background: rgb(0 0 0 / 24%);
+}
+.studio-topbar .lc-menu:focus-within {
+  border-color: rgb(255 255 255 / 22%);
+}
+.studio-topbar .lc-dialog [cmdk-list] {
+  scrollbar-color: #ffffff45 transparent;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .studio-topbar .lc-dialog {
+      -webkit-backdrop-filter: blur(22px) saturate(115%);
+      backdrop-filter: blur(22px) saturate(115%);
+    }
+    .studio-topbar .lc-dialog .lc-menu {
+      --lc-paper: rgb(40 41 44 / 76%);
+      background: linear-gradient(145deg, #ffffff09, transparent 55%), var(--lc-paper);
+    }
+  }
+}

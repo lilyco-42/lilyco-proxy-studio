@@ -51,3 +51,7 @@ Worker 版本 `c38e94e5-0439-40a1-bebe-83a467336b14` 在已有的 /assets/* 路�
 ## 2026-12-18 快捷菜单配色
 
 Worker 版本 `d9ec98c2-bf2c-4662-99ac-00d89c53d4e6` 沿用八条路由。运行 `PORTAL_LIVE=1 node scripts/test_command_themes.cjs` 验证首页六种配色和选中项对比度。若需回退，核对当前版本后恢复 Worker 至 `c38e94e5-0439-40a1-bebe-83a467336b14`，源站入口备份位于 `/opt/lilyco42-proxy/sky-20261218-110038/previous.html`。
+
+## 2026-12-18 工作台快捷搜索
+
+Worker 版本 `7740636a-b420-4c01-b105-b28c8f2ccfa3` 沿用八条路由。工作台采用半透明面板，降低透明度时使用实色。需要回退时先核实当前版本，再恢复 Worker 至 `d9ec98c2-bf2c-4662-99ac-00d89c53d4e6`。源站入口备份位于 `/opt/lilyco42-proxy/glass-20261218-114909/previous.html`。
