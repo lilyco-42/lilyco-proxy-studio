@@ -1,21 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Activity,
-  BookOpen,
-  CodeXml,
-  Wallet,
-  Store,
-  Sparkles,
-  Download,
-  Globe,
-  Images,
-  Music2,
-  Route,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
-import { resourcesCatalog } from "../lib/resources";
+import { entries, appCount, destinations } from "./catalog";
 import { usePreferences, type PreferenceLabels } from "./preferences";
 import { type IrisTone } from "./iris/IrisScene";
 import { PortalLink, RouteSignal } from "./iris/RouteSignal";
@@ -55,45 +40,14 @@ type Copy = PreferenceLabels & {
     | "empty"
     | "results"
     | "apps"
+    | "directory"
+    | "highlights"
     | "services"
     | "skip",
     string
   > & { names: string[]; details: string[] };
 
 declare const __PORTAL__: Record<"zh" | "en", Copy>;
-
-const icons = [
-  BookOpen,
-  Music2,
-  Images,
-  Route,
-  Activity,
-  ShieldCheck,
-  Globe,
-  Download,
-  UserRound,
-  CodeXml,
-  Wallet,
-  Sparkles,
-  Store,
-];
-
-const destinations = [
-  ...resourcesCatalog.items.map((item) => item.href),
-  "/campus/",
-  "/#/home",
-  "/#/vpn/plans",
-  "/#/nodes",
-  "/#/guide",
-  "/#/resources",
-  "/docs",
-  "/#/wallet",
-  "/#/memberships",
-  "/market/",
-];
-
-const appCount = resourcesCatalog.items.length + 1;
-const entries = destinations.map((href, id) => ({ href, id, Icon: icons[id] }));
 
 function Portal() {
   const state = usePreferences();
@@ -105,6 +59,9 @@ function Portal() {
 
   useEffect(() => {
     document.title = t.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t.intro);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t.title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t.intro);
   }, [t]);
 
   const term = query.trim().toLowerCase();
@@ -130,7 +87,7 @@ function Portal() {
     if (id === "services") setQuery("");
     requestAnimationFrame(() => {
       document.getElementById(id)?.focus({ preventScroll: true });
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     });
   };
 
@@ -189,7 +146,7 @@ function Portal() {
         />
       </div>
 
-      <EcosystemRibbon items={ribbonItems} />
+      <EcosystemRibbon label={t.highlights} items={ribbonItems} />
 
       <main id="content" tabIndex={-1}>
         <div className="lp-tools">
@@ -276,7 +233,7 @@ function Portal() {
         )}
       </main>
 
-      <PortalFooter topLabel={t.top} onTop={() => jump("start")} />
+      <PortalFooter language={state.language} directory={t.directory} topLabel={t.top} onTop={() => jump("start")} />
     </div>
   );
 }

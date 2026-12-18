@@ -355,6 +355,10 @@ async fn security_and_ratelimit_middleware(
         }
     }
 
+    let private_route = is_api_or_sub
+        || path == "/account"
+        || path.starts_with("/account/")
+        || (path == "/" && req.uri().query().is_some());
     let mut resp = next.run(req).await;
     let headers = resp.headers_mut();
     headers.insert(
@@ -366,6 +370,12 @@ async fn security_and_ratelimit_middleware(
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
+    if private_route {
+        headers.insert(
+            header::HeaderName::from_static("x-robots-tag"),
+            HeaderValue::from_static("noindex, nofollow"),
+        );
+    }
     if is_api_or_sub {
         headers.insert(
             header::CACHE_CONTROL,

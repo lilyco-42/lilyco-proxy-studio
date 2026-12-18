@@ -10,11 +10,12 @@ export interface EcosystemStatItem {
 
 export interface EcosystemRibbonProps {
   items: EcosystemStatItem[];
+  label: string;
 }
 
-export function EcosystemRibbon({ items }: EcosystemRibbonProps) {
+export function EcosystemRibbon({ items, label }: EcosystemRibbonProps) {
   return (
-    <section className="lp-ribbon" aria-label="Ecosystem highlights">
+    <section className="lp-ribbon" aria-label={label}>
       {items.map((item, idx) => (
         <PortalLink
           key={item.href + idx}

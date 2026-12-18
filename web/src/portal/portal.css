@@ -344,6 +344,7 @@ body {
   color: var(--ink);
 }
 .lp footer {
+  flex-wrap: wrap;
   border-top: 1px solid var(--stroke);
   color: var(--muted);
   padding: 20px 0;

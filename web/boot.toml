@@ -1,4 +1,6 @@
 [zh]
+account="Lilyco 统一账号登录"
+account_intro="使用一个 Lilyco 账号登录墨页漫画、Lyco Music 和抠图作品库，管理会员与订阅。"
 tutorial="订阅教程"
 loading="正在载入应用…"
 studio="正在打开订阅中心…"
@@ -7,6 +9,8 @@ retry="重新加载"
 slow="网络较慢，仍在连接。"
 error="页面未能载入，请重试。"
 [en]
+account="Sign in to Lilyco"
+account_intro="Use one Lilyco account for Moji Comics, Lyco Music and Cutout Gallery, and manage your memberships and subscriptions."
 tutorial="Setup guide"
 loading="Loading apps…"
 studio="Opening subscriptions…"

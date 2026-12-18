@@ -2,7 +2,7 @@
 declare const __BOOT__: Record<
   "en" | "zh",
   Record<
-    "tutorial" | "loading" | "studio" | "home" | "retry" | "slow" | "error",
+    "account" | "account_intro" | "tutorial" | "loading" | "studio" | "home" | "retry" | "slow" | "error",
     string
   >
 >;

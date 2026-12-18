@@ -1,0 +1,123 @@
+.lp header .lc-trigger {
+  flex-shrink: 0;
+  color: #fff4dc;
+  background: #ffffff0c;
+  border: 1px solid #ffffff4a;
+  border-radius: 24px;
+  padding: 6px 12px;
+  font-size: 14px;
+  --lc-line: #ffffff54;
+}
+.lp header .lc-trigger:hover {
+  background: #ffffff20;
+}
+.lp header .lc-input button,
+.tutorial nav .lc-input button {
+  display: grid;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: var(--lc-dim);
+}
+.lp[data-lilyco-theme] .lp-night .lc-input input:focus-visible,
+.tutorial[data-lilyco-theme] .lc-input input:focus-visible {
+  outline: none;
+}
+/* Clarity uses the host surface and sky tone, including keyboard selection. */
+.lc-dialog .lc-menu[data-mode="dark"] {
+  --lc-paper: #19233c;
+  --lc-panel: #141e35;
+  --lc-line: #35435e;
+  --lc-ink: #fff6e5;
+  --lc-dim: #bdc7de;
+  --lc-accent: #ffda98;
+  --lc-soft: #38384b;
+}
+.lc-dialog .lc-menu[data-mode="light"] {
+  --lc-paper: #fffdf7;
+  --lc-panel: #faf6ed;
+  --lc-line: #e3dccd;
+  --lc-ink: #1b294c;
+  --lc-dim: #535e75;
+  --lc-accent: #74450e;
+  --lc-soft: #faebcf;
+}
+.lp[data-sky="tide"] .lc-menu[data-mode="dark"] {
+  --lc-paper: #14273c;
+  --lc-panel: #102135;
+  --lc-accent: #a3e1ff;
+  --lc-soft: #244460;
+}
+.lp[data-sky="tide"] .lc-menu[data-mode="light"] {
+  --lc-paper: #f9fcff;
+  --lc-panel: #eff6fc;
+  --lc-line: #d5e3ee;
+  --lc-accent: #165581;
+  --lc-soft: #dceefa;
+}
+.lp[data-sky="rose"] .lc-menu[data-mode="dark"] {
+  --lc-paper: #282138;
+  --lc-panel: #211b31;
+  --lc-line: #483c56;
+  --lc-accent: #ffc0ce;
+  --lc-soft: #503248;
+}
+.lp[data-sky="rose"] .lc-menu[data-mode="light"] {
+  --lc-paper: #fffbfb;
+  --lc-panel: #fcf1f3;
+  --lc-line: #ead9de;
+  --lc-accent: #8d3451;
+  --lc-soft: #fae3e9;
+}
+.lc-dialog .lc-menu:focus-within {
+  border-color: color-mix(in srgb, var(--lc-accent) 36%, var(--lc-line));
+}
+.lc-dialog [aria-selected="true"] .lc-icon {
+  color: inherit;
+}
+.lc-dialog [cmdk-list] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lc-line) transparent;
+}
+.lc-dialog [cmdk-input] {
+  caret-color: var(--lc-accent);
+}
+@media (forced-colors: active) {
+  .lc-dialog [cmdk-item][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+@media (min-width: 941px) and (max-width: 1200px) {
+  .lp header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .lp header nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .lp header .lyco-preferences {
+    width: 100%;
+  }
+  .lp header .lyco-preferences select {
+    flex: 1;
+    max-width: none;
+  }
+  .lp header .lc-trigger {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 480px) {
+  header .lc-trigger kbd,
+  .tutorial nav .lc-trigger kbd {
+    display: none;
+  }
+  header .lc-trigger {
+    font-size: 13px;
+    gap: 6px;
+    padding: 6px 9px;
+  }
+}
