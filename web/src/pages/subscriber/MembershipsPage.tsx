@@ -36,7 +36,7 @@ function readHashParams(): URLSearchParams {
 }
 
 export function MembershipsPage({ subToken }: { subToken: string }) {
-  const { ecoPoints, setEcoPoints, refreshWallet } = useWallet(subToken, true);
+  const { ecoPoints, setEcoPoints, walletBalance, refreshWallet } = useWallet(subToken, true);
   const initialParams = readHashParams();
   const highlightSku = initialParams.get("sku") || "";
   const [catalogState, store] = useState<"loading" | "ready" | "error">(
@@ -47,6 +47,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
   const [ordersError, reportOrdersError] = useState(false);
   const [ecoSkus, setEcoSkus] = useState<EcosystemSku[]>([]);
   const [redeemingSku, setRedeemingSku] = useState<string | null>(null);
+  const [pendingSku, setPendingSku] = useState<EcosystemSku | null>(null);
   const redeemKeys = useRef(new Map<string, string>());
   const [orders, setOrders] = useState<MembershipOrder[]>([]);
   const [activation, setActivation] = useState("");
@@ -95,18 +96,17 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
     return () => controller.abort();
   }, [attempt]);
 
-  const handleRedeemEcosystem = async (sku: EcosystemSku) => {
+  const requestRedeemEcosystem = (sku: EcosystemSku) => {
     if (!subToken) {
-      toast.error("请先登录账号后再兑换");
+      toast.info("请先登录或注册账号后再兑换");
+      location.assign("/account/?from=memberships");
       return;
     }
-    if (
-      !window.confirm(
-        `使用 ${sku.points_cost} 实付积分兑换「${sku.name}（${sku.duration_days} 天）」？`,
-      )
-    ) {
-      return;
-    }
+    setPendingSku(sku);
+  };
+
+  const handleRedeemEcosystem = async (sku: EcosystemSku) => {
+    if (!subToken) return;
     setRedeemingSku(sku.sku);
     const key = redeemKeys.current.get(sku.sku) ?? crypto.randomUUID();
     redeemKeys.current.set(sku.sku, key);
@@ -129,6 +129,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
         throw new Error(data?.message || `兑换失败（${res.status}）`);
       }
       redeemKeys.current.delete(sku.sku);
+      setPendingSku(null);
       setActivation(data.fulfill_redirect_url);
       void refreshWallet().catch(() =>
         toast.warning("兑换已成功，请刷新页面查看余额。"),
@@ -271,14 +272,14 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
                         <button
                           type="button"
                           disabled={redeemingSku !== null}
-                          onClick={() => void handleRedeemEcosystem(sku)}
+                          onClick={() => requestRedeemEcosystem(sku)}
                         >
                           {redeemingSku === sku.sku
                             ? "兑换中…"
                             : "用积分兑换并前往激活"}
                         </button>
                       ) : (
-                        <a href="/account/?from=memberships">登录后兑换</a>
+                        <a href="/account/?from=memberships">登录 / 注册后兑换</a>
                       )
                     }
                   />
@@ -287,6 +288,64 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
             </section>
           );
         })
+      )}
+
+      {!subToken && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#75d6b2]/25 bg-[#142620] p-4 text-sm text-[#d9f3e8]">
+          <div>
+            <p className="font-semibold text-white">尚未登录 Lilyco 账号</p>
+            <p className="mt-0.5 text-[#a9d5c5]">
+              请先登录或用邮箱验证码注册账号，即可使用积分兑换应用会员。
+            </p>
+          </div>
+          <a
+            href="/account/?from=memberships"
+            className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-semibold text-[#171717] hover:bg-white/90"
+          >
+            登录 / 注册 →
+          </a>
+        </section>
+      )}
+
+      {pendingSku && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-confirm-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#242424] p-5 text-[#ececec] shadow-2xl">
+            <h3 id="member-confirm-title" className="text-lg font-semibold">
+              确认兑换「{pendingSku.name}」
+            </h3>
+            <p className="text-sm text-[#b4b4b4]">
+              本次将使用 <strong className="text-white">{pendingSku.points_cost}</strong>{" "}
+              实付积分兑换 {pendingSku.duration_days} 天会员（当前实付余额：
+              <strong className="text-white">
+                {walletBalance?.paid_balance ?? 0}
+              </strong>
+              ）。
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                disabled={redeemingSku !== null}
+                className="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-[#ececec] hover:bg-white/10 disabled:opacity-50"
+                onClick={() => setPendingSku(null)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={redeemingSku !== null}
+                className="min-h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-white/90 disabled:opacity-50"
+                onClick={() => void handleRedeemEcosystem(pendingSku)}
+              >
+                {redeemingSku !== null ? "兑换中…" : "确认兑换"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
