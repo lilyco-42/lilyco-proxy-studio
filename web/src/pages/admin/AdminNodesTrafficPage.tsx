@@ -22,6 +22,7 @@ import {
   TableTd,
   TableTh,
 } from "../../components/ui";
+import { AdminTelemetrySection } from "./AdminTelemetrySection";
 
 interface AdminNodesTrafficPageProps {
   adminToken: string;
@@ -108,7 +109,9 @@ export function AdminNodesTrafficPage({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <AdminTelemetrySection adminToken={adminToken} />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           label="在线 / 总节点"
           value={`${onlineCount} / ${nodes.length}`}
@@ -280,7 +283,7 @@ export function AdminNodesTrafficPage({
       <Card>
         <CardHeader
           title="用户流量消耗排行 (Top 10)"
-          description="数据来自 /api/v1/admin/users 真实账本（节点级分时流量统计待后端新增接口）"
+          description="数据来自 /api/v1/admin/users 真实账本，上方已接入分布式节点实时心跳与 7 天主域名遥测"
           icon={<HardDrive className="h-4 w-4 text-cyan-400" />}
         />
         <CardContent>

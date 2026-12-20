@@ -145,3 +145,49 @@ export interface NodeProbeResult {
   latency_ms: number;
   action: string;
 }
+
+export type TelemetryAction =
+  | "allow"
+  | "rate_limited"
+  | "blocked"
+  | "quota_exceeded"
+  | (string & {});
+
+export interface NodeHeartbeatRecord {
+  node_id: string;
+  region: string;
+  online_users: number;
+  up_bps: number;
+  down_bps: number;
+  cpu_pct: number;
+  updated_at: number;
+}
+
+export interface TelemetryDomainRecord {
+  domain: string;
+  up_bytes: number;
+  down_bytes: number;
+  peak_bps: number;
+  conn_count: number;
+}
+
+export interface TelemetryEventRecord {
+  id: number;
+  ts: number;
+  node_id: string;
+  sub_id: string;
+  user_id: number | null;
+  domain: string;
+  up_bytes: number;
+  down_bytes: number;
+  peak_bps: number;
+  conn_count: number;
+  action: TelemetryAction;
+}
+
+export interface AdminTelemetryResponse {
+  window_days: number;
+  heartbeats: NodeHeartbeatRecord[];
+  top_domains: TelemetryDomainRecord[];
+  recent_events: TelemetryEventRecord[];
+}
