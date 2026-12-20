@@ -162,11 +162,29 @@ export function useStudioData(): StudioData {
   }, [lockAdmin]);
 
   const fetchPublic = useCallback(async () => {
+    // Signed-out account forms do not need plans, nodes or announcements.
+    // The session change after login triggers the normal data load.
+    if (!subToken && location.pathname === "/account/" && !location.hash) {
+      setPublicLoading(false);
+      return;
+    }
     setPublicLoading(true);
     setPublicError(null);
     try {
       const [p, pl, nd, anns] = await Promise.all([
-        subToken ? proxyApi.getPortal(subToken).catch(() => null) : Promise.resolve(null),
+        subToken
+          ? proxyApi.getPortal(subToken).catch((err) => {
+              const msg = err instanceof Error ? err.message : "";
+              if (/会话无效|重新登录|到期的|E_UNAUTHORIZED|401/.test(msg)) {
+                localStorage.removeItem(WALLET_SESSION_TOKEN);
+                localStorage.removeItem(WALLET_LOGIN_KEY);
+                sessionStorage.removeItem(WALLET_SESSION_TOKEN);
+                setSubToken("");
+                setLoginName("");
+              }
+              return null;
+            })
+          : Promise.resolve(null),
         proxyApi.listPlans(),
         proxyApi.listNodes(),
         proxyApi.listAnnouncements().catch(() => []),

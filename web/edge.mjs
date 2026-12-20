@@ -10,6 +10,11 @@ const pages = new Set([
   "/market/",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
+const CDN_ASSETS = "https://lilyco-d3gxcay0md44930a2-1542625266.tcloudbaseapp.com/account/assets/";
+const rewriteHtml = (html, assetBase) =>
+  html
+    .replaceAll("./assets/", assetBase)
+    .replaceAll("https://lilyco42.top/assets/lilyco-icon.png", assetBase + "lilyco-icon.png");
 
 export default {
   async fetch(request, env) {
@@ -32,10 +37,21 @@ export default {
     // The SPA moves /account/?from=x to /?from=x#/home, so the root with a
     // query string is a page too, not an origin request.
     const queryPage = pathname === "/" && search !== "";
-    if (["GET", "HEAD"].includes(request.method) && (accountPage || queryPage)) {
+    if (["GET", "HEAD"].includes(request.method) && (accountPage || queryPage || pathname === "/")) {
       const index = new URL("/", request.url);
       const response = await env.ASSETS.fetch(new Request(index, request));
-      const output = new Response(response.body, response);
+      // Keep the existing mainland CDN route. Elsewhere the current TLS
+      // connection can carry compressed, immutable chunks without a second DNS lookup.
+      const country = request.cf?.country ?? request.headers.get("CF-IPCountry");
+      const base = country === "CN" ? CDN_ASSETS : "/assets/";
+      const body = rewriteHtml(await response.text(), base);
+      const output = new Response(request.method === "HEAD" ? null : body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+      output.headers.delete("ETag");
+      output.headers.set("Content-Length", String(new TextEncoder().encode(body).length));
       output.headers.set("X-Lilyco-Delivery", "worker");
       output.headers.set("X-Content-Type-Options", "nosniff");
       output.headers.set("X-Frame-Options", "DENY");

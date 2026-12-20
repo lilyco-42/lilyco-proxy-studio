@@ -89,6 +89,7 @@ const labels = {
   enable: "恢复主站账号",
   revoke: "撤销主站登录",
   "vpn.extend": "专线延长 30 天",
+  "points.adjust": "调整积分",
   "moji.cancel": "取消墨页会员",
 };
 
@@ -513,6 +514,7 @@ function Account({
   const [revision, refresh] = useState(0);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [points, setPoints] = useState("");
   const [choice, choose] = useState<{ kind: string; title: string }>();
   useEffect(() => {
     const controller = new AbortController();
@@ -540,6 +542,11 @@ function Account({
   }, [id, token, revision]);
   async function confirm() {
     if (!choice || !data || busy || reason.trim().length < 2) return;
+    const delta = Math.trunc(Number(points));
+    if (choice.kind === "points.adjust" && (!Number.isFinite(delta) || delta === 0)) {
+      toast.error("请填写非零的积分数（正数增加，负数扣减）");
+      return;
+    }
     setBusy(true);
     try {
       await request(
@@ -552,6 +559,7 @@ function Account({
             expected: data.enabled,
             until: choice.kind === "vpn.extend" ? data.expires : apps?.until,
             previous: apps?.tier,
+            points: choice.kind === "points.adjust" ? delta : undefined,
           }),
         },
         token,
@@ -565,6 +573,7 @@ function Account({
       setBusy(false);
       choose(undefined);
       setReason("");
+      setPoints("");
       refresh((n) => n + 1);
     }
   }
@@ -577,6 +586,7 @@ function Account({
         className={button}
         onClick={() => {
           setReason("");
+          setPoints("");
           choose({ kind, title });
         }}
       >
@@ -681,6 +691,7 @@ function Account({
                 ? action("disable", labels.disable)
                 : action("enable", labels.enable)}
               {data.sessions > 0 && action("revoke", labels.revoke)}
+              {action("points.adjust", labels["points.adjust"])}
               <a
                 className={button}
                 href="/account/?from=password"
@@ -803,10 +814,23 @@ function Account({
                     ? "账号将无法登录主站，现有主站登录会话将失效。"
                     : "本次操作会写入管理记录。"}
               </p>
+              {choice.kind === "points.adjust" && (
+                <label className="mt-4 block">
+                  积分数（正数增加，负数扣减）
+                  <input
+                    autoFocus
+                    type="number"
+                    step={1}
+                    className={field + " mt-2 w-full"}
+                    value={points}
+                    onChange={(e) => setPoints(e.target.value)}
+                  />
+                </label>
+              )}
               <label className="mt-4 block">
                 操作原因
                 <input
-                  autoFocus
+                  autoFocus={choice.kind !== "points.adjust"}
                   className={field + " mt-2 w-full"}
                   value={reason}
                   maxLength={160}
@@ -850,12 +874,13 @@ export function AdminAccountsPage(props: Props) {
   });
   const [scope, setScope] = useState("directory");
   const paid = new Map<number, OrderRecord>();
+  const paidVpn = new Map<number, OrderRecord>();
   for (const o of props.orders)
-    if (
-      o.status === "paid" &&
-      o.created_at > (paid.get(o.user_id)?.created_at ?? -1)
-    )
-      paid.set(o.user_id, o);
+    if (o.status === "paid") {
+      if (o.created_at > (paid.get(o.user_id)?.created_at ?? -1)) paid.set(o.user_id, o);
+      if (o.traffic_gb > 0 && o.created_at > (paidVpn.get(o.user_id)?.created_at ?? -1))
+        paidVpn.set(o.user_id, o);
+    }
   const since = Date.now() / 1000 - 86400;
   const icons = [UsersRound, UserRoundPlus, Fingerprint, ShoppingBag];
   const groups = [
@@ -873,10 +898,16 @@ export function AdminAccountsPage(props: Props) {
     {
       key: "paid",
       label: "近期套餐买家 · VPN",
-      people: props.users.filter((u) => paid.has(u.id)),
+      people: props.users
+        .filter((u) => paidVpn.has(u.id))
+        .sort(
+          (a, b) =>
+            (paidVpn.get(b.id)?.created_at ?? 0) - (paidVpn.get(a.id)?.created_at ?? 0),
+        ),
     },
   ];
   const group = groups.find((g) => g.key === scope);
+  const orderFor = (id: number) => (scope === "paid" ? paidVpn.get(id) : paid.get(id));
   const [filters, setFilters] = useState(initial);
   const [revision, recheck] = useState(0);
   const filtering = Object.values(filters).some(Boolean);
@@ -1140,14 +1171,19 @@ export function AdminAccountsPage(props: Props) {
                     </p>
                   </div>
                   <div>
-                    {row.id && paid.has(row.id) ? (
+                    {row.id && orderFor(row.id) ? (
                       <>
                         <span className="font-medium text-[#a0e7ce]">
-                          已购 · {paid.get(row.id)?.plan_name}
+                          已购 · {orderFor(row.id)?.plan_name}
                         </span>
+                        {(orderFor(row.id)?.traffic_gb ?? 0) > 0 && (
+                          <p className={note}>
+                            VPN · {orderFor(row.id)?.traffic_gb} GB ·{" "}
+                            {orderFor(row.id)?.duration_days} 天
+                          </p>
+                        )}
                         <p className={note}>
-                          VPN · {paid.get(row.id)?.traffic_gb} GB ·{" "}
-                          {paid.get(row.id)?.duration_days} 天
+                          下单于 {date(orderFor(row.id)?.created_at)}
                         </p>
                       </>
                     ) : (

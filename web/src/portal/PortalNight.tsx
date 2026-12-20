@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
 import { entries, appCount, destinations } from "./catalog";
-import { usePreferences, type PreferenceLabels } from "./preferences";
+import type { usePreferences } from "./preferences";
+import { portalCopy } from "./copy";
 import { type IrisTone } from "./iris/IrisScene";
 import { PortalLink, RouteSignal } from "./iris/RouteSignal";
 import { EcosystemRibbon } from "./components/EcosystemRibbon";
@@ -16,42 +16,15 @@ import "./theme.css";
 import "./portal.css";
 import "./portal-motion.css";
 
-// TOML mirrors the existing app catalog followed by Studio links.
-type Copy = PreferenceLabels & {
-  opening: string;
-  slow: string;
-  explore: string;
-  palette: string;
-  tones: string[];
-  top: string;
-  home: string;
-  headline: string;
-  app_hosts: string[];
-  app_tags: string[];
-  service_tags: string[];
-  ribbon_values: string[];
-  ribbon_labels: string[];
-  ribbon_descs: string[];
-} & Record<
-    | "title"
-    | "intro"
-    | "search"
-    | "clear"
-    | "empty"
-    | "results"
-    | "apps"
-    | "directory"
-    | "highlights"
-    | "services"
-    | "skip",
-    string
-  > & { names: string[]; details: string[] };
 
-declare const __PORTAL__: Record<"zh" | "en", Copy>;
-
-function Portal() {
-  const state = usePreferences();
-  const t = __PORTAL__[state.language];
+export function PortalNight({
+  state,
+  onStyle,
+}: {
+  state: ReturnType<typeof usePreferences>;
+  onStyle: () => void;
+}) {
+  const t = portalCopy[state.language];
   const [tone, setTone] = useState<IrisTone>("dusk");
   const [toneTick, setToneTick] = useState(0);
   const [query, setQuery] = useState("");
@@ -66,7 +39,7 @@ function Portal() {
 
   const term = query.trim().toLowerCase();
   const matches = entries.filter(({ id }) =>
-    Object.values(__PORTAL__).some((copy) =>
+    Object.values(portalCopy).some((copy) =>
       [copy.names[id], copy.details[id]].some((text) =>
         text.toLowerCase().includes(term),
       ),
@@ -233,10 +206,15 @@ function Portal() {
         )}
       </main>
 
-      <PortalFooter language={state.language} directory={t.directory} topLabel={t.top} onTop={() => jump("start")} />
+      <PortalFooter
+        language={state.language}
+        directory={t.directory}
+        topLabel={t.top}
+        onTop={() => jump("start")}
+        styleLabel={t.style_moji}
+        onStyle={onStyle}
+      />
     </div>
   );
 }
 
-const root = document.getElementById("root");
-if (root) createRoot(root).render(<Portal />);

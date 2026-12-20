@@ -1,3 +1,4 @@
+import { preloadRoutes } from "./preload";
 import { dictionary } from "./locale-build";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -27,7 +28,7 @@ export default defineConfig({
     __CLIENT_GUIDE__: JSON.stringify(clientGuide),
     __RESOURCE_CATALOG__: JSON.stringify(resourceCatalog),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadRoutes()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

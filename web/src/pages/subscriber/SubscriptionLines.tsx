@@ -1,69 +1,349 @@
-import { useState } from "react";
-import { Copy } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Copy, RefreshCw, Zap, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import { API_BASE, copyText, formatBytes, formatDate, request, type SubscriptionLine } from "../../api";
+import {
+  copyText,
+  formatBytes,
+  formatDate,
+  request,
+  proxyApi,
+  type SubscriptionLine,
+} from "../../api";
+import {
+  probeEntry,
+  subscriptionOrigins,
+  subscriptionLinks,
+  subscriptionForFormat,
+  subscriptionImportUrl,
+} from "../../lib/subscription";
+
+export function lineStatus(s: SubscriptionLine) {
+  if (!s.enabled) return "已停用";
+  if (s.paused) return "已暂停";
+  if (!s.expires) return "尚未开通";
+  if (s.expires <= Date.now() / 1000) return "已到期";
+  if (s.total > 0 && s.used >= s.total) return "流量已耗尽";
+  return "运行中";
+}
+const tips = {
+  已停用: "请联系管理员核实停用原因。",
+  已暂停: "恢复后即可重新导入，暂停不会延长有效期。",
+  尚未开通: "此订阅没有生效的套餐，请选择其他有效订阅或新购套餐。",
+  已到期: "有效期已结束，请续费或新购套餐。",
+  流量已耗尽: "本期流量已用完，请更换订阅或新购套餐。",
+};
+const actionClass =
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 text-sm hover:bg-white/5 disabled:opacity-50";
+type Health = number | "检测中" | "不可用" | "超时";
+
+const entryLabels = ["主入口", "西雅图", "香港"];
+const pending = (): Health[] => subscriptionOrigins.map(() => "检测中");
+
+function useEntries() {
+  const [round, retry] = useState(0);
+  const [health, set] = useState<Health[]>(pending);
+  useEffect(() => {
+    let active = true;
+    set(pending());
+    const controllers = subscriptionOrigins.map((origin, i) => {
+      const c = new AbortController();
+      const timer = setTimeout(() => c.abort(), 5500);
+      function update(value: Health) {
+        if (active) set((old) => old.map((v, j) => (i === j ? value : v)));
+      }
+      void probeEntry(origin, c.signal)
+        .then(update, () => update(c.signal.aborted ? "超时" : "不可用"))
+        .finally(() => clearTimeout(timer));
+      return c;
+    });
+    return () => {
+      active = false;
+      controllers.forEach((c) => c.abort());
+    };
+  }, [round]);
+  return { health, retry: () => retry((n) => n + 1) };
+}
+
+function Actions({
+  line,
+  health,
+}: {
+  line: SubscriptionLine;
+  health: Health[];
+}) {
+  const [manual, show] = useState<number | null>(null);
+  const [preferred, choose] = useState<number | null>(null);
+  const links = subscriptionLinks(line.path);
+  if (!links.length) return <p>链接缺失，请刷新页面。</p>;
+  const fastest = health.reduce<number>((best, value, i) => {
+    const prior = health[best];
+    return typeof value === "number" &&
+      (typeof prior !== "number" || value < prior)
+      ? i
+      : best;
+  }, 0);
+  const index = preferred ?? fastest;
+  const backup =
+    typeof health[2] === "number" &&
+    (typeof health[1] !== "number" || health[2] <= health[1])
+      ? 2
+      : 1;
+  const deepLink = subscriptionImportUrl(
+    subscriptionForFormat(links[index], "clash"),
+    "verge",
+  );
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="grid grid-cols-2 gap-2">
+        {["主", "备用"].map((label, i) => (
+          <button
+            key={label}
+            className={actionClass}
+            onClick={async () =>
+              show(
+                (await copyText(links[i ? backup : 0], label + "订阅链接"))
+                  ? null
+                  : i
+                    ? backup
+                    : 0,
+              )
+            }
+          >
+            <Copy size={14} />
+            复制{label}链接
+          </button>
+        ))}
+      </div>
+      {manual !== null && (
+        <input
+          aria-label="手动复制订阅链接"
+          className="w-full rounded-lg bg-black/30 p-3 text-sm"
+          readOnly
+          value={links[manual]}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
+      <div className="flex flex-wrap gap-2">
+        <select
+          aria-label="导入入口"
+          value={preferred ?? "auto"}
+          className="min-h-11 rounded-xl border border-white/15 bg-[#222] px-2 text-sm"
+          onChange={(e) =>
+            choose(e.target.value === "auto" ? null : Number(e.target.value))
+          }
+        >
+          <option value="auto">自动 · {entryLabels[index]}</option>
+          <option value="0">主入口</option>
+          <option value="1">西雅图</option>
+          <option value="2">香港</option>
+        </select>
+        <a
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#75d6b2] px-3 text-sm font-semibold text-[#102a21] hover:brightness-110"
+          href={deepLink}
+          rel="noreferrer"
+        >
+          <Zap size={16} />
+          导入 Clash Verge
+        </a>
+      </div>
+    </div>
+  );
+}
 
 type Props = {
   lines: SubscriptionLine[];
   token: string;
   refresh: () => Promise<void>;
-  resetMain: () => Promise<void>;
 };
-
-export function SubscriptionLines({ lines, token, refresh, resetMain }: Props) {
+export function SubscriptionLines({ lines, token, refresh }: Props) {
+  const { health, retry } = useEntries();
   const [busy, setBusy] = useState(false);
-  async function change(line: SubscriptionLine, action: "rename" | "pause" | "resume" | "reset") {
+  async function change(
+    line: SubscriptionLine,
+    action: "rename" | "reset" | "pause" | "resume",
+  ) {
     if (busy) return;
-    if (action === "reset" && line.main) return resetMain();
-    const label = action === "rename" ? window.prompt("订阅名称（最多 32 字，留空恢复默认）", line.label) : undefined;
+    const label =
+      action === "rename"
+        ? window.prompt("订阅名称（最多 32 字，留空恢复默认）", line.label)
+        : undefined;
     if (label === null) return;
-    if (action === "reset" && !window.confirm("重置后此链接和设备凭据失效，需重新导入。其他订阅不变。")) return;
-    if (action === "pause" && !window.confirm("暂停后，使用此订阅的设备将在节点同步后停止联网。到期时间不变。")) return;
+    if (
+      action === "reset" &&
+      !window.confirm(
+        line.main
+          ? "重置主订阅会撤销旧链接、历史别名和其他登录会话。所有使用主订阅的设备都需重新导入，独立订阅不变。确认重置？"
+          : "重置后，这份订阅的主、备用链接立即失效，节点同步后旧设备凭证失效。所有使用它的设备都需重新导入。确认重置？",
+      )
+    )
+      return;
+    if (
+      action === "pause" &&
+      !window.confirm("节点同步后设备将停止联网，到期时间不变。确认暂停？")
+    )
+      return;
     setBusy(true);
     try {
-      await request("/api/v1/me/subscriptions/change", {method:"POST",body:JSON.stringify({id:line.id,sub_token:token,action,label})});
+      if (line.main) await proxyApi.resetMySecurity(token);
+      else
+        await request("/api/v1/me/subscriptions/change", {
+          method: "POST",
+          body: JSON.stringify({
+            id: line.id,
+            sub_token: token,
+            action,
+            label,
+          }),
+        });
       await refresh();
-      toast.success(action === "reset" ? "链接已更新，请重新导入客户端" : "订阅已更新");
+      toast.success(
+        action === "reset" ? "已重置，请在设备上重新导入" : "订阅已更新",
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "更新失败，请刷新重试");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
-  return <section className="space-y-4">
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">独立订阅 · {lines.length} 份</h2>
-      <a href="#/vpn/plans" className="text-sm text-[#75d6b2] hover:underline">＋ 新购订阅</a>
-    </div>
-    <p className="text-sm leading-6 text-[#b4b4b4]">每份独立计量，用完后不会扣用其他订阅。原链接仍可用，主链接可登录账号，请勿分享。</p>
-    <div className="grid gap-4 lg:grid-cols-2">
-      {lines.map((s,i) => {
-        const url = window.location.origin + API_BASE + s.path;
-        const status = s.paused ? "已暂停" : s.expires <= Date.now()/1000 ? "已到期" :
-          s.used >= s.total ? "已用完" : !s.enabled ? "已停用" : "运行中";
-        const name = s.label || (s.main ? "主订阅" : "订阅 " + String(i+1).padStart(2,"0"));
-        return <article key={s.id} className="min-w-0 rounded-2xl border border-white/10 bg-[#222] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="break-all font-semibold">{name} <span className="text-sm font-normal text-[#b4b4b4]">· {s.plan}{s.main && s.label ? " · 主链接" : ""}</span></h3>
-            <span className={status==="运行中" ? "text-xs text-[#75d6b2]" : "text-xs text-amber-300"}>{status}</span>
-          </div>
-          <p className="mt-2 text-xs text-[#b4b4b4]">{formatDate(s.expires)} 到期{s.order_suffix && " · 订单尾号 " + s.order_suffix}</p>
-          <div className="mt-5 flex flex-wrap justify-between gap-1 text-sm tabular-nums">
-            <span>剩余 {formatBytes(Math.max(0,s.total-s.used))}</span>
-            <span className="text-[#b4b4b4]">已用 {formatBytes(s.used)} / {formatBytes(s.total)}</span>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full bg-[#75d6b2]" style={{width:Math.min(100,100*s.used/Math.max(1,s.total))+"%"}} />
-          </div>
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#171717] p-2 pl-3">
-            <input aria-label={name+"订阅链接"} className="min-w-0 flex-1 truncate bg-transparent font-mono text-xs text-[#b4b4b4]" readOnly value={url} onFocus={e=>e.target.select()} />
-            <button className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-2 text-xs font-medium text-black" onClick={()=>copyText(url,name+"链接")}><Copy size={14}/>复制</button>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-5 text-xs text-[#ccc]">
-            <button disabled={busy} className="py-2 hover:underline" onClick={()=>change(s,"rename")}>重命名</button>
-            <button disabled={busy} className="py-2 hover:underline" onClick={()=>change(s,s.paused?"resume":"pause")}>{s.paused?"恢复":"暂停"}</button>
-            <button disabled={busy} className="py-2 hover:underline" onClick={()=>change(s,"reset")}>重置链接</button>
-          </div>
-        </article>;
-      })}
-    </div>
-  </section>;
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">我的订阅 · {lines.length} 份</h2>
+        <a
+          href="#/vpn/plans"
+          className="text-sm text-[#75d6b2] hover:underline"
+        >
+          ＋ 新购订阅
+        </a>
+      </div>
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+        <div
+          className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm"
+          aria-live="polite"
+        >
+          {health.map((h, i) => (
+            <span key={i}>
+              {entryLabels[i]}{" "}
+              <span
+                className={
+                  typeof h === "number" ? "text-[#75d6b2]" : "text-amber-300"
+                }
+              >
+                {typeof h === "number" ? "可用 · " + h + " ms" : h}
+              </span>
+            </span>
+          ))}
+          <button
+            className="ml-auto inline-flex min-h-10 items-center gap-1.5 text-xs"
+            onClick={retry}
+          >
+            <RefreshCw size={14} />
+            重新检测
+          </button>
+        </div>
+        <p className="text-xs leading-5 text-[#b4b4b4]">
+          {health.every((h) => h !== "检测中" && typeof h !== "number")
+            ? "浏览器未连通所有入口，请切换网络后重试。"
+            : "检测结果来自当前浏览器。客户端导入失败时，请切换入口或手动复制。"}
+        </p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {lines.map((s, i) => {
+          const status = lineStatus(s);
+          const name =
+            s.label ||
+            (s.main ? "主订阅" : "独立订阅 " + (i + (lines[0].main ? 0 : 1)));
+          return (
+            <article
+              key={s.id}
+              className="min-w-0 rounded-2xl border border-white/10 bg-[#222] p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="break-all font-semibold">
+                  {name}{" "}
+                  <span className="text-sm font-normal text-[#b4b4b4]">
+                    · {s.plan}
+                  </span>
+                </h3>
+                <span
+                  className={
+                    status === "运行中"
+                      ? "text-xs text-[#75d6b2]"
+                      : "text-xs text-amber-300"
+                  }
+                >
+                  {status}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-[#b4b4b4]">
+                {s.expires > 0 && formatDate(s.expires) + " 到期"}
+                {s.order_suffix && " · 订单尾号 " + s.order_suffix}
+              </p>
+              {s.expires > 0 && (
+                <div className="mt-4 space-y-2 text-sm tabular-nums">
+                  <div className="flex flex-wrap justify-between gap-1">
+                    <span>
+                      {s.total > 0
+                        ? "剩余 " + formatBytes(Math.max(0, s.total - s.used))
+                        : "不限流量"}
+                    </span>
+                    <span className="text-[#b4b4b4]">
+                      已用 {formatBytes(s.used)}
+                      {s.total > 0 && " / " + formatBytes(s.total)}
+                    </span>
+                  </div>
+                  {s.total > 0 && (
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full bg-[#75d6b2]"
+                        style={{
+                          width: Math.min(100, (100 * s.used) / s.total) + "%",
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+              {status === "运行中" ? (
+                <Actions key={s.path} line={s} health={health} />
+              ) : (
+                <p className="mt-4 text-sm text-amber-200">{tips[status]}</p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-x-4 text-xs text-[#ccc]">
+                {!s.main && (
+                  <>
+                    <button
+                      disabled={busy}
+                      className="min-h-10 hover:underline"
+                      onClick={() => change(s, "rename")}
+                    >
+                      重命名
+                    </button>
+                    <button
+                      disabled={busy}
+                      className="min-h-10 hover:underline"
+                      onClick={() => change(s, s.paused ? "resume" : "pause")}
+                    >
+                      {s.paused ? "恢复" : "暂停"}
+                    </button>
+                  </>
+                )}
+                <button
+                  disabled={busy}
+                  className="inline-flex min-h-10 items-center gap-1 hover:text-rose-300"
+                  onClick={() => change(s, "reset")}
+                >
+                  <ShieldAlert size={14} />
+                  重置订阅凭证
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <p className="text-xs leading-5 text-[#b4b4b4]">
+        订阅链接包含设备凭证，主订阅链接还可用于登录。请勿分享完整链接或带有链接的截图。
+      </p>
+    </section>
+  );
 }
