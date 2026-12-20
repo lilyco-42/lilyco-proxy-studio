@@ -167,6 +167,7 @@ export function App() {
         onNavigate={navigate}
         loading={data.publicLoading || data.adminLoading}
         onRefresh={() => void data.refreshAll()}
+        signedIn={Boolean(data.subToken)}
         username={data.portal?.user.username}
         adminAuthed={data.adminAuthed}
         onAdminLogout={data.lockAdmin}

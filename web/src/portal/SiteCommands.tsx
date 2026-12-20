@@ -1,3 +1,5 @@
+import { useNavigation } from "../lib/navigation";
+import type { LucideIcon } from "lucide-react";
 import {
   CommandPalette,
   commandLabels,
@@ -34,11 +36,15 @@ declare const __PORTAL__: Record<
   }
 >;
 
-// Only public destinations are searchable. Never index session data, order IDs or admin actions.
+// Never put session data, order IDs or credentials in search labels or history.
 export function SiteCommands({
   state,
   onNavigate,
+  signedIn = false,
+  adminNav = [],
 }: {
+  signedIn?: boolean;
+  adminNav?: { path: RoutePath; label: string; icon: LucideIcon }[];
   state?: ReturnType<typeof usePreferences>;
   onNavigate?: (path: RoutePath) => void;
 }) {
@@ -46,18 +52,39 @@ export function SiteCommands({
   const mode = state?.mode ?? "dark";
   const t = __PORTAL__[language];
   const other = language === "zh" ? "en" : "zh";
-  const commands: ClarityCommand[] = entries.map(({ id, href, Icon }) => ({
-    id: href,
-    label: t.names[id],
-    group: id < appCount ? t.apps : t.services,
-    keywords: [__PORTAL__[other].names[id]],
-    icon: <Icon />,
-    run: () => {
-      if (onNavigate && href.startsWith("/#/"))
-        onNavigate(href.slice(2) as RoutePath);
-      else location.assign(href);
-    },
-  }));
+  const nodes = useNavigation(signedIn);
+  const commands: ClarityCommand[] = entries
+    .filter(({ href }) => !href.startsWith("/#/"))
+    .map(({ id, href, Icon }) => ({
+      id: href,
+      label: t.names[id],
+      group: id < appCount ? t.apps : t.services,
+      keywords: [__PORTAL__[other].names[id]],
+      icon: <Icon />,
+      run: () => location.assign(href),
+    }));
+  for (const node of nodes) {
+    const Icon = node.icon;
+    if ("path" in node) {
+      const legacy = entries.find(entry => entry.href === node.id);
+      const aliases = legacy ? [__PORTAL__.zh.names[legacy.id], __PORTAL__.en.names[legacy.id]] : [];
+      commands.push({
+        id: node.id,
+        label: language === "zh" ? node.label : node.english,
+        group: t.services,
+        keywords: [node.label, node.english, ...aliases, ...(node.keywords ?? [])],
+        icon: <Icon />,
+        run: () => onNavigate ? onNavigate(node.path) : location.assign("/#" + node.path),
+      });
+    } else {
+      commands.push({ ...node, id: "action:" + node.id, group: t.actions, icon: <Icon /> });
+    }
+  }
+  if (onNavigate) {
+    for (const { path, label, icon: Icon } of adminNav) {
+      commands.push({ id: "/#" + path, label, group: "管理后台", icon: <Icon />, run: () => onNavigate(path) });
+    }
+  }
   commands.push(
     {
       id: "directory",
@@ -110,7 +137,7 @@ export function SiteCommands({
       triggerLabel={t.commands}
       labels={commandLabels[language]}
       mode={mode}
-      historyKey="lyco.portal.commands.v1"
+      historyKey={adminNav.length ? "lyco.admin.commands.v1" : "lyco.portal.commands.v1"}
     />
   );
 }

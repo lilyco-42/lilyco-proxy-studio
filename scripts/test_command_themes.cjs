@@ -22,6 +22,7 @@ function luminance(css) {
       reducedMotion: "reduce",
     });
     await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "星夜版首页" }).click();
     const backgrounds = new Set(),
       selections = new Set();
     for (const mode of ["dark", "light"]) {
