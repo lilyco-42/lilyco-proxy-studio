@@ -28,3 +28,7 @@
 ## 订阅入门
 
 分享 /?setup=verge 可直达独立教程。示意画面由 Lilyco 自行绘制，未嵌入桌面客户端代码。按钮只改变组件状态，不访问订阅接口、系统代理或剪贴板。按 [Clash Verge Rev 的订阅页](https://github.com/clash-verge-rev/clash-verge-rev/blob/ee8f770/src/pages/profiles.tsx) 和 [中文文案](https://github.com/clash-verge-rev/clash-verge-rev/blob/ee8f770/src/locales/zh/profiles.json) 核对操作。真实下载、复制和一键导入仍由 /#/guide 负责。
+
+## 源站代理选型
+
+[香港节点 Pingclair 与 Caddy 对照报告](https://github.com/lilyco-42/proxy-protocol-bench/tree/6689e1fe4f4017fbaec325f57791ea68a665c763/reports/pingclair-vs-caddy)记录了同机 HTTP/2 和 HTTP/3 压测。HTTP/3 小响应代理吞吐量提升 62.9%，但未压缩 JS 的 P99 延迟上升。建议先对小响应接口灰度，验证证书续签和真实访问延迟，并保留 Caddy 回滚路径。
