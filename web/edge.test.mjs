@@ -131,7 +131,7 @@ test("subscription UI and tutorial use the same fresh SPA shell without forwardi
       } },
     });
     assert.equal(res.headers.get("Cache-Control"), "no-cache");
-    assert.match(await res.text(), /tcloudbaseapp\.com\/account\/assets\/index-[\w-]+\.js/);
+    assert.match(await res.text(), /"\/assets\/index-[\w-]+\.js"/);
   }
 });
 
