@@ -41,6 +41,12 @@ export function VpnPlansPage({
   const [couponCheck, setCouponCheck] = useState<CouponCheck | null>(null);
   const couponRequest = useRef(0);
   const [checkingOut, setCheckingOut] = useState<number | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    plan: PlanRecord;
+    points: number;
+    reference: string;
+    coupon: string;
+  } | null>(null);
   const checkoutAttempt = useRef<{
     key: string;
     reference: string;
@@ -85,6 +91,19 @@ export function VpnPlansPage({
   };
 
   const handleCheckout = async (plan: PlanRecord) => {
+    if (!subToken) {
+      toast.info("请先登录或注册 Lilyco 账号后再开通套餐");
+      location.assign("/account/?from=vpn");
+      return;
+    }
+    if (showWallet && !canQuote) {
+      toast.warning(
+        walletError
+          ? "钱包余额读取失败，请先刷新页面或前往钱包页查看"
+          : "正在读取钱包余额，请稍候再点击",
+      );
+      return;
+    }
     setCheckingOut(plan.id);
     try {
       if (showWallet) {
@@ -92,36 +111,49 @@ export function VpnPlansPage({
         const key = `${plan.code}:${coupon}`;
         if (checkoutAttempt.current?.key !== key) {
           const quote = await wallet.price(subToken, plan.code, coupon);
-          if (
-            !window.confirm(
-              `使用 ${quote.data.points} 个实付积分兑换「${plan.name}」？`,
-            )
-          )
-            return;
           checkoutAttempt.current = {
             key,
             reference: crypto.randomUUID(),
             points: quote.data.points,
           };
         }
-        const order = await wallet.purchase(subToken, {
-          plan_code: plan.code,
-          coupon,
+        setPendingConfirm({
+          plan,
+          points: checkoutAttempt.current.points,
           reference: checkoutAttempt.current.reference,
-          max_points: checkoutAttempt.current.points,
+          coupon,
         });
-        checkoutAttempt.current = null;
-        setCouponInput("");
-        setCouponCheck(null);
-        toast.success(
-          order.data.node_delivery === "delivered"
-            ? "套餐已开通"
-            : "套餐已支付，节点正在同步",
-        );
-        await Promise.allSettled([onRefresh(), refreshWallet()]);
         return;
       }
       throw new Error("当前仅支持钱包余额开通，请先前往钱包充值。");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "发起支付失败");
+    } finally {
+      setCheckingOut(null);
+    }
+  };
+
+  const confirmPurchase = async () => {
+    if (!pendingConfirm) return;
+    const { plan, points, reference, coupon } = pendingConfirm;
+    setCheckingOut(plan.id);
+    try {
+      const order = await wallet.purchase(subToken, {
+        plan_code: plan.code,
+        coupon,
+        reference,
+        max_points: points,
+      });
+      checkoutAttempt.current = null;
+      setPendingConfirm(null);
+      setCouponInput("");
+      setCouponCheck(null);
+      toast.success(
+        order.data.node_delivery === "delivered"
+          ? "套餐已开通"
+          : "套餐已支付，节点正在同步",
+      );
+      await Promise.allSettled([onRefresh(), refreshWallet()]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "发起支付失败");
     } finally {
@@ -277,19 +309,18 @@ export function VpnPlansPage({
                 ]}
                 action={
                   showWallet && !subToken ? (
-                    <a href="/account/?from=vpn">登录后开通</a>
+                    <a href="/account/?from=vpn">登录 / 注册后开通</a>
                   ) : (
                     <button
                       type="button"
                       disabled={
                         checkingOut !== null ||
-                        couponCheck?.status === "checking" ||
-                        (showWallet && !canQuote)
+                        couponCheck?.status === "checking"
                       }
                       onClick={() => void handleCheckout(plan)}
                     >
                       {checkingOut === plan.id
-                        ? "创建订单中…"
+                        ? "处理中…"
                         : showWallet
                           ? "用钱包开通"
                           : "立即开通"}
@@ -300,6 +331,90 @@ export function VpnPlansPage({
             );
           })}
         </PlanTierGrid>
+      )}
+
+      {!subToken && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#75d6b2]/25 bg-[#142620] p-4 text-sm text-[#d9f3e8]">
+          <div>
+            <p className="font-semibold text-white">尚未登录 Lilyco 账号</p>
+            <p className="mt-0.5 text-[#a9d5c5]">
+              请先登录或用邮箱验证码免费注册账号，充值实付积分后即可一键开通套餐。
+            </p>
+          </div>
+          <a
+            href="/account/?from=vpn"
+            className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-semibold text-[#171717] hover:bg-white/90"
+          >
+            登录 / 注册 →
+          </a>
+        </section>
+      )}
+
+      {pendingConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vpn-confirm-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#242424] p-5 text-[#ececec] shadow-2xl">
+            <h3 id="vpn-confirm-title" className="text-lg font-semibold">
+              确认开通「{pendingConfirm.plan.name}」
+            </h3>
+            <p className="text-sm text-[#b4b4b4]">
+              本次将扣除 <strong className="text-white">{pendingConfirm.points}</strong>{" "}
+              实付积分（当前实付余额：
+              <strong className="text-white">
+                {walletBalance?.paid_balance ?? 0}
+              </strong>
+              ）。
+            </p>
+            {(walletBalance?.paid_balance ?? 0) < pendingConfirm.points ? (
+              <div className="space-y-3">
+                <p className="rounded-xl border border-[#f5c266]/30 bg-[#f5c266]/10 p-3 text-sm text-[#f5c266]">
+                  实付积分不足，还差{" "}
+                  {pendingConfirm.points - (walletBalance?.paid_balance ?? 0)}{" "}
+                  积分，请先前往钱包充值。
+                </p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-[#ececec] hover:bg-white/10"
+                    onClick={() => setPendingConfirm(null)}
+                  >
+                    取消
+                  </button>
+                  <a
+                    href="#/wallet"
+                    onClick={() => setPendingConfirm(null)}
+                    className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-white/90"
+                  >
+                    前往钱包充值 →
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={checkingOut !== null}
+                  className="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-[#ececec] hover:bg-white/10 disabled:opacity-50"
+                  onClick={() => setPendingConfirm(null)}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={checkingOut !== null}
+                  className="min-h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-white/90 disabled:opacity-50"
+                  onClick={() => void confirmPurchase()}
+                >
+                  {checkingOut !== null ? "正在开通…" : "确认兑换"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
