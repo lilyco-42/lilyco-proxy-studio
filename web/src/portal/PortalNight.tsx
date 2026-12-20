@@ -1,0 +1,220 @@
+import { useEffect, useRef, useState } from "react";
+import { entries, appCount, destinations } from "./catalog";
+import type { usePreferences } from "./preferences";
+import { portalCopy } from "./copy";
+import { type IrisTone } from "./iris/IrisScene";
+import { PortalLink, RouteSignal } from "./iris/RouteSignal";
+import { EcosystemRibbon } from "./components/EcosystemRibbon";
+import { PortalAppCard } from "./components/PortalAppCard";
+import { PortalFooter } from "./components/PortalFooter";
+import { PortalHeader } from "./components/PortalHeader";
+import { PortalHero } from "./components/PortalHero";
+import { PortalSearch } from "./components/PortalSearch";
+import { PortalServiceRow } from "./components/PortalServiceRow";
+import "./iris/iris.css";
+import "./theme.css";
+import "./portal.css";
+import "./portal-motion.css";
+
+
+export function PortalNight({
+  state,
+  onStyle,
+}: {
+  state: ReturnType<typeof usePreferences>;
+  onStyle: () => void;
+}) {
+  const t = portalCopy[state.language];
+  const [tone, setTone] = useState<IrisTone>("dusk");
+  const [toneTick, setToneTick] = useState(0);
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    document.title = t.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", t.intro);
+    document.querySelector('meta[property="og:title"]')?.setAttribute("content", t.title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute("content", t.intro);
+  }, [t]);
+
+  const term = query.trim().toLowerCase();
+  const matches = entries.filter(({ id }) =>
+    Object.values(portalCopy).some((copy) =>
+      [copy.names[id], copy.details[id]].some((text) =>
+        text.toLowerCase().includes(term),
+      ),
+    ),
+  );
+
+  function clear() {
+    setQuery("");
+    input.current?.focus();
+  }
+
+  function handleToneChange(nextTone: IrisTone) {
+    setTone(nextTone);
+    setToneTick((n) => n + 1);
+  }
+
+  const jump = (id: string) => {
+    if (id === "services") setQuery("");
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.focus({ preventScroll: true });
+      document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    });
+  };
+
+  const ribbonHrefs = [
+    destinations[0],
+    destinations[1],
+    destinations[2],
+    "/#/resources",
+  ];
+
+  const ribbonItems = t.ribbon_values.map((value, i) => ({
+    value,
+    label: t.ribbon_labels[i] ?? "",
+    desc: t.ribbon_descs[i] ?? "",
+    href: ribbonHrefs[i] ?? "/#/home",
+  }));
+
+  return (
+    <div
+      className="lp"
+      data-lilyco-theme="moji"
+      data-mode={state.mode}
+      data-sky={tone}
+    >
+      <RouteSignal loading={t.opening} slow={t.slow} />
+      <a
+        href="#content"
+        className="lp-skip"
+        onClick={(e) => {
+          e.preventDefault();
+          input.current?.focus();
+        }}
+      >
+        {t.skip}
+      </a>
+
+      <div className="lp-night">
+        <PortalHeader
+          state={state}
+          labels={t}
+          tutorialLabel={__BOOT__[state.language].tutorial}
+          apiDocsLabel={t.names[destinations.indexOf("/docs")]}
+          onJump={jump}
+        />
+        <PortalHero
+          headline={t.headline}
+          intro={t.intro}
+          exploreLabel={t.explore}
+          subscriptionLabel={t.names[destinations.indexOf("/#/home")]}
+          paletteLabel={t.palette}
+          toneLabels={t.tones}
+          tone={tone}
+          toneTick={toneTick}
+          onToneChange={handleToneChange}
+          onExplore={() => jump("apps")}
+        />
+      </div>
+
+      <EcosystemRibbon label={t.highlights} items={ribbonItems} />
+
+      <main id="content" tabIndex={-1}>
+        <div className="lp-tools">
+          <h2 id="apps" tabIndex={-1}>
+            {t.apps}
+          </h2>
+          <PortalSearch
+            inputRef={input}
+            value={query}
+            placeholder={t.search}
+            clearLabel={t.clear}
+            onChange={setQuery}
+            onClear={clear}
+          />
+        </div>
+
+        <div role="status">
+          {term &&
+            (matches.length
+              ? t.results.replace("{n}", String(matches.length))
+              : t.empty)}
+        </div>
+
+        {term ? (
+          <section className="lp-grid">
+            {matches.map((entry, idx) => (
+              <PortalAppCard
+                key={entry.href}
+                id={entry.id}
+                href={entry.href}
+                name={t.names[entry.id]}
+                detail={t.details[entry.id]}
+                host={entry.id < appCount ? t.app_hosts[entry.id] : undefined}
+                tag={
+                  entry.id < appCount
+                    ? t.app_tags[entry.id]
+                    : t.service_tags[entry.id - appCount]
+                }
+                delayMs={idx * 45}
+                Icon={entry.Icon}
+              />
+            ))}
+          </section>
+        ) : (
+          <>
+            <section aria-labelledby="apps" className="lp-grid">
+              {entries.slice(0, appCount).map((entry, idx) => (
+                <PortalAppCard
+                  key={entry.href}
+                  id={entry.id}
+                  href={entry.href}
+                  name={t.names[entry.id]}
+                  detail={t.details[entry.id]}
+                  host={t.app_hosts[entry.id]}
+                  tag={t.app_tags[entry.id]}
+                  delayMs={idx * 75}
+                  Icon={entry.Icon}
+                />
+              ))}
+            </section>
+
+            <PortalLink className="lp-how" href="/?setup=verge">
+              {__BOOT__[state.language].tutorial} ↗
+            </PortalLink>
+
+            <h2 id="services" tabIndex={-1}>
+              {t.services}
+            </h2>
+            <section aria-labelledby="services" className="lp-grid lp-services">
+              {entries.slice(appCount).map((entry, idx) => (
+                <PortalServiceRow
+                  key={entry.href}
+                  id={entry.id}
+                  href={entry.href}
+                  name={t.names[entry.id]}
+                  detail={t.details[entry.id]}
+                  tag={t.service_tags[idx]}
+                  delayMs={idx * 45}
+                  Icon={entry.Icon}
+                />
+              ))}
+            </section>
+          </>
+        )}
+      </main>
+
+      <PortalFooter
+        language={state.language}
+        directory={t.directory}
+        topLabel={t.top}
+        onTop={() => jump("start")}
+        styleLabel={t.style_moji}
+        onStyle={onStyle}
+      />
+    </div>
+  );
+}
+

@@ -1,0 +1,100 @@
+/* Portal Moji home page layout refinements on top of @lyco-team/lilyco-ui/moji.css */
+
+.lm-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  padding: 10px 14px;
+  background: var(--moji-text);
+  color: var(--moji-canvas);
+  border-radius: var(--moji-radius);
+  font-weight: 600;
+  z-index: 20;
+}
+.lm-skip:focus {
+  left: 16px;
+  top: 12px;
+}
+
+.lm-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--moji-control);
+  border: 1px solid var(--moji-line);
+  color: var(--moji-text);
+}
+
+.lm-chip {
+  font: inherit;
+  cursor: pointer;
+}
+
+.lm-icon {
+  min-width: 36px;
+  padding-inline: 10px;
+}
+
+.lm-hero {
+  padding: 36px 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lm-kicker {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--moji-muted);
+  letter-spacing: 0.04em;
+}
+
+.lm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.lm-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.lm-status {
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--moji-muted);
+  margin-top: -12px;
+}
+.lm-status:empty {
+  display: none;
+}
+
+.lm-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lm-link:hover {
+  color: var(--moji-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .lm-hero {
+    padding: 24px 0 20px;
+  }
+}

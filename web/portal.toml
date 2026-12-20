@@ -1,4 +1,8 @@
 [zh]
+kicker="漫画 · 音乐 · 创作"
+lead="一个账号，连接阅读、音乐与创作。"
+style_moji="简洁版首页"
+style_night="星夜版首页"
 commands="快捷搜索"
 actions="快捷操作"
 switch_dark="切换到深色模式"
@@ -42,6 +46,10 @@ ribbon_labels=["墨页漫画馆藏","音乐歌单同步","高精去背作品库"
 ribbon_descs=["阅读优先 · 无干扰排版","跨端收藏 · 即点即听","透明通道 · 一键导出","一账号畅游全部服务"]
 
 [en]
+kicker="Comics · Music · Art"
+lead="One account for reading, music and making."
+style_moji="Minimal home"
+style_night="Starry home"
 commands="Quick search"
 actions="Actions"
 switch_dark="Switch to dark mode"

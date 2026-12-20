@@ -164,3 +164,87 @@
     }
   }
 }
+
+/* Moji home page: neutral light/dark adaptive trigger & frosted-glass palette. */
+.lm .lc-trigger {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--moji-text);
+  background: var(--moji-control);
+  border: 1px solid var(--moji-line);
+  --lc-line: var(--moji-line);
+  --lc-dim: var(--moji-muted);
+  --lc-ink: var(--moji-text);
+}
+.lm .lc-trigger:hover {
+  background: var(--moji-hover);
+}
+.lm .lc-input button {
+  display: grid;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: var(--lc-dim);
+}
+.lm .lc-input input:focus-visible {
+  outline: none;
+}
+.lm .lc-dialog {
+  box-shadow: 0 20px 64px rgb(0 0 0 / 32%), 0 2px 10px rgb(0 0 0 / 12%);
+}
+.lm .lc-dialog::backdrop {
+  background: rgb(0 0 0 / 28%);
+}
+.lm[data-mode="light"] .lc-dialog {
+  box-shadow: 0 20px 56px rgb(0 0 0 / 14%), 0 2px 10px rgb(0 0 0 / 6%);
+}
+.lm[data-mode="light"] .lc-dialog::backdrop {
+  background: rgb(0 0 0 / 16%);
+}
+.lm .lc-dialog .lc-menu[data-mode="dark"] {
+  --lc-paper: #242424;
+  --lc-panel: #1b1b1b;
+  --lc-line: rgb(255 255 255 / 14%);
+  --lc-ink: #ececec;
+  --lc-dim: #b4b4b4;
+  --lc-accent: #ffffff;
+  --lc-soft: rgb(255 255 255 / 11%);
+}
+.lm .lc-dialog .lc-menu[data-mode="light"] {
+  --lc-paper: #ffffff;
+  --lc-panel: #f5f5f5;
+  --lc-line: rgb(0 0 0 / 12%);
+  --lc-ink: #191919;
+  --lc-dim: #535353;
+  --lc-accent: #191919;
+  --lc-soft: rgb(0 0 0 / 7%);
+}
+.lm .lc-dialog .lc-menu:focus-within {
+  border-color: color-mix(in srgb, var(--lc-ink) 26%, var(--lc-line));
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .lm .lc-trigger {
+      background: color-mix(in srgb, var(--moji-control) 72%, transparent);
+      -webkit-backdrop-filter: blur(12px) saturate(130%);
+      backdrop-filter: blur(12px) saturate(130%);
+    }
+    .lm .lc-dialog {
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      backdrop-filter: blur(24px) saturate(140%);
+    }
+    .lm .lc-dialog .lc-menu[data-mode="dark"] {
+      --lc-paper: rgb(32 32 32 / 76%);
+      --lc-panel: rgb(0 0 0 / 18%);
+      background: linear-gradient(145deg, rgb(255 255 255 / 6%), transparent 55%), var(--lc-paper);
+    }
+    .lm .lc-dialog .lc-menu[data-mode="light"] {
+      --lc-paper: rgb(255 255 255 / 78%);
+      --lc-panel: rgb(0 0 0 / 4%);
+      background: linear-gradient(145deg, rgb(255 255 255 / 65%), transparent 55%), var(--lc-paper);
+    }
+  }
+}

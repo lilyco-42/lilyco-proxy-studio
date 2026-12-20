@@ -1,12 +1,10 @@
-import { SubscriptionLines } from "./SubscriptionLines";
+import { SubscriptionLines, lineStatus } from "./SubscriptionLines";
 import { AccountPassword } from "./AccountPassword";
 import { WALLET_SESSION_TOKEN, WALLET_LOGIN_KEY } from "../../lib/useStudioData";
-import { Copy, Smartphone } from "lucide-react";
+import { Smartphone } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
-  API_BASE,
-  copyText,
   formatBytes,
   formatDate,
   proxyApi,
@@ -76,7 +74,7 @@ export function HomePage({
       try {
         const url = new URL(token);
         const path = url.pathname.match(/^\/(?:proxy-studio\/)?(?:studio\/api\/sub|panel\/api\/sub|api\/sub|sub)\/([^/]+)(?:\/[^/]+)?\/?$/);
-        token = path ? decodeURIComponent(path[1]) : "";
+        token = path ? decodeURIComponent(path[1]) : url.searchParams.get("token") || "";
       } catch { token = ""; }
     }
     if (!token || /[\s/?#]/.test(token)) {
@@ -175,11 +173,14 @@ export function HomePage({
     );
   }
 
-  const lines = portal.subscriptions ?? [];
+  const lines = portal.subscriptions?.length ? portal.subscriptions : [{
+    id:0, main:true, label:"", plan:portal.user.plan_name, paused:false, enabled:portal.user.enabled,
+    used:portal.used_bytes, total:portal.user.total_bytes, expires:portal.user.expire_at,
+    path:portal.sub_path, order_suffix:null
+  }];
   const multi = lines.length > 1;
-  const isRunning = multi ? lines.some(s=>s.enabled && s.used<s.total && s.expires>Date.now()/1000)
-    : portal.user.enabled && portal.remaining_bytes > 0 && portal.user.expire_at>Date.now()/1000;
-  const fullSubUrl = `${window.location.origin}${API_BASE}${portal.sub_path}`;
+  const active = lines.filter(s=>lineStatus(s)==="运行中");
+  const isRunning = active.length > 0;
 
   const handleCancelOrder = async (orderNo: string) => {
     try {
@@ -188,17 +189,6 @@ export function HomePage({
       await onRefresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "取消订单失败");
-    }
-  };
-
-  const handleResetMySub = async () => {
-    if (!window.confirm("重置订阅链接后旧链接立即失效，确认重置？")) return;
-    try {
-      const updated = await proxyApi.resetMySecurity(subToken);
-      onSwitchToken(updated.sub_token);
-      toast.success("已重置专属订阅链接与 UUID，请重新导入客户端");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "重置失败");
     }
   };
 
@@ -218,12 +208,12 @@ export function HomePage({
                 {multi ? "订阅总览" : portal.user.plan_name}
               </h2>
               <Badge tone={isRunning ? "success" : "warning"}>
-                {isRunning ? "运行中" : "已暂停"}
+                {multi ? active.length + " / " + lines.length + " 运行中" : lineStatus(lines[0])}
               </Badge>
             </div>
             <p className="mt-2 text-[13px] text-[#9b9b9b]">
               账号 <span className="text-[#ececec]">{loginName || portal.user.username}</span> · {multi ? "最晚到期" : "到期日"}{" "}
-              <span className="text-[#ececec]">{formatDate(portal.user.expire_at)}</span> · 在线节点{" "}
+              <span className="text-[#ececec]">{Math.max(...lines.map(s=>s.expires)) > 0 ? formatDate(Math.max(...lines.map(s=>s.expires))) : "尚未开通"}</span> · 在线节点{" "}
               <span className="text-[#ececec]">{nodes.length}</span> 个
             </p>
           </div>
@@ -236,14 +226,6 @@ export function HomePage({
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
               {clientGuide.title}
             </a>
-            <button
-              type="button"
-              onClick={() => copyText(fullSubUrl, "订阅链接")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/[0.14] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[#ececec] transition hover:bg-white/[0.06]"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              {multi ? "复制主链接" : "复制链接"}
-            </button>
             <button type="button" onClick={onSignOut}
               className="min-h-11 rounded-full border border-white/[0.14] px-4 text-sm text-[#ececec] hover:bg-white/[0.06]">
               退出本浏览器全部应用
@@ -251,62 +233,8 @@ export function HomePage({
           </div>
         </div>
 
-        {/* Clean Thin Usage Bar */}
-        <div className="mt-8 space-y-2.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-            <span className="text-[#9b9b9b]">
-              已用流量{" "}
-              <span className="font-mono font-medium text-[#ececec] tabular-nums">
-                {formatBytes(portal.used_bytes)}
-              </span>{" "}
-              / <span className="font-mono tabular-nums">{formatBytes(portal.user.total_bytes)}</span>
-            </span>
-            <span className="font-mono text-xs text-[#b4b4b4] tabular-nums">
-              剩余 {formatBytes(portal.remaining_bytes)} ({(100 - portal.usage_pct).toFixed(1)}%)
-            </span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                portal.usage_pct > 85 ? "bg-rose-400" : "bg-white/90"
-              }`}
-              style={{ width: `${Math.min(100, Math.max(2, portal.usage_pct))}%` }}
-            />
-          </div>
-        </div>
-
-        {!multi && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#171717] px-4 py-3">
-          <div className="min-w-0 flex-1 font-mono text-xs text-[#d4d4d4] truncate">
-            {fullSubUrl}
-          </div>
-          <div className="flex items-center gap-3 shrink-0 text-xs">
-            <button
-              type="button"
-              onClick={() => copyText(fullSubUrl, "订阅链接")}
-              className="font-medium text-[#ececec] hover:underline"
-            >
-              复制
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleResetMySub()}
-              className="text-[#8e8e8e] hover:text-rose-400"
-            >
-              重置
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("/vpn/plans")}
-              className="font-medium text-[#10a37f] hover:underline"
-            >
-              新购订阅 →
-            </button>
-          </div>
-        </div>)}
       </section>
-
-      {multi && <SubscriptionLines lines={lines} token={subToken} refresh={onRefresh} resetMain={handleResetMySub} />}
+      <SubscriptionLines lines={lines} token={subToken} refresh={onRefresh} />
       <AccountPassword key={subToken} subToken={subToken} loginName={loginName} onSignIn={onSignIn} />
 
       {/* Clean Recent Orders */}

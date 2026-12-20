@@ -16,8 +16,12 @@ const pages = new Set([
   "/robots.txt",
   "/assets/lilyco-icon.png",
   "/llms.txt",
+  "/account/",
+  "/market/",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
+const rewriteHtml = (html, assetBase) =>
+  html.replaceAll("./assets/", assetBase);
 
 export default {
   async scheduled(_event, env) {
@@ -38,6 +42,43 @@ export default {
         return download(request, env.DOWNLOADS, releases.get(pathname));
     }
     const immutable = asset.test(pathname);
+    // The account SPA reads ?from= and its route from the URL, so its page
+    // paths are served the index; its asset paths are served from /assets,
+    // where the build places them (the index references ./assets/...).
+    const accountAsset = pathname.startsWith("/account/assets/")
+      ? pathname.replace("/account/assets/", "/assets/")
+      : null;
+    if (["GET", "HEAD"].includes(request.method) && accountAsset) {
+      const target = new URL(accountAsset, request.url);
+      const response = await env.ASSETS.fetch(new Request(target, request));
+      const output = new Response(response.body, response);
+      output.headers.set("Cache-Control", response.ok ? "public, max-age=31536000, immutable" : "no-cache");
+      return output;
+    }
+    const accountPage = pathname === "/account" || pathname === "/account/";
+    // The SPA moves /account/?from=x to /?from=x#/home, so the root with a
+    // query string is a page too, not an origin request.
+    const queryPage = pathname === "/" && search !== "";
+    if (["GET", "HEAD"].includes(request.method) && (accountPage || queryPage || pathname === "/")) {
+      const index = new URL("/", request.url);
+      const response = await env.ASSETS.fetch(new Request(index, request));
+      // Serve fingerprinted chunks from the same origin (Cloudflare Worker ASSETS)
+      // for all regions so hashed builds never 404 on an unsynced external CDN.
+      const body = rewriteHtml(await response.text(), "/assets/");
+      const output = new Response(request.method === "HEAD" ? null : body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+      output.headers.delete("ETag");
+      output.headers.set("Content-Length", String(new TextEncoder().encode(body).length));
+      output.headers.set("X-Lilyco-Delivery", "worker");
+      output.headers.set("X-Content-Type-Options", "nosniff");
+      output.headers.set("X-Frame-Options", "DENY");
+      output.headers.set("Referrer-Policy", "no-referrer");
+      output.headers.set("Cache-Control", "no-cache");
+      return output;
+    }
     if (
       !["GET", "HEAD"].includes(request.method) ||
       search ||

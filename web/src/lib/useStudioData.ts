@@ -57,6 +57,28 @@ export interface StudioData {
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
 export const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
 export const WALLET_LOGIN_KEY = "lilyco42_wallet_login";
+const CACHE_PLANS_KEY = "lyco.public.plans.v1";
+const CACHE_NODES_KEY = "lyco.public.nodes.v1";
+const CACHE_NEWS_KEY = "lyco.public.news.v1";
+
+function readCachedList<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedList<T>(key: string, items: T[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    /* private mode or quota exceeded */
+  }
+}
 
 /** Reads the saved subscriber token, migrating older session-only storage once. */
 function readSubToken(): string {
@@ -79,10 +101,12 @@ export function useStudioData(route: RoutePath): StudioData {
   const [adminAuthed, setAdminAuthed] = useState(false);
 
   const [portal, setPortal] = useState<SubscriberPortal | null>(null);
-  const [plans, setPlans] = useState<PlanRecord[]>([]);
-  const [nodes, setNodes] = useState<NodeRecord[]>([]);
-  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
-  const [publicLoading, setPublicLoading] = useState(true);
+  const [plans, setPlans] = useState<PlanRecord[]>(() => readCachedList<PlanRecord>(CACHE_PLANS_KEY));
+  const [nodes, setNodes] = useState<NodeRecord[]>(() => readCachedList<NodeRecord>(CACHE_NODES_KEY));
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>(() =>
+    readCachedList<AnnouncementRecord>(CACHE_NEWS_KEY),
+  );
+  const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState<string | null>(null);
 
   const [overview, setOverview] = useState<AdminOverview | null>(null);
@@ -183,18 +207,30 @@ export function useStudioData(route: RoutePath): StudioData {
     const needsNodes = route === "/nodes" || route === "/home";
     const needsPlans = route === "/vpn/plans";
     const needsNews = needsNodes || needsPlans || route === "/guide" || route === "/admin/users";
-    setPublicLoading(true);
+    const hasWarmCache =
+      (!needsPlans || readCachedList<PlanRecord>(CACHE_PLANS_KEY).length > 0) &&
+      (!needsNodes || readCachedList<NodeRecord>(CACHE_NODES_KEY).length > 0);
+    if (!hasWarmCache) setPublicLoading(true);
     setPublicError(null);
     try {
       const [pl, nd, anns] = await Promise.all([
-        needsPlans ? proxyApi.listPlans() : [],
-        needsNodes ? proxyApi.listNodes() : [],
-        needsNews ? proxyApi.listAnnouncements(route === "/admin/users").catch(() => []) : [],
+        needsPlans ? proxyApi.listPlans() : null,
+        needsNodes ? proxyApi.listNodes() : null,
+        needsNews ? proxyApi.listAnnouncements(route === "/admin/users").catch(() => []) : null,
       ]);
       if (revision !== publicRevision.current) return;
-      setPlans(pl);
-      setNodes(nd);
-      setAnnouncements(anns);
+      if (pl) {
+        setPlans(pl);
+        writeCachedList(CACHE_PLANS_KEY, pl);
+      }
+      if (nd) {
+        setNodes(nd);
+        writeCachedList(CACHE_NODES_KEY, nd);
+      }
+      if (anns) {
+        setAnnouncements(anns);
+        if (route !== "/admin/users") writeCachedList(CACHE_NEWS_KEY, anns);
+      }
     } catch (err) {
       if (revision !== publicRevision.current) return;
       const msg = err instanceof Error ? err.message : "加载公共数据失败";

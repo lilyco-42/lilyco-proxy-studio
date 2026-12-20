@@ -66,10 +66,8 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
   };
   for (const path of [
     "/api/v1/me",
-    "/account/",
     "/sub/example",
     "/wallet-api/status",
-    "/?setup=verge",
     "/assets/old-12345678.js",
     "/assets/a.js",
     "/market/api/orders",
@@ -89,6 +87,8 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
   );
   for (const path of [
     "/",
+    "/account/",
+    "/?setup=verge",
     "/robots.txt",
     "/sitemap.xml",
     "/llms.txt",
@@ -148,6 +148,35 @@ test("homepage exposes readable copy, site identity and a cache-revalidated icon
   });
   assert.equal(response.headers.get("Cache-Control"), "no-cache");
   assert.equal(response.headers.get("X-Lilyco-Delivery"), "worker");
+});
+
+test("subscription UI and tutorial use the same fresh SPA shell without forwarding query strings", async () => {
+  for (const path of ["/account/", "/?setup=verge", "/?from=app"]) {
+    const res = await worker.fetch(new Request(origin + path, { headers: { "CF-IPCountry": "CN" } }), {
+      ASSETS: {
+        fetch: async (req) => {
+          assert.equal(req.url, origin + "/");
+          return new Response(read("index.html"));
+        },
+      },
+    });
+    assert.equal(res.headers.get("Cache-Control"), "no-cache");
+    assert.match(await res.text(), /"\/assets\/index-[\w-]+\.js"/);
+  }
+});
+
+test("same-origin shell preloads only selected route dependencies", async () => {
+  const env = { ASSETS: { fetch: async () => new Response(read("index.html")) } };
+  const res = await worker.fetch(new Request(origin + "/account/"), env);
+  const html = await res.text();
+  assert.match(html, /src="\/assets\/index-[\w-]+\.js"/);
+  assert.equal(html.match(/const files=/g)?.length, 1);
+  const routes = JSON.parse(html.match(/const files=(.*);/)[1]);
+  for (const key of ["main", "Portal", "Tutorial"]) {
+    assert.ok(routes[key].some((file) => file.startsWith("/assets/" + key + "-")));
+    assert.ok(!routes[key].some((file) => file.includes("Admin")));
+    for (const file of routes[key]) assert.ok(read(file.slice(1)).length);
+  }
 });
 
 test("campus and market preserve security policies and static release paths", async () => {

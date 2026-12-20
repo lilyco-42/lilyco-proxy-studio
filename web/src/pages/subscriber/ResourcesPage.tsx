@@ -13,7 +13,7 @@ export function ResourcesPage({ onSignOut, ...account }: PasswordProps & { onSig
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`${API_BASE}/api/v1/account/session`, {
+    void fetch(`${API_BASE}/api/v1/account/session?t=${Date.now()}`, {
       cache: "no-store",
       signal: controller.signal,
     }).then(async response => {

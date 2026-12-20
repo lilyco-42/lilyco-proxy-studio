@@ -31,6 +31,12 @@ export async function request<T>(path: string, init?: RequestInit, adminToken?: 
   };
   if (adminToken === ACCOUNT_ADMIN) {
     headers["X-Lilyco-Admin"] = "session";
+    try {
+      const sessionToken = localStorage.getItem("lilyco42_wallet_session");
+      if (sessionToken && !/\s/.test(sessionToken)) headers["Authorization"] = `Bearer ${sessionToken}`;
+    } catch {
+      /* storage unavailable */
+    }
   } else if (adminToken && adminToken.trim() !== "") {
     headers["X-Admin-Token"] = adminToken.trim();
   }

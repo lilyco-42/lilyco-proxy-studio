@@ -1,19 +1,9 @@
 import { lazy, Suspense } from "react";
-import { AdminLabs } from "./pages/admin/AdminLabs";
-import { AdminRolesPage } from "./pages/admin/AdminRolesPage";
-import { AdminAccountsPage, WalletHistory } from "./pages/admin/AdminAccountsPage";
 import { ResourcesPage } from "./pages/subscriber/ResourcesPage";
 import { Toaster, toast } from "sonner";
 import { Layout } from "./components/Layout";
 import { ROUTES, useHashRoute } from "./lib/router";
 import { useStudioData } from "./lib/useStudioData";
-import { AdminAuditPage } from "./pages/admin/AdminAuditPage";
-import { AdminAuthGate } from "./pages/admin/AdminAuthGate";
-import { AdminCommercePage } from "./pages/admin/AdminCommercePage";
-import { AdminNodesTrafficPage } from "./pages/admin/AdminNodesTrafficPage";
-import { AdminOverviewPage } from "./pages/admin/AdminOverviewPage";
-import { AdminPlansPage } from "./pages/admin/AdminPlansPage";
-import { AdminUsersMarketingPage } from "./pages/admin/AdminUsersMarketingPage";
 import { GuidePage } from "./pages/subscriber/GuidePage";
 import { HomePage } from "./pages/subscriber/HomePage";
 import { NodesPage } from "./pages/subscriber/NodesPage";
@@ -22,6 +12,17 @@ import { VpnPlansPage } from "./pages/subscriber/VpnPlansPage";
 import { WalletPage } from "./pages/subscriber/WalletPage";
 import { MembershipsPage } from "./pages/subscriber/MembershipsPage";
 
+const AdminLabs = lazy(() => import("./pages/admin/AdminLabs").then(m => ({default:m.AdminLabs})));
+const AdminRolesPage = lazy(() => import("./pages/admin/AdminRolesPage").then(m => ({default:m.AdminRolesPage})));
+const AdminAccountsPage = lazy(() => import("./pages/admin/AdminAccountsPage").then(m => ({default:m.AdminAccountsPage})));
+const WalletHistory = lazy(() => import("./pages/admin/AdminAccountsPage").then(m => ({default:m.WalletHistory})));
+const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage").then(m => ({default:m.AdminAuditPage})));
+const AdminAuthGate = lazy(() => import("./pages/admin/AdminAuthGate").then(m => ({default:m.AdminAuthGate})));
+const AdminCommercePage = lazy(() => import("./pages/admin/AdminCommercePage").then(m => ({default:m.AdminCommercePage})));
+const AdminNodesTrafficPage = lazy(() => import("./pages/admin/AdminNodesTrafficPage").then(m => ({default:m.AdminNodesTrafficPage})));
+const AdminOverviewPage = lazy(() => import("./pages/admin/AdminOverviewPage").then(m => ({default:m.AdminOverviewPage})));
+const AdminPlansPage = lazy(() => import("./pages/admin/AdminPlansPage").then(m => ({default:m.AdminPlansPage})));
+const AdminUsersMarketingPage = lazy(() => import("./pages/admin/AdminUsersMarketingPage").then(m => ({default:m.AdminUsersMarketingPage})));
 const WitchLab = lazy(() => import("./pages/admin/WitchLab"));
 export function App() {
   const [route, navigate] = useHashRoute();
@@ -173,7 +174,7 @@ export function App() {
         openTicketCount={openTicketCount}
         announcements={data.announcements}
       >
-        {renderPage()}
+        <Suspense fallback={<p role="status">正在加载页面…</p>}>{renderPage()}</Suspense>
       </Layout>
     </>
   );
