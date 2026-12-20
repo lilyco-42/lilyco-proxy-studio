@@ -92,14 +92,14 @@ async function load() {
   el("ledger").hidden=!el("entries").childElementCount;
   const card=await api("paodou/entitlement");
   el("entitlement").textContent=card.active?"有效至 "+new Date(card.expires_at).toLocaleDateString("zh-CN"):"尚未开通或已到期";
-  account.blockBuy=card.active || me.points.paid_balance<450;
-  el("buy").textContent=card.active?"畅跑卡使用中":account.blockBuy?"开通需 450 实付积分":"用 450 实付积分开通";
+  account.blockBuy=card.active || me.points.paid_balance<300;
+  el("buy").textContent=card.active?"畅跑卡使用中":account.blockBuy?"开通需 300 实付积分":"用 300 实付积分开通 120 天";
   el("buy").disabled=account.blockBuy;
   notice("");
 }
 task("refresh","click",load);
 task("buy","click",async()=>{
-  if(account.blockBuy||!confirm("为 "+account.name+" 支付 450 实付积分开通 180 天畅跑卡？"))return;
+  if(account.blockBuy||!confirm("为 "+account.name+" 支付 300 实付积分（30 元）开通 120 天畅跑月卡（买 1 个月送 3 个月）？"))return;
   await api("points/purchase",{product:"paodou_6m"});
   await load();notice("畅跑卡权益已更新。");
 });

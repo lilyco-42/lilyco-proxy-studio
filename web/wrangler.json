@@ -9,7 +9,32 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  "d1_databases": [
+    { "binding": "CATALOG", "database_name": "lilyco-portal-public", "database_id": "0826e4f3-678e-4f72-9768-dd021b773c2a" }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "r2_buckets": [
+    { "binding": "DOWNLOADS", "bucket_name": "lilyco42-portal-downloads" }
+  ],
   "routes": [
+    { "pattern": "https://lilyco42.top/market", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/market/", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/account.html", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/referral.html", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/routes.html", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/routes.css", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/account.css", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/account.js", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/PaDouBuPao-v2.5.1-arm64-v8a.apk", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/PaDouBuPao-v2.5.2-arm64-v8a.apk", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/api/v1/ecosystem/catalog", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/api/v1/account/session", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/api/v1/plans", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/api/v1/nodes", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/api/v1/announcements", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/market/assets/*", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/market/*", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/account/*", "zone_name": "lilyco42.top" },

@@ -1,5 +1,6 @@
+import type { RoutePath } from "./router";
 import { logoutApplications } from "./accountApps";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { showWallet } from "./wallet";
 import {
@@ -56,6 +57,28 @@ export interface StudioData {
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
 export const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
 export const WALLET_LOGIN_KEY = "lilyco42_wallet_login";
+const CACHE_PLANS_KEY = "lyco.public.plans.v1";
+const CACHE_NODES_KEY = "lyco.public.nodes.v1";
+const CACHE_NEWS_KEY = "lyco.public.news.v1";
+
+function readCachedList<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeCachedList<T>(key: string, items: T[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    /* private mode or quota exceeded */
+  }
+}
 
 /** Reads the saved subscriber token, migrating older session-only storage once. */
 function readSubToken(): string {
@@ -71,17 +94,19 @@ function readSubToken(): string {
   return "";
 }
 
-export function useStudioData(): StudioData {
+export function useStudioData(route: RoutePath): StudioData {
   const [subToken, setSubToken] = useState(readSubToken);
   const [loginName, setLoginName] = useState(() => (showWallet ? localStorage.getItem(WALLET_LOGIN_KEY) ?? "" : ""));
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? "");
   const [adminAuthed, setAdminAuthed] = useState(false);
 
   const [portal, setPortal] = useState<SubscriberPortal | null>(null);
-  const [plans, setPlans] = useState<PlanRecord[]>([]);
-  const [nodes, setNodes] = useState<NodeRecord[]>([]);
-  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>([]);
-  const [publicLoading, setPublicLoading] = useState(true);
+  const [plans, setPlans] = useState<PlanRecord[]>(() => readCachedList<PlanRecord>(CACHE_PLANS_KEY));
+  const [nodes, setNodes] = useState<NodeRecord[]>(() => readCachedList<NodeRecord>(CACHE_NODES_KEY));
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>(() =>
+    readCachedList<AnnouncementRecord>(CACHE_NEWS_KEY),
+  );
+  const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState<string | null>(null);
 
   const [overview, setOverview] = useState<AdminOverview | null>(null);
@@ -161,46 +186,60 @@ export function useStudioData(): StudioData {
     else toast.info("本浏览器的主站与三个应用均已退出");
   }, [lockAdmin]);
 
-  const fetchPublic = useCallback(async () => {
-    // Signed-out account forms do not need plans, nodes or announcements.
-    // The session change after login triggers the normal data load.
-    if (!subToken && location.pathname === "/account/" && !location.hash) {
-      setPublicLoading(false);
-      return;
+  // Route changes must not trigger another private subscription lookup.
+  const portalRevision = useRef(0);
+  const [portalLoading, setPortalLoading] = useState(Boolean(subToken));
+  const fetchPortal = useCallback(async () => {
+    const revision = ++portalRevision.current;
+    setPortalLoading(Boolean(subToken));
+    const value = subToken ? await proxyApi.getPortal(subToken).catch(() => null) : null;
+    if (revision === portalRevision.current) {
+      setPortal(value);
+      setPortalLoading(false);
     }
-    setPublicLoading(true);
+  }, [subToken]);
+
+  useEffect(() => { void fetchPortal(); }, [fetchPortal]);
+
+  const publicRevision = useRef(0);
+  const fetchPublic = useCallback(async () => {
+    const revision = ++publicRevision.current;
+    const needsNodes = route === "/nodes" || route === "/home";
+    const needsPlans = route === "/vpn/plans";
+    const needsNews = needsNodes || needsPlans || route === "/guide" || route === "/admin/users";
+    const hasWarmCache =
+      (!needsPlans || readCachedList<PlanRecord>(CACHE_PLANS_KEY).length > 0) &&
+      (!needsNodes || readCachedList<NodeRecord>(CACHE_NODES_KEY).length > 0);
+    if (!hasWarmCache) setPublicLoading(true);
     setPublicError(null);
     try {
-      const [p, pl, nd, anns] = await Promise.all([
-        subToken
-          ? proxyApi.getPortal(subToken).catch((err) => {
-              const msg = err instanceof Error ? err.message : "";
-              if (/会话无效|重新登录|到期的|E_UNAUTHORIZED|401/.test(msg)) {
-                localStorage.removeItem(WALLET_SESSION_TOKEN);
-                localStorage.removeItem(WALLET_LOGIN_KEY);
-                sessionStorage.removeItem(WALLET_SESSION_TOKEN);
-                setSubToken("");
-                setLoginName("");
-              }
-              return null;
-            })
-          : Promise.resolve(null),
-        proxyApi.listPlans(),
-        proxyApi.listNodes(),
-        proxyApi.listAnnouncements().catch(() => []),
+      const [pl, nd, anns] = await Promise.all([
+        needsPlans ? proxyApi.listPlans() : null,
+        needsNodes ? proxyApi.listNodes() : null,
+        needsNews ? proxyApi.listAnnouncements(route === "/admin/users").catch(() => []) : null,
       ]);
-      setPortal(p);
-      setPlans(pl);
-      setNodes(nd);
-      setAnnouncements(anns);
+      if (revision !== publicRevision.current) return;
+      if (pl) {
+        setPlans(pl);
+        writeCachedList(CACHE_PLANS_KEY, pl);
+      }
+      if (nd) {
+        setNodes(nd);
+        writeCachedList(CACHE_NODES_KEY, nd);
+      }
+      if (anns) {
+        setAnnouncements(anns);
+        if (route !== "/admin/users") writeCachedList(CACHE_NEWS_KEY, anns);
+      }
     } catch (err) {
+      if (revision !== publicRevision.current) return;
       const msg = err instanceof Error ? err.message : "加载公共数据失败";
       setPublicError(msg);
       toast.error(msg);
     } finally {
-      setPublicLoading(false);
+      if (revision === publicRevision.current) setPublicLoading(false);
     }
-  }, [subToken]);
+  }, [route]);
 
   const fetchAdmin = useCallback(async (tok: string) => {
     const trimmed = tok.trim();
@@ -243,8 +282,8 @@ export function useStudioData(): StudioData {
   }, []);
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([fetchPublic(), fetchAdmin(adminToken)]);
-  }, [fetchPublic, fetchAdmin, adminToken]);
+    await Promise.all([fetchPortal(), fetchPublic(), fetchAdmin(adminToken)]);
+  }, [fetchPortal, fetchPublic, fetchAdmin, adminToken]);
 
   useEffect(() => {
     void fetchPublic();
@@ -286,7 +325,7 @@ export function useStudioData(): StudioData {
     plans,
     nodes,
     announcements,
-    publicLoading,
+    publicLoading: publicLoading || portalLoading,
     publicError,
     overview,
     adminOrders,

@@ -11,3 +11,8 @@ websearch.log
 __pycache__/
 /web/dist-edge
 /web/.wrangler
+
+/.wrangler
+/web/private/.wrangler
+/web/private/generated
+/web/private/.dev.vars*

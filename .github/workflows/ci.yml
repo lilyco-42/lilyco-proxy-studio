@@ -49,4 +49,6 @@ jobs:
       - run: pnpm --dir web build
       - run: pnpm --dir web run edge
       - run: node --test web/*.test.mjs
+      - run: npm --prefix community ci --ignore-scripts
+      - run: bash scripts/test_private_edge.sh
       - run: npm --prefix desktop test

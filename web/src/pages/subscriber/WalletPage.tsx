@@ -16,7 +16,7 @@ export function WalletPage({ subToken }: { subToken: string }) {
       {walletError && <p role="status" className="text-sm text-[#f5c266]">
         余额读取失败，请勿重复付款。<button type="button" className="underline" onClick={() => void refreshWallet().catch(() => {})}>重新读取</button>
       </p>}
-      {showWallet && (!walletError || walletStatus) && (
+      {showWallet && subToken && (!walletError || walletStatus) && (
         <WalletTopup key={subToken} token={subToken} status={walletStatus}
           balance={walletBalance} onRefresh={refreshWallet} />
       )}

@@ -36,7 +36,17 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
   assert.deepEqual(
     readdirSync(new URL("./dist-edge/", import.meta.url)).sort(),
-    ["apps", "assets", "index.html", "llms.txt", "market", "robots.txt", "sitemap.xml"],
+    [
+      "apps",
+      "assets",
+      "campus",
+      "index.html",
+      "llms.txt",
+      "market",
+      "public-skus.json",
+      "robots.txt",
+      "sitemap.xml",
+    ],
   );
 });
 
@@ -50,8 +60,7 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     ASSETS: {
       fetch: async (req) =>
         new Response("static", {
-          // The staged marketplace contains fingerprinted assets only.
-          status: req.url.endsWith("old-12345678.js") || req.url === origin + "/market/" ? 404 : 200,
+          status: req.url.endsWith("old-12345678.js") ? 404 : 200,
         }),
     },
   };
@@ -61,10 +70,9 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/wallet-api/status",
     "/assets/old-12345678.js",
     "/assets/a.js",
-    "/market/",
     "/market/api/orders",
     "/market/assets/old-12345678.js",
-    "/campus/account.html",
+    "/campus/account.html?unknown",
     "/campus/api/login",
   ]) {
     const request = new Request(origin + path);
@@ -87,6 +95,9 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/apps/en/",
     "/apps/zh/",
     "/assets/new-12345678.css",
+    "/market/",
+    "/campus/account.html",
+    "/campus/",
     "/market/assets/hero-B0Hi-AGL.png",
     "/market/assets/index-12345678.js",
   ]) {
@@ -102,17 +113,34 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
 
 test("homepage exposes readable copy, site identity and a cache-revalidated icon", async () => {
   const html = read("index.html");
-  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  const schema = JSON.parse(
+    html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1],
+  );
   assert.equal(schema["@type"], "WebSite");
   assert.equal(schema.url, origin + "/");
   assert.ok(html.split("<body>")[1].includes(schema.description));
   assert.doesNotMatch(html, /正在载入|重新加载/);
-  assert.match(html, /<div data-nosnippet[^>]*>[\s\S]*?id="ly-retry"[^>]*><\/a><\/div>/);
+  assert.match(
+    html,
+    /<div data-nosnippet[^>]*>[\s\S]*?id="ly-retry"[^>]*><\/a><\/div>/,
+  );
   assert.equal(schema.image, origin + "/assets/lilyco-icon.png");
-  for (const page of [html, read("apps/en/index.html"), read("apps/zh/index.html")]) {
-    assert.ok(page.includes('rel="icon" type="image/png" sizes="512x512" href="' + schema.image + '"'));
+  for (const page of [
+    html,
+    read("apps/en/index.html"),
+    read("apps/zh/index.html"),
+  ]) {
+    assert.ok(
+      page.includes(
+        'rel="icon" type="image/png" sizes="512x512" href="' +
+          schema.image +
+          '"',
+      ),
+    );
   }
-  const icon = readFileSync(new URL("./dist-edge/assets/lilyco-icon.png", import.meta.url));
+  const icon = readFileSync(
+    new URL("./dist-edge/assets/lilyco-icon.png", import.meta.url),
+  );
   assert.equal(icon.readUInt32BE(16), 512);
   assert.equal(icon.readUInt32BE(20), 512);
   const response = await worker.fetch(new Request(schema.image), {
@@ -124,11 +152,13 @@ test("homepage exposes readable copy, site identity and a cache-revalidated icon
 
 test("subscription UI and tutorial use the same fresh SPA shell without forwarding query strings", async () => {
   for (const path of ["/account/", "/?setup=verge", "/?from=app"]) {
-    const res = await worker.fetch(new Request(origin + path, { headers: {"CF-IPCountry":"CN"} }), {
-      ASSETS: { fetch: async req => {
-        assert.equal(req.url, origin + "/");
-        return new Response(read("index.html"));
-      } },
+    const res = await worker.fetch(new Request(origin + path, { headers: { "CF-IPCountry": "CN" } }), {
+      ASSETS: {
+        fetch: async (req) => {
+          assert.equal(req.url, origin + "/");
+          return new Response(read("index.html"));
+        },
+      },
     });
     assert.equal(res.headers.get("Cache-Control"), "no-cache");
     assert.match(await res.text(), /"\/assets\/index-[\w-]+\.js"/);
@@ -137,14 +167,95 @@ test("subscription UI and tutorial use the same fresh SPA shell without forwardi
 
 test("same-origin shell preloads only selected route dependencies", async () => {
   const env = { ASSETS: { fetch: async () => new Response(read("index.html")) } };
-  const res = await worker.fetch(new Request(origin+"/account/"), env);
+  const res = await worker.fetch(new Request(origin + "/account/"), env);
   const html = await res.text();
   assert.match(html, /src="\/assets\/index-[\w-]+\.js"/);
   assert.equal(html.match(/const files=/g)?.length, 1);
   const routes = JSON.parse(html.match(/const files=(.*);/)[1]);
-  for (const key of ["main","Portal","Tutorial"]) {
-    assert.ok(routes[key].some(file=>file.startsWith("/assets/"+key+"-")));
-    assert.ok(!routes[key].some(file=>file.includes("Admin")));
+  for (const key of ["main", "Portal", "Tutorial"]) {
+    assert.ok(routes[key].some((file) => file.startsWith("/assets/" + key + "-")));
+    assert.ok(!routes[key].some((file) => file.includes("Admin")));
     for (const file of routes[key]) assert.ok(read(file.slice(1)).length);
+  }
+});
+
+test("campus and market preserve security policies and static release paths", async () => {
+  const env = {
+    ASSETS: { fetch: async (req) => new Response(new URL(req.url).pathname) },
+  };
+  const market = await worker.fetch(new Request(origin + "/market/"), env);
+  assert.match(
+    market.headers.get("content-security-policy"),
+    /frame-ancestors 'none'/,
+  );
+  assert.equal(market.headers.get("cache-control"), "no-cache, no-transform");
+  for (const page of ["account", "referral", "routes"]) {
+    const response = await worker.fetch(
+      new Request(origin + "/campus/" + page + ".html"),
+      env,
+    );
+    assert.equal(response.headers.get("x-frame-options"), "SAMEORIGIN");
+    assert.equal(await response.text(), "/campus/" + page + "/");
+    assert.equal(
+      read("campus/" + page + "/index.html"),
+      readFileSync(
+        new URL("./public/campus/" + page + ".html", import.meta.url),
+        "utf8",
+      ),
+    );
+  }
+  const { releases } = await import("./downloads.mjs");
+  assert.ok(
+    [...releases].some(
+      ([path, hash]) =>
+        read("campus/index.html").includes(path) &&
+        read("campus/index.html").includes(hash),
+    ),
+  );
+  const config = JSON.parse(
+    readFileSync(new URL("./wrangler.json", import.meta.url)),
+  );
+  for (const path of releases.keys())
+    assert.ok(config.routes.some((r) => r.pattern === origin + path));
+});
+
+test("APK ranges use pinned objects, unknown downloads and missing objects fall back", async (t) => {
+  const { releases } = await import("./downloads.mjs");
+  const [path, hash] = [...releases][0];
+  const back = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("origin"),
+  );
+  const env = {
+    DOWNLOADS: {
+      get: async (key) => {
+        assert.equal(key, "campus/" + hash + ".apk");
+        return {
+          size: 8,
+          body: "abc",
+          httpEtag: '"etag"',
+          range: { offset: 2, length: 3 },
+        };
+      },
+    },
+  };
+  const res = await worker.fetch(
+    new Request(origin + path, { headers: { Range: "bytes=2-4" } }),
+    env,
+  );
+  assert.equal(res.status, 206);
+  assert.equal(res.headers.get("content-range"), "bytes 2-4/8");
+  assert.equal(await res.text(), "abc");
+  assert.equal(back.mock.callCount(), 0);
+  for (const url of [path, "/campus/unlisted.apk"]) {
+    assert.equal(
+      await (
+        await worker.fetch(new Request(origin + url), {
+          DOWNLOADS: { get: async () => null },
+        })
+      ).text(),
+      "origin",
+    );
   }
 });
