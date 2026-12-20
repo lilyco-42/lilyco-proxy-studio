@@ -201,9 +201,10 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
               <p role="status" className="break-all text-sm">验证码已发送至 {email}，{Math.ceil(expiresIn / 60)} 分钟内有效。</p>
               <label htmlFor="email-code" className="block text-base">邮箱验证码</label>
               <input id="email-code" className={inputClass} autoComplete="one-time-code" inputMode="numeric" maxLength={8}
+                placeholder="请输入 6 位数字验证码"
                 value={code} onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} required />
               <div className="flex flex-wrap gap-3">
-                <button className={buttonClass} disabled={busy || code.length !== 8}>{busy ? "正在验证…" : "确认并登录"}</button>
+                <button className={buttonClass} disabled={busy || code.length < 6 || code.length > 8}>{busy ? "正在验证…" : "确认并登录"}</button>
                 <button type="button" className={linkClass} disabled={busy}
                   onClick={() => { setCode(""); setProof(""); setError(""); setChallengeId(""); }}>
                   返回重发
