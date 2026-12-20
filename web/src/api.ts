@@ -1,5 +1,6 @@
 import {
   type AdminOverview,
+  type AdminTelemetryResponse,
   type AnnouncementRecord,
   type AuditLogRecord,
   type CouponRecord,
@@ -14,7 +15,14 @@ import {
 } from "./types";
 
 export * from "./types";
-export { copyText, formatBytes, formatDate, formatDateTime } from "./lib/format";
+export {
+  copyText,
+  formatBps,
+  formatBytes,
+  formatDate,
+  formatDateTime,
+  formatRelativeTime,
+} from "./lib/format";
 
 export const API_BASE =
   (import.meta.env.VITE_API_BASE as string | undefined) ??
@@ -316,4 +324,65 @@ export const proxyApi = {
     request<unknown>(`/api/v1/admin/nodes/${id}`, { method: "DELETE" }, adminToken),
   adminProbeNodes: (adminToken: string) =>
     request<NodeProbeResult[]>("/api/v1/admin/nodes/probe", { method: "POST" }, adminToken),
+  adminTelemetry: async (
+    adminToken: string,
+    opts?: { days?: number; nodeId?: string },
+  ): Promise<AdminTelemetryResponse> => {
+    const params = new URLSearchParams();
+    if (opts?.days) params.set("days", String(opts.days));
+    if (opts?.nodeId && opts.nodeId.trim() !== "") params.set("node_id", opts.nodeId.trim());
+    const qs = params.toString();
+    const path = `/api/v1/admin/telemetry${qs ? `?${qs}` : ""}`;
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (adminToken === ACCOUNT_ADMIN) {
+      headers["X-Lilyco-Admin"] = "session";
+      try {
+        const sessionToken = localStorage.getItem("lilyco42_wallet_session");
+        if (sessionToken && !/\s/.test(sessionToken)) {
+          headers["Authorization"] = `Bearer ${sessionToken}`;
+        }
+      } catch {
+        /* storage unavailable */
+      }
+    } else if (adminToken && adminToken.trim() !== "") {
+      const trimmed = adminToken.trim();
+      headers["X-Admin-Token"] = trimmed;
+      if (!/\s/.test(trimmed)) headers["Authorization"] = `Bearer ${trimmed}`;
+    }
+    const resp = await fetch(`${API_BASE}${path}`, { headers });
+    const body = await resp.text().catch(() => "");
+    type RawTelemetry = Partial<AdminTelemetryResponse> & {
+      ok?: boolean;
+      message?: string;
+      data?: Partial<AdminTelemetryResponse>;
+    };
+    let payload: RawTelemetry | null = null;
+    try {
+      payload = JSON.parse(body) as RawTelemetry | null;
+    } catch {
+      payload = null;
+    }
+    if (!resp.ok) {
+      if (resp.status === 404) throw new Error("遥测接口未开放或资源不存在（404）");
+      if (resp.status === 403) throw new Error("当前账号无遥测查看权限（403）");
+      if (resp.status === 401) {
+        throw new Error(
+          adminToken === ACCOUNT_ADMIN
+            ? "请先登录 Lilyco 账号，再进入后台（401）"
+            : "管理员令牌无效（401）",
+        );
+      }
+      throw new Error(payload?.message ?? `遥测请求失败（HTTP ${resp.status}）`);
+    }
+    if (!payload || payload.ok === false) {
+      throw new Error(payload?.message ?? "遥测接口返回异常");
+    }
+    const source = payload.data ?? payload;
+    return {
+      window_days: Number(source.window_days ?? opts?.days ?? 7),
+      heartbeats: Array.isArray(source.heartbeats) ? source.heartbeats : [],
+      top_domains: Array.isArray(source.top_domains) ? source.top_domains : [],
+      recent_events: Array.isArray(source.recent_events) ? source.recent_events : [],
+    };
+  },
 };
