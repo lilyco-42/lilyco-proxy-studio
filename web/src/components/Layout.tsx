@@ -150,6 +150,19 @@ export function Layout({
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-2.5 py-2">
         {renderNavGroup("服务", subscriberNav)}
+        <div className="space-y-0.5">
+          <div className="px-3 pb-1.5 text-[11px] font-medium text-[#8e8e8e]">创作工坊</div>
+          <a
+            href="https://draw.lilyco42.top/"
+            className="group flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-[#b4b4b4] transition hover:bg-white/[0.05] hover:text-[#ececec]"
+          >
+            <span className="flex items-center gap-2.5">
+              <Sparkles className="h-4 w-4 text-emerald-400" />
+              AI 绘图
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 text-[#8e8e8e] group-hover:text-[#d4d4d4]" />
+          </a>
+        </div>
         {adminAuthed && renderNavGroup("管理后台", adminNav)}
       </nav>
 

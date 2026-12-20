@@ -19,9 +19,18 @@ const services: Service[] = [
   { path: "/guide", label: "使用引导", english: "Client guide", icon: BookOpen, keywords: ["配置", "教程", "shiyongyindao", "syyd"] },
 ];
 
-export const navigation = createCommandRegistry<NavigationNode>(
-  services.map(item => ({ ...item, id: "/#" + item.path })),
-);
+export const navigation = createCommandRegistry<NavigationNode>([
+  ...services.map(item => ({ ...item, id: "/#" + item.path })),
+  {
+    id: "external:ai-image",
+    label: "AI 绘图",
+    icon: Sparkles,
+    keywords: ["生图", "画画", "flux", "nano banana", "draw", "ai绘图", "2x"],
+    run: () => {
+      if (typeof window !== "undefined") window.location.assign("https://draw.lilyco42.top/");
+    },
+  },
+]);
 export function useNavigation(signedIn: boolean) {
   return navigation.useCommands(item => !item.requiresAuth || signedIn);
 }
