@@ -1,10 +1,12 @@
+import { QrCode } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { type WechatIntent, wallet } from "../../lib/wallet";
 
 const button = "inline-flex min-h-11 items-center rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50";
-const select = "min-h-11 max-w-full rounded-lg bg-[#262626] px-3 text-base";
+const select = "min-h-12 min-w-0 max-w-full grow rounded-xl border border-white/15 bg-[#262626] px-3 text-base text-white";
+const primary = "inline-flex min-h-12 grow items-center justify-center gap-2 rounded-xl bg-[#75d6b2] px-4 text-sm font-semibold text-[#09251b] hover:bg-[#92e6c8] disabled:opacity-50";
 
 /** WeChat Pay Native: show a QR code the user scans in the WeChat app. */
 export function WechatTopup({ token, enabled, onRefresh }: {
@@ -122,8 +124,8 @@ export function WechatTopup({ token, enabled, onRefresh }: {
           onChange={(event) => { setAmount(Number(event.target.value)); setIntent(null); }}>
           {tiers.map((fen) => <option value={fen} key={fen}>¥{fen / 100} · {fen / 100 * rate} 积分</option>)}
         </select>
-        {!intent && <button className={button} type="button" disabled={busy || !amount} onClick={() => void start()}>
-          生成微信支付二维码
+        {!intent && <button className={primary} type="button" disabled={busy || !amount} onClick={() => void start()}>
+          <QrCode size={17} />生成微信支付二维码
         </button>}
         {intent && <button className={button} type="button" disabled={busy} onClick={() => void check()}>
           {busy ? "查询中…" : "查询微信订单"}
