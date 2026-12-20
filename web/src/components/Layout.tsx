@@ -1,12 +1,10 @@
+import { useNavigation } from "../lib/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Activity,
-  BookOpen,
   ClipboardList,
   ExternalLink,
-  Globe,
   LayoutDashboard,
-  Library,
   LogOut,
   Megaphone,
   Menu,
@@ -15,8 +13,8 @@ import {
   RefreshCw,
   Server,
   ShieldCheck,
-  Wallet,
   Sparkles,
+  Wallet,
   Users,
   X,
 } from "lucide-react";
@@ -37,6 +35,7 @@ interface LayoutProps {
   onNavigate: (path: RoutePath) => void;
   loading: boolean;
   onRefresh: () => void;
+  signedIn: boolean;
   username?: string;
   adminAuthed: boolean;
   onAdminLogout: () => void;
@@ -51,6 +50,7 @@ export function Layout({
   onNavigate,
   loading,
   onRefresh,
+  signedIn,
   username,
   adminAuthed,
   onAdminLogout,
@@ -63,15 +63,7 @@ export function Layout({
   const meta = ROUTES[route];
   const signingIn = location.pathname === "/account/" && route === "/home";
 
-  const subscriberNav: NavItem[] = [
-    { path: "/resources", label: ROUTES["/resources"].title, icon: Library },
-    { path: "/wallet", label: "钱包充值", icon: Wallet },
-    { path: "/memberships", label: "应用会员", icon: Sparkles },
-    { path: "/home", label: "我的订阅", icon: Activity },
-    { path: "/vpn/plans", label: "VPN 套餐", icon: ShieldCheck },
-    { path: "/nodes", label: "节点状态", icon: Globe },
-    { path: "/guide", label: "使用引导", icon: BookOpen },
-  ];
+  const subscriberNav = useNavigation(signedIn).filter(item => "path" in item);
 
   const adminNav: NavItem[] = [
     { path: "/admin/accounts", label: "统一账号管理", icon: Users },
@@ -224,7 +216,8 @@ export function Layout({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {!signingIn && <SiteCommands onNavigate={handleSelect} />}
+              {!signingIn && <SiteCommands onNavigate={handleSelect} signedIn={signedIn}
+                adminNav={adminAuthed ? adminNav : []} />}
               {username && (
                 <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#2a2a2a] px-3 py-1 text-xs text-[#d4d4d4] md:inline-flex">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#10a37f]" />

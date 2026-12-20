@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { navigation } from "../../lib/navigation";
+import { useState, useEffect, useMemo } from "react";
 import { Copy, RefreshCw, Zap, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -74,6 +75,15 @@ function Actions({
   const [manual, show] = useState<number | null>(null);
   const [preferred, choose] = useState<number | null>(null);
   const links = subscriptionLinks(line.path);
+  const primary = links[0];
+  navigation.useCommand(useMemo(() => line.main && primary ? {
+    id: "subscription.copy",
+    label: "复制主订阅链接",
+    icon: Copy,
+    keywords: ["复制订阅链接", "copy", "fuzhi"],
+    requiresAuth: true,
+    run: () => { void copyText(primary, "主订阅链接").then(ok => show(ok ? null : 0)); },
+  } : null, [line.main, primary]));
   if (!links.length) return <p>链接缺失，请刷新页面。</p>;
   const fastest = health.reduce<number>((best, value, i) => {
     const prior = health[best];

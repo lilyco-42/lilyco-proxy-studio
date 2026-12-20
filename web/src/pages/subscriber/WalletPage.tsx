@@ -1,10 +1,22 @@
-import { Wallet, Gift, Crown, Globe, History } from "lucide-react";
+import { useMemo } from "react";
+import { toast } from "sonner";
+import { navigation } from "../../lib/navigation";
+import { Wallet, RefreshCw, Gift, Crown, Globe, History } from "lucide-react";
 import { showWallet } from "../../lib/wallet";
 import { useWallet } from "../../lib/useWallet";
 import { WalletTopup } from "./WalletTopup";
 
 export function WalletPage({ subToken }: { subToken: string }) {
   const { walletError, walletStatus, walletBalance, refreshWallet, ledger } = useWallet(subToken, true);
+  const refresh = useMemo(() => ({
+    id: "wallet.refresh",
+    label: "刷新钱包余额",
+    icon: RefreshCw,
+    requiresAuth: true,
+    keywords: ["refresh", "余额", "shuaxin"],
+    run: () => { void refreshWallet().catch(() => toast.error("余额刷新失败")); },
+  }), [refreshWallet]);
+  navigation.useCommand(showWallet && subToken ? refresh : null);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <section className="rounded-2xl border border-[#75d6b2]/20 bg-[#142620] p-5">

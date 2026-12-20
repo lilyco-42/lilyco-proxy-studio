@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { KeyRound } from "lucide-react";
+import { navigation } from "../../lib/navigation";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { proxyApi } from "../../api";
 import { Card, CardContent, CardHeader } from "../../components/ui";
@@ -10,6 +12,15 @@ export interface PasswordProps {
 }
 
 export function AccountPassword({ subToken, loginName, onSignIn }: PasswordProps) {
+  const field = useRef<HTMLInputElement>(null);
+  navigation.useCommand(useMemo(() => ({
+    id: "account.password",
+    label: "修改密码",
+    icon: KeyRound,
+    keywords: ["设置密码", "password", "mima"],
+    requiresAuth: true,
+    run: () => field.current?.focus(),
+  }), []));
   const [newPassword, setNewPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordNote, setPasswordNote] = useState("");
@@ -41,7 +52,7 @@ export function AccountPassword({ subToken, loginName, onSignIn }: PasswordProps
         <form onSubmit={setPassword} className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1">
             <label htmlFor="new-password" className="mb-1 block text-sm text-[#b4b4b4]">新密码（至少 8 位）</label>
-            <input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128}
+            <input ref={field} id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128}
               value={newPassword} onChange={(event) => setNewPassword(event.target.value)}
               className="min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base" required />
           </div>
