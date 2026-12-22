@@ -91,8 +91,8 @@ export const proxyApi = {
   listAnnouncements: (live = false) => request<AnnouncementRecord[]>(
     live ? "/api/v1/announcements?live=1" : "/api/v1/announcements",
   ),
-  registerSubscriber: (body: { username: string; email: string; invite_code?: string }) =>
-    request<UserRecord>("/api/v1/auth/register", {
+  registerSubscriber: (body: { username: string; email: string; password?: string; invite_code?: string }) =>
+    request<UserRecord & { login?: string; backend?: string; email_confirmation_required?: boolean }>("/api/v1/auth/register", {
       method: "POST",
       body: JSON.stringify(body),
     }),

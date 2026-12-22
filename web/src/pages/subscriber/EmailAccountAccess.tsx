@@ -7,7 +7,7 @@ interface Turnstile {
     sitekey: string;
     action: string;
     language: string;
-    theme: "dark";
+    theme: "light" | "dark" | "auto";
     size: "compact" | "flexible";
     callback: (token: string) => void;
     "expired-callback": () => void;
@@ -21,14 +21,28 @@ function turnstile() {
   return (window as Window & { turnstile?: Turnstile }).turnstile;
 }
 
-const inputClass = "min-h-11 w-full rounded-lg border border-white/15 bg-[#171717] px-3 text-base";
-const buttonClass = "min-h-11 rounded-lg bg-white px-4 text-base font-medium text-[#171717] disabled:opacity-50";
-const linkClass = "min-h-11 text-center content-center text-base text-[#75d6b2] underline";
+function resolveTurnstileTheme(): "light" | "dark" | "auto" {
+  if (typeof document === "undefined") return "auto";
+  const t = document.documentElement.dataset.theme;
+  if (t === "light" || t === "dark") return t;
+  return "auto";
+}
+
+const inputClass =
+  "min-h-11 w-full rounded-[var(--lyco-radius-sm,8px)] border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container-low)] px-3.5 text-base text-[var(--lyco-sys-on-surface)] placeholder:text-[var(--lyco-sys-on-surface-variant)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lyco-sys-primary)]";
+const buttonClass =
+  "min-h-11 w-full rounded-[var(--lyco-radius-pill,9999px)] bg-[var(--lyco-sys-primary)] px-5 text-base font-medium text-[var(--lyco-sys-on-primary)] transition-opacity disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lyco-sys-primary)]";
+const linkClass =
+  "min-h-11 inline-flex items-center justify-center text-center text-sm font-medium text-[var(--lyco-sys-primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lyco-sys-primary)]";
+const tabListClass =
+  "grid grid-cols-3 gap-1 rounded-[var(--lyco-radius-pill,9999px)] border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container-low)] p-1 mb-5";
+const tabBaseClass =
+  "min-h-10 rounded-[var(--lyco-radius-pill,9999px)] px-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lyco-sys-primary)]";
 const verificationError = "人机验证未完成，请按组件提示重试。";
 /** How long to wait for Turnstile before offering the stricter no-widget path. */
 const ASSISTED_AFTER_MS = 8000;
 
-type Mode = "password" | "email";
+type Mode = "password" | "register" | "email";
 
 export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, login: string) => void }) {
   const challengeElement = useRef<HTMLDivElement>(null);
@@ -36,14 +50,16 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
   const assistedTimer = useRef<number | undefined>(undefined);
   const params = new URLSearchParams(location.search);
   const recovery = params.get("from") === "password";
+  const initialTab = params.get("tab") === "register" ? "register" : recovery ? "email" : "password";
   const recoverParams = new URLSearchParams({ from: "password" });
   for (const key of ["client_id", "state", "code_challenge"]) {
     const value = params.get(key);
     if (value) recoverParams.set(key, value);
   }
   const continuing = recoverParams.size === 4;
-  const [mode, setMode] = useState<Mode>(recovery ? "email" : "password");
+  const [mode, setMode] = useState<Mode>(initialTab);
   const [account, setAccount] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
   const [proof, setProof] = useState("");
@@ -77,7 +93,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
         const element = challengeElement.current;
         if (!active || !element) return;
         const service = turnstile();
-        if (!service) throw new Error("无法加载人机验证");
+        if (!service || !settings.site_key) throw new Error("无法加载人机验证");
         let renderedSize: "compact" | "flexible" | undefined;
         const updateSize = () => {
           const size = element.clientWidth < 300 ? "compact" : "flexible";
@@ -89,7 +105,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
             sitekey: settings.site_key,
             action: settings.action,
             language: "zh-cn",
-            theme: "dark",
+            theme: resolveTurnstileTheme(),
             size,
             callback: (token) => {
               setProof(token);
@@ -146,6 +162,15 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
         onSignIn(session.sub_token, session.login);
         return;
       }
+      if (mode === "register") {
+        const session = await proxyApi.registerSubscriber({
+          username: username.trim(),
+          email: email.trim(),
+          password,
+        });
+        onSignIn(session.sub_token, session.login ?? session.username);
+        return;
+      }
       if (challengeId) {
         const session = await proxyApi.verifyEmailCode(challengeId, code);
         onSignIn(session.sub_token, "");
@@ -154,13 +179,11 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
         setExpiresIn(challenge.expires_in);
         setChallengeId(challenge.challenge_id);
       }
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "请求失败，请稍后重试。");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "请求失败，请稍后重试。");
       if (mode === "email" && !challengeId) {
         setProof("");
         if (widget.current) turnstile()?.reset(widget.current);
-        // If the send was refused because Turnstile could not be verified, allow the
-        // stricter no-widget retry instead of leaving the button disabled.
         setAssisted(true);
       }
     } finally {
@@ -168,70 +191,226 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
     }
   }
 
+  const title =
+    mode === "password"
+      ? "登录 Lilyco 账号"
+      : mode === "register"
+        ? "创建 Lilyco 账号"
+        : recovery
+          ? "找回 Lilyco 账号密码"
+          : "邮箱验证码登录";
+
+  const description =
+    mode === "password"
+      ? "使用已有用户名或邮箱登录，继续访问订阅、墨页、音乐与作品库。"
+      : mode === "register"
+        ? "一个 Lilyco 账号通行全站服务。注册走 Supabase 独立认证通道，稳定不中断。"
+        : recovery && continuing
+          ? "请用原账号绑定的邮箱验证登录，完成后会返回应用。可在 Lilyco 账号中心设置新密码。"
+          : recovery
+            ? "请填写原账号绑定的邮箱。验证后在账号中心设置新密码。使用其他邮箱可能会创建新账号。"
+            : "验证邮箱即可登录 Lilyco 账号，首次使用此邮箱会创建账户。";
+
   return (
-    <Card className="max-w-xl">
-      <CardHeader
-        title={mode === "password" ? "登录 Lilyco 账号" : recovery ? "找回 Lilyco 账号密码" : "邮箱登录或注册"}
-        description={mode === "password"
-          ? "使用已有用户名或邮箱登录，继续访问订阅、墨页、音乐与作品库。"
-          : recovery && continuing ? "请用原账号绑定的邮箱验证登录，完成后会返回应用。可在 Lilyco 账号中心设置新密码。"
-          : recovery ? "请填写原账号绑定的邮箱。验证后在账号中心设置新密码。使用其他邮箱可能会创建新账号。"
-          : "验证邮箱即可登录 Lilyco 账号，首次使用此邮箱会创建账户。"}
-      />
+    <Card className="mx-auto max-w-xl">
+      <CardHeader title={title} description={description} />
       <CardContent>
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <div className={tabListClass} role="tablist" aria-label="账号访问方式">
+          {([
+            ["password", "密码登录"],
+            ["register", "注册新账号"],
+            ["email", "邮箱验证码"],
+          ] as const).map(([key, label]) => {
+            const active = mode === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                disabled={busy}
+                onClick={() => switchMode(key)}
+                className={`${tabBaseClass} ${
+                  active
+                    ? "bg-[var(--lyco-sys-surface-container-highest)] text-[var(--lyco-sys-on-surface)] shadow-xs"
+                    : "text-[var(--lyco-sys-on-surface-variant)] hover:text-[var(--lyco-sys-on-surface)]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={submit} className="flex flex-col gap-3.5">
           {mode === "password" ? (
             <>
-              <label htmlFor="login-account" className="block text-base">用户名或邮箱</label>
-              <input id="login-account" className={inputClass} autoComplete="username" maxLength={254}
-                value={account} onChange={(event) => setAccount(event.target.value)} required />
-              <label htmlFor="login-password" className="block text-base">密码</label>
-              <input id="login-password" className={inputClass} type="password" autoComplete="current-password"
-                maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <label htmlFor="login-account" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                用户名或邮箱
+              </label>
+              <input
+                id="login-account"
+                className={inputClass}
+                autoComplete="username"
+                maxLength={254}
+                placeholder="输入用户名或绑定邮箱"
+                value={account}
+                onChange={(event) => setAccount(event.target.value)}
+                required
+              />
+              <label htmlFor="login-password" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                密码
+              </label>
+              <input
+                id="login-password"
+                className={inputClass}
+                type="password"
+                autoComplete="current-password"
+                maxLength={128}
+                placeholder="输入登录密码"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
               <button className={buttonClass} disabled={busy || !account.trim() || !password}>
                 {busy ? "正在登录…" : "登录"}
               </button>
-              <a className={linkClass} href={`/account/?${recoverParams}`}>忘记密码？通过原邮箱找回</a>
-              <button type="button" className={linkClass} disabled={busy} onClick={() => switchMode("email")}>
-                邮箱验证码登录或注册
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <a className={linkClass} href={`/account/?${recoverParams}`}>
+                  忘记密码？通过原邮箱找回
+                </a>
+                {!continuing && (
+                  <a href="/#/home" className={linkClass}>
+                    使用订阅链接或令牌
+                  </a>
+                )}
+              </div>
+            </>
+          ) : mode === "register" ? (
+            <>
+              <label htmlFor="reg-username" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                用户名
+              </label>
+              <input
+                id="reg-username"
+                className={inputClass}
+                autoComplete="username"
+                minLength={3}
+                maxLength={32}
+                pattern="[a-zA-Z0-9_-]{3,32}"
+                placeholder="3-32 位字母、数字、下划线或短横线"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                required
+              />
+              <label htmlFor="reg-email" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                电子邮箱（选填，用于找回密码）
+              </label>
+              <input
+                id="reg-email"
+                className={inputClass}
+                autoComplete="email"
+                type="email"
+                maxLength={254}
+                placeholder="name@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <label htmlFor="reg-password" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                设置密码
+              </label>
+              <input
+                id="reg-password"
+                className={inputClass}
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={128}
+                placeholder="至少 8 位字符"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+              <button className={buttonClass} disabled={busy || username.trim().length < 3 || password.length < 8}>
+                {busy ? "正在创建…" : "注册并登录"}
               </button>
             </>
           ) : challengeId ? (
             <>
-              <p role="status" className="break-all text-sm">验证码已发送至 {email}，{Math.ceil(expiresIn / 60)} 分钟内有效。</p>
-              <label htmlFor="email-code" className="block text-base">邮箱验证码</label>
-              <input id="email-code" className={inputClass} autoComplete="one-time-code" inputMode="numeric" maxLength={8}
-                placeholder="请输入 6 位数字验证码"
-                value={code} onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))} required />
-              <div className="flex flex-wrap gap-3">
-                <button className={buttonClass} disabled={busy || code.length < 6 || code.length > 8}>{busy ? "正在验证…" : "确认并登录"}</button>
-                <button type="button" className={linkClass} disabled={busy}
-                  onClick={() => { setCode(""); setProof(""); setError(""); setChallengeId(""); }}>
+              <p role="status" className="break-all text-sm text-[var(--lyco-sys-on-surface-variant)]">
+                验证码已发送至 {email}，{Math.ceil(expiresIn / 60)} 分钟内有效。
+              </p>
+              <label htmlFor="email-code" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                邮箱验证码
+              </label>
+              <input
+                id="email-code"
+                className={inputClass}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={8}
+                placeholder="请输入 6-8 位数字验证码"
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))}
+                required
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <button className={buttonClass} disabled={busy || code.length < 6 || code.length > 8}>
+                  {busy ? "正在验证…" : "确认并登录"}
+                </button>
+                <button
+                  type="button"
+                  className={linkClass}
+                  disabled={busy}
+                  onClick={() => {
+                    setCode("");
+                    setProof("");
+                    setError("");
+                    setChallengeId("");
+                  }}
+                >
                   返回重发
                 </button>
               </div>
             </>
           ) : (
             <>
-              <label htmlFor="email-address" className="block text-base">电子邮箱</label>
-              <input id="email-address" className={inputClass} autoComplete="email" type="email" maxLength={254}
-                value={email} onChange={(event) => setEmail(event.target.value)} required />
+              <label htmlFor="email-address" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+                电子邮箱
+              </label>
+              <input
+                id="email-address"
+                className={inputClass}
+                autoComplete="email"
+                type="email"
+                maxLength={254}
+                placeholder="name@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
               <div ref={challengeElement} className="min-w-0" />
               {assisted && (
-                <p role="status" className="text-sm text-amber-300">
+                <p
+                  role="status"
+                  className="rounded-[var(--lyco-radius-sm,8px)] border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] px-3 py-2 text-sm text-[var(--lyco-sys-on-surface-variant)]"
+                >
                   人机验证组件无法加载，可直接发送验证码；本次会使用更严格的发送频率限制。
                 </p>
               )}
               <button className={buttonClass} disabled={busy || (!proof && !assisted) || !email.trim()}>
                 {busy ? "正在发送…" : "发送验证码"}
               </button>
-              <button type="button" className={linkClass} disabled={busy} onClick={() => switchMode("password")}>
-                改用用户名和密码登录
-              </button>
             </>
           )}
-          {error && <p role="alert" className="text-sm text-amber-300">{error}</p>}
-          {!continuing && <a href="/#/home" className={linkClass}>使用订阅链接或令牌</a>}
+          {error && (
+            <p
+              role="alert"
+              className="rounded-[var(--lyco-radius-sm,8px)] bg-[var(--lyco-sys-error-container)] px-3.5 py-2.5 text-sm text-[var(--lyco-sys-on-error-container)]"
+            >
+              {error}
+            </p>
+          )}
         </form>
       </CardContent>
     </Card>
