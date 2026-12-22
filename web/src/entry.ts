@@ -26,7 +26,7 @@ function language() {
 }
 const locale = language();
 const copy = __BOOT__[locale];
-if (location.pathname === "/account/") {
+if (location.pathname === "/account" || location.pathname === "/account/") {
   document.title = copy.account;
   document.querySelector('meta[name="description"]')?.setAttribute("content", copy.account_intro);
   document.querySelector('meta[property="og:title"]')?.setAttribute("content", copy.account);

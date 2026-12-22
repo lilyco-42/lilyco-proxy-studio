@@ -21,7 +21,7 @@ import {
   SkeletonCard,
 } from "../../components/ui";
 import { SubscriberExtras } from "./SubscriberExtras";
-import { EmailAccountAccess } from "./EmailAccountAccess";
+import { EmailAccountAccess, type AccessMode } from "./EmailAccountAccess";
 import { clientGuide } from "../../lib/clientGuide";
 
 interface HomePageProps {
@@ -54,8 +54,32 @@ export function HomePage({
   const [credential, setCredential] = useState("");
   const [authError, setAuthError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
-  const [accountPage, setAccountPage] = useState(window.location.pathname === "/account/");
-  const [emailEnabled, setEmailEnabled] = useState(false);
+  const isAccountEntry = () => {
+    if (window.location.pathname === "/account" || window.location.pathname === "/account/") return true;
+    const from = new URLSearchParams(window.location.search).get("from");
+    return Boolean(from && ["resources", "wallet", "memberships", "vpn", "password"].includes(from));
+  };
+  const [accountPage, setAccountPage] = useState(isAccountEntry);
+  const [accessMode, setAccessMode] = useState<AccessMode | undefined>(undefined);
+  const [emailEnabled, setEmailEnabled] = useState(true);
+
+  useEffect(() => {
+    const onPopState = () => setAccountPage(isAccountEntry());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function openAccountAccess(mode: AccessMode) {
+    setAccessMode(mode);
+    setAccountPage(true);
+    setAuthError("");
+    const target = mode === "password" ? "/account/" : `/account/?tab=${mode}`;
+    try {
+      window.history.pushState(null, "", target);
+    } catch {
+      window.location.assign(target);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -78,7 +102,7 @@ export function HomePage({
       } catch { token = ""; }
     }
     if (!token || /[\s/?#]/.test(token)) {
-      setAuthError("请输入可用的订阅链接或令牌。");
+      setAuthError("请输入可用的订阅链接或令牌；如使用账号密码、注册或邮箱验证码，请点击上方按钮。");
       return;
     }
     setSigningIn(true);
@@ -95,33 +119,46 @@ export function HomePage({
   }
 
   if (accountPage) {
-    return <EmailAccountAccess onSignIn={(token, login) => {
-      const params = new URLSearchParams(window.location.search);
-      const continuation = new URLSearchParams();
-      for (const name of ["client_id", "state", "code_challenge"]) {
-        const value = params.get(name);
-        if (value) continuation.set(name, value);
-      }
-      onSignIn(token, login);
-      if (continuation.size === 3) {
-        // Navigation can precede the React persistence effect on a cross-site sign-in.
-        try {
-          localStorage.setItem(WALLET_SESSION_TOKEN, token);
-          if (login) localStorage.setItem(WALLET_LOGIN_KEY, login);
-          else localStorage.removeItem(WALLET_LOGIN_KEY);
-        } catch {
-          // The HttpOnly login session still authorizes the selected application.
-        }
-        window.location.assign(`/api/v1/account/authorize?${continuation}`);
-        return;
-      }
-      const from = params.get("from");
-      const target = from === "wallet" ? "/wallet" : from === "memberships" ? "/memberships"
-        : from === "vpn" ? "/vpn/plans" : (from === "resources" || from === "password") ? "/resources" : "/home";
-      window.history.replaceState(null, "", "/#/home");
-      if (target !== "/home") onNavigate(target);
-      setAccountPage(false);
-    }} />;
+    return (
+      <EmailAccountAccess
+        initialMode={accessMode}
+        onUseToken={() => {
+          setAccountPage(false);
+          try {
+            window.history.replaceState(null, "", "/#/home");
+          } catch {
+            /* ignore */
+          }
+        }}
+        onSignIn={(token, login) => {
+          const params = new URLSearchParams(window.location.search);
+          const continuation = new URLSearchParams();
+          for (const name of ["client_id", "state", "code_challenge"]) {
+            const value = params.get(name);
+            if (value) continuation.set(name, value);
+          }
+          onSignIn(token, login);
+          if (continuation.size === 3) {
+            // Navigation can precede the React persistence effect on a cross-site sign-in.
+            try {
+              localStorage.setItem(WALLET_SESSION_TOKEN, token);
+              if (login) localStorage.setItem(WALLET_LOGIN_KEY, login);
+              else localStorage.removeItem(WALLET_LOGIN_KEY);
+            } catch {
+              // The HttpOnly login session still authorizes the selected application.
+            }
+            window.location.assign(`/api/v1/account/authorize?${continuation}`);
+            return;
+          }
+          const from = params.get("from");
+          const target = from === "wallet" ? "/wallet" : from === "memberships" ? "/memberships"
+            : from === "vpn" ? "/vpn/plans" : (from === "resources" || from === "password") ? "/resources" : "/home";
+          window.history.replaceState(null, "", "/#/home");
+          if (target !== "/home") onNavigate(target);
+          setAccountPage(false);
+        }}
+      />
+    );
   }
 
   if (loading && !portal && subToken) {
@@ -141,39 +178,69 @@ export function HomePage({
       <Card>
         <CardHeader title="登录我的订阅" description="登录后可查看套餐、额度与订单。" />
         <CardContent>
-          {emailEnabled && (
+          <div className="mb-5 flex flex-wrap gap-2.5">
             <a
               href="/account/"
-              className="mb-5 inline-flex min-h-11 items-center rounded-full bg-[var(--lyco-sys-primary)] px-5 text-sm font-semibold text-[var(--lyco-sys-on-primary)]"
+              onClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                  event.preventDefault();
+                  openAccountAccess("password");
+                }
+              }}
+              className="inline-flex min-h-11 items-center rounded-full bg-[var(--lyco-sys-primary)] px-5 text-sm font-semibold text-[var(--lyco-sys-on-primary)]"
             >
-              邮箱登录或注册
+              密码登录
             </a>
-          )}
-          <a
-            href="/account/"
-            className="mb-5 ml-0 inline-flex min-h-11 items-center rounded-full border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] px-5 text-sm font-medium text-[var(--lyco-sys-on-surface)] sm:ml-3"
-          >
-            用户名密码登录
-          </a>
-          <form onSubmit={login} className="space-y-3">
+            <a
+              href="/account/?tab=register"
+              onClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                  event.preventDefault();
+                  openAccountAccess("register");
+                }
+              }}
+              className="inline-flex min-h-11 items-center rounded-full border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] px-5 text-sm font-medium text-[var(--lyco-sys-on-surface)]"
+            >
+              注册新账号
+            </a>
+            {emailEnabled && (
+              <a
+                href="/account/?tab=email"
+                onClick={(event) => {
+                  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                    event.preventDefault();
+                    openAccountAccess("email");
+                  }
+                }}
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] px-5 text-sm font-medium text-[var(--lyco-sys-on-surface)]"
+              >
+                邮箱验证码登录
+              </a>
+            )}
+          </div>
+          <form onSubmit={login} className="space-y-3 border-t border-[var(--lyco-sys-outline-variant)] pt-4">
             <label htmlFor="subscription-login" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
-              订阅链接或令牌
+              或使用订阅链接 / 令牌登录
             </label>
             <div className="flex flex-wrap gap-2">
               <input
                 id="subscription-login"
                 type="password"
                 value={credential}
-                onChange={(event) => setCredential(event.target.value)}
+                onChange={(event) => {
+                  setCredential(event.target.value);
+                  if (authError) setAuthError("");
+                }}
+                placeholder="粘贴订阅链接（https://...）或令牌"
                 autoComplete="off"
-                className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3.5 text-base text-[var(--lyco-sys-on-surface)]"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3.5 text-base text-[var(--lyco-sys-on-surface)] placeholder:text-[var(--lyco-sys-on-surface-variant)]"
               />
               <button
                 type="submit"
-                disabled={signingIn || !credential.trim()}
+                disabled={signingIn}
                 className="min-h-11 rounded-full bg-[var(--lyco-sys-primary)] px-5 text-sm font-medium text-[var(--lyco-sys-on-primary)] disabled:opacity-45"
               >
-                {signingIn ? "正在登录…" : "登录"}
+                {signingIn ? "正在登录…" : "令牌登录"}
               </button>
             </div>
             {(authError || subToken) && (

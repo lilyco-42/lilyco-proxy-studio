@@ -70,7 +70,9 @@ export function Layout({
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const meta = ROUTES[route];
-  const signingIn = location.pathname === "/account/" && route === "/home";
+  const signingIn =
+    (location.pathname === "/account" || location.pathname === "/account/") &&
+    route === "/home";
 
   const subscriberNav = useNavigation(signedIn).filter(
     (item) => "path" in item,

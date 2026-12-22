@@ -42,22 +42,42 @@ const verificationError = "人机验证未完成，请按组件提示重试。";
 /** How long to wait for Turnstile before offering the stricter no-widget path. */
 const ASSISTED_AFTER_MS = 8000;
 
-type Mode = "password" | "register" | "email";
+export type AccessMode = "password" | "register" | "email";
 
-export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, login: string) => void }) {
+function resolveInitialMode(explicit?: AccessMode): AccessMode {
+  if (explicit) return explicit;
+  const params = new URLSearchParams(location.search);
+  const tab = params.get("tab");
+  if (tab === "register" || tab === "email" || tab === "password") return tab;
+  if (params.get("from") === "password") return "email";
+  return "password";
+}
+
+export function EmailAccountAccess({
+  onSignIn,
+  initialMode,
+  onUseToken,
+}: {
+  onSignIn: (token: string, login: string) => void;
+  initialMode?: AccessMode;
+  onUseToken?: () => void;
+}) {
   const challengeElement = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
   const assistedTimer = useRef<number | undefined>(undefined);
   const params = new URLSearchParams(location.search);
   const recovery = params.get("from") === "password";
-  const initialTab = params.get("tab") === "register" ? "register" : recovery ? "email" : "password";
   const recoverParams = new URLSearchParams({ from: "password" });
   for (const key of ["client_id", "state", "code_challenge"]) {
     const value = params.get(key);
     if (value) recoverParams.set(key, value);
   }
   const continuing = recoverParams.size === 4;
-  const [mode, setMode] = useState<Mode>(initialTab);
+  const [mode, setMode] = useState<AccessMode>(() => resolveInitialMode(initialMode));
+
+  useEffect(() => {
+    if (initialMode) setMode(initialMode);
+  }, [initialMode]);
   const [account, setAccount] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -144,7 +164,7 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
     };
   }, [mode, challengeId]);
 
-  function switchMode(next: Mode) {
+  function switchMode(next: AccessMode) {
     setMode(next);
     setError("");
     setProof("");
@@ -280,7 +300,16 @@ export function EmailAccountAccess({ onSignIn }: { onSignIn: (token: string, log
                   忘记密码？通过原邮箱找回
                 </a>
                 {!continuing && (
-                  <a href="/#/home" className={linkClass}>
+                  <a
+                    href="/#/home"
+                    className={linkClass}
+                    onClick={(event) => {
+                      if (onUseToken && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                        event.preventDefault();
+                        onUseToken();
+                      }
+                    }}
+                  >
                     使用订阅链接或令牌
                   </a>
                 )}

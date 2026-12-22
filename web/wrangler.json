@@ -39,6 +39,7 @@
     { "pattern": "https://lilyco42.top/setup/*", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/setup", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/", "zone_name": "lilyco42.top" },
+    { "pattern": "https://lilyco42.top/*", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/assets/*", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/apps/zh/", "zone_name": "lilyco42.top" },
     { "pattern": "https://lilyco42.top/apps/en/", "zone_name": "lilyco42.top" },
