@@ -2,27 +2,59 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#202222">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)">
 <title>校园跑 · 跑都不跑 Android 下载与更新 | Lilyco</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#1e2020;color:#f1f3f1;font:16px/1.65 system-ui,sans-serif}
-main{margin:auto;max-width:840px;padding:22px clamp(18px,5vw,48px) 54px}
-a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible{outline:3px solid #a2dfc4;outline-offset:3px}
+:root{
+  color-scheme:light dark;
+  --c-stage:light-dark(#fcfcfc,#191919);
+  --c-surface:light-dark(#ffffff,#1f1f1f);
+  --c-container:light-dark(#f0f4f9,#1e1f20);
+  --c-ink:light-dark(#1c1b1b,#e5e2e1);
+  --c-variant:light-dark(#45474a,#c6c6ca);
+  --c-border:light-dark(rgba(28,28,28,.1),rgba(255,255,255,.1));
+  --c-accent:light-dark(#006c35,#80da88);
+  --c-link:light-dark(#1157ce,#a1c9ff);
+  --c-primary:light-dark(#1c1b1b,#f1f3f5);
+  --c-on-primary:light-dark(#ffffff,#141416);
+}
+:root[data-mode="light"]{color-scheme:light}
+:root[data-mode="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-block-size:100dvh;background:var(--c-stage);color:var(--c-ink);font:16px/1.65 "Google Sans Flex","Inter","PingFang SC","Noto Sans SC",system-ui,sans-serif;font-optical-sizing:auto;touch-action:manipulation;-webkit-font-smoothing:antialiased}
+main{margin-inline:auto;max-inline-size:840px;padding-block:22px 60px;padding-inline:clamp(16px,5vw,48px)}
+a{color:inherit;text-decoration:none}
+@media(hover:hover) and (pointer:fine){a:hover{text-decoration:underline}}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--c-link);outline-offset:3px;border-radius:6px}
 nav,.bar,section a{display:flex;align-items:center;justify-content:space-between;gap:12px}
-nav{padding-bottom:22px;border-bottom:1px solid #404544;font-size:14px}
-nav b{font-size:19px}header{padding:36px 0 24px}h1{font-size:clamp(36px,7vw,56px);letter-spacing:-.04em;margin:3px 0;line-height:1.35}
-h2{font-size:19px;margin:0 0 8px}p{margin:6px 0;color:#c3c9c7}small{font-size:14px;color:#a1dcc4}
-svg{width:24%;max-width:144px;flex-shrink:0}aside{padding:20px;background:#292c2b;border-radius:20px;border:1px solid #414643}
-.download{display:block;text-align:center;background:#eef2ee;color:#171919;font-weight:650;padding:13px;border-radius:30px;margin:16px 0 10px}
-.meta,details{font-size:14px;color:#bbc3c0}.meta{text-align:center}.meta a{text-decoration:underline;text-underline-offset:3px}
-details{margin-top:14px}summary{cursor:pointer}code{overflow-wrap:anywhere}
-section{margin:28px 2px 0}section a{border-bottom:1px solid #3a403e;padding:14px 0}section a:after{content:"↗";color:#a1dcc4}
+nav{padding-block-end:18px;border-block-end:1px solid var(--c-border);font-size:14px}
+nav b{font-size:18px;letter-spacing:-.02em}
+header{padding-block:32px 22px}
+h1{font-size:clamp(32px,6.5vw,50px);letter-spacing:-.035em;margin-block:4px;line-height:1.25}
+h2{font-size:19px;margin:0 0 8px}
+p{margin-block:6px;color:var(--c-variant)}
+small{font-size:13.5px;font-weight:600;color:var(--c-accent)}
+svg{inline-size:24%;max-inline-size:144px;flex-shrink:0}
+aside{padding:22px;background:var(--c-container);border-radius:24px;border:1px solid var(--c-border)}
+.download{display:flex;align-items:center;justify-content:center;min-block-size:48px;background:var(--c-primary);color:var(--c-on-primary);font-weight:600;padding-block:12px;padding-inline:20px;border-radius:9999px;margin-block:16px 10px}
+.meta,details{font-size:14px;color:var(--c-variant)}
+.meta{text-align:center}
+.meta a{color:var(--c-link);text-decoration:underline;text-underline-offset:3px}
+details{margin-block-start:14px}
+summary{cursor:pointer;min-block-size:36px;display:inline-flex;align-items:center}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+section{margin-block-start:28px;margin-inline:2px}
+section a{min-block-size:48px;border-block-end:1px solid var(--c-border);padding-block:12px;font-weight:500}
+section a::after{content:"↗";color:var(--c-link)}
+:dir(rtl) section a::after{display:inline-block;transform:scaleX(-1)}
+@media(forced-colors:active){aside,.download{border:1px solid CanvasText}a:focus-visible{outline:2px solid Highlight}}
 </style></head>
 <body><main>
 <nav><a href="/"><b>← Lilyco</b></a><span>校园跑 / 下载与更新</span></nav>
 <header class="bar"><div><small>Android · 校园跑</small><h1>跑都不跑</h1><p>绘制、保存和管理校园路线。</p></div>
-<svg viewBox="0 0 132 108" fill="none" stroke="#a1dcc4" stroke-width="6" aria-hidden="true"><path d="M16 82V34a18 18 0 0 1 36 0v40a18 18 0 0 0 36 0V42a18 18 0 0 1 18-18h9" stroke-linecap="round"/><circle cx="16" cy="88" r="9" fill="#202222"/><circle cx="116" cy="24" r="9" fill="#a1dcc4"/></svg></header>
+<svg viewBox="0 0 132 108" fill="none" stroke="currentColor" style="color:var(--c-accent)" stroke-width="6" aria-hidden="true"><path d="M16 82V34a18 18 0 0 1 36 0v40a18 18 0 0 0 36 0V42a18 18 0 0 1 18-18h9" stroke-linecap="round"/><circle cx="16" cy="88" r="9" style="fill:var(--c-stage)"/><circle cx="116" cy="24" r="9" fill="currentColor"/></svg></header>
 <aside><div class="bar"><h2>正式版 v2.5.3</h2><small>25.7 MB</small></div>
 <p>Android 9 及以上 · arm64-v8a</p>
 <a class="download" href="/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk" download>下载 Android 安装包</a>

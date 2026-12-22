@@ -8,7 +8,7 @@ import {
 } from "./preferences";
 import { PortalLink, RouteSignal } from "./iris/RouteSignal";
 import "./iris/iris.css";
-import "./theme.css";
+import "../vendor/lilyco-studio/studio.css";
 import "./tutorial.css";
 
 type Copy = Record<
@@ -120,7 +120,7 @@ function Tutorial() {
     );
   };
   return (
-    <main className="tutorial" data-lilyco-theme="moji" data-mode={pref.mode}>
+    <main className="tutorial" data-lilyco-theme="studio" data-mode={pref.mode}>
       <RouteSignal loading={labels.opening} slow={labels.slow} />
       <div className="tutorial-wrap">
         <nav>

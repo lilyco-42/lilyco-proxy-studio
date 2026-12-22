@@ -1,4 +1,5 @@
 "use strict";
+(function(){try{const m=localStorage.getItem("lyco.mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m;}catch{}})();
 const el = id => document.getElementById(id);
 const sessionKey = "campus_session_v1";
 const token = () => localStorage.getItem(sessionKey) || "";

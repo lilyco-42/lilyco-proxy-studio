@@ -1,19 +1,28 @@
 body {
   margin: 0;
+  background: var(--lyco-sys-surface-stage, light-dark(#fcfcfc, #191919));
+  color: var(--lyco-sys-on-surface, light-dark(#1c1b1b, #e5e2e1));
 }
 .tutorial,
 .tutorial * {
   box-sizing: border-box;
 }
 .tutorial {
-  min-height: 100dvh;
+  min-block-size: 100dvh;
   line-height: 1.7;
   overflow-wrap: anywhere;
+  background: var(--lyco-sys-surface-stage);
+  color: var(--lyco-sys-on-surface);
+  font-family: var(--lyco-sys-font-sans);
+  font-optical-sizing: auto;
+  touch-action: manipulation;
 }
 .tutorial-wrap {
-  max-width: 1024px;
-  margin: auto;
-  padding: 20px clamp(14px, 4vw, 48px) 60px;
+  container-type: inline-size;
+  max-inline-size: 1040px;
+  margin-inline: auto;
+  padding-block: 20px 64px;
+  padding-inline: clamp(14px, 4vw, 48px);
 }
 .tutorial nav,
 .tutorial-options {
@@ -22,34 +31,77 @@ body {
   gap: 10px;
   flex-wrap: wrap;
 }
+.tutorial nav {
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--lyco-sys-outline-subtle);
+}
 .tutorial nav,
 .tutorial-controls {
   justify-content: space-between;
 }
+.tutorial .lyco-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tutorial .lyco-preferences select {
+  max-inline-size: 100%;
+  min-block-size: var(--lyco-sys-touch-target, 44px);
+  padding-block: 6px;
+  padding-inline: 12px;
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  border: 1px solid var(--lyco-sys-outline-card);
+  border-radius: var(--lyco-sys-corner-full);
+  font-size: 14px;
+}
 .tutorial h1 {
-  font-size: clamp(28px, 5vw, 44px);
-  line-height: 1.25;
-  margin: 42px 0 10px;
+  font-size: var(--lyco-sys-display-sm-size);
+  line-height: var(--lyco-sys-display-sm-lh);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  margin-block: 36px 10px;
 }
 .tutorial h2 {
-  line-height: 1.5;
+  font-size: var(--lyco-sys-title-lg-size);
+  line-height: 1.45;
+  margin-block: 10px 8px;
 }
 .tutorial a,
 .tutorial button {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-block-size: var(--lyco-sys-touch-target, 44px);
   font: inherit;
   color: inherit;
   text-underline-offset: 5px;
 }
+.tutorial a {
+  color: var(--lyco-sys-link);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tutorial a:hover {
+    color: var(--lyco-sys-link-hover);
+    text-decoration: underline;
+  }
+}
 .tutorial button {
-  background: var(--moji-control);
-  padding: 7px 16px;
-  border: 1px solid var(--moji-line);
-  border-radius: 24px;
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  padding-block: 8px;
+  padding-inline: 16px;
+  border: 1px solid var(--lyco-sys-outline-card);
+  border-radius: var(--lyco-sys-corner-full);
+  font-weight: 500;
   cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tutorial button:hover:not(:disabled) {
+    background: var(--lyco-sys-hover);
+    border-color: var(--lyco-sys-outline-variant);
+  }
 }
 .tutorial button:disabled {
   opacity: 0.45;
@@ -57,53 +109,64 @@ body {
 }
 .tutorial button[aria-pressed="true"],
 .tutorial-controls button:last-child {
-  background: #ffdb91;
-  color: #182644;
-  border-color: #ffdb91;
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  border-color: var(--lyco-sys-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tutorial button[aria-pressed="true"]:hover,
+  .tutorial-controls button:last-child:hover {
+    background: var(--lyco-sys-primary-hover);
+  }
 }
 .tutorial article {
-  margin-top: 20px;
-  background: var(--moji-inset);
-  border: 1px solid var(--moji-line);
-  border-radius: 24px;
-  padding: clamp(16px, 3vw, 32px);
+  margin-block-start: 22px;
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  border-radius: var(--lyco-sys-corner-xl);
+  padding: clamp(18px, 3vw, 32px);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
 }
 .tutorial-controls {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
 }
 .tutorial article > * {
-  min-width: 0;
+  min-inline-size: 0;
 }
 .tutorial progress {
-  width: 100%;
-  accent-color: #b77b27;
-  height: 10px;
+  inline-size: 100%;
+  accent-color: var(--lyco-sys-accent);
+  block-size: 8px;
 }
 .tutorial small {
-  color: var(--moji-muted);
-  font-size: 16px;
+  color: var(--lyco-sys-on-surface-muted);
+  font-size: 15px;
 }
 .tutorial-demo {
-  padding: 16px;
+  padding: 18px;
   margin: 0;
-  background: linear-gradient(135deg, #18294a, #503655);
-  color: #fff7e6;
-  border-radius: 18px;
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-card);
+  color: var(--lyco-sys-on-surface);
+  border-radius: var(--lyco-sys-corner-lg);
+  box-shadow: var(--lyco-sys-shadow-card);
   text-align: center;
 }
 .tutorial-demo figcaption {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lyco-sys-on-surface-variant);
 }
 .tutorial-window {
   padding: 14px;
-  margin: 14px 0;
-  border-radius: 12px;
-  background: #f2f6fd;
-  color: #243354;
-  text-align: left;
+  margin-block: 14px;
+  border-radius: var(--lyco-sys-corner-md);
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  color: var(--lyco-sys-on-surface);
+  text-align: start;
   display: grid;
   gap: 10px;
 }
@@ -113,56 +176,72 @@ body {
   flex-wrap: wrap;
 }
 .tutorial-window div span {
-  font-size: 14px;
+  font-size: 13px;
+  color: var(--lyco-sys-on-surface-variant);
 }
 .tutorial-window [data-here="true"] {
-  border-bottom: 3px solid #3561a5;
-  color: #225098;
+  border-block-end: 2px solid var(--lyco-sys-accent);
+  color: var(--lyco-sys-accent);
+  font-weight: 600;
 }
 .tutorial-window section {
   display: grid;
   gap: 12px;
   padding: 14px;
-  border-radius: 10px;
-  background: white;
+  border-radius: var(--lyco-sys-corner-sm);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-subtle);
 }
 .tutorial-window em {
   font-style: normal;
   justify-self: start;
-  border-radius: 8px;
-  background: #2756a2;
-  color: white;
-  padding: 4px 12px;
+  border-radius: var(--lyco-sys-corner-sm);
+  background: var(--lyco-sys-accent);
+  color: var(--lyco-sys-on-accent);
+  padding-block: 4px;
+  padding-inline: 12px;
+  font-size: 13px;
+  font-weight: 500;
 }
 .tutorial-power {
   display: block;
-  background: #637085;
-  border-radius: 18px;
+  background: var(--lyco-sys-outline-variant);
+  border-radius: var(--lyco-sys-corner-full);
   padding: 4px;
-  width: 50px;
+  inline-size: 50px;
 }
-.tutorial-power:before {
+.tutorial-power::before {
   display: block;
   content: "";
-  width: 20px;
-  height: 20px;
+  inline-size: 20px;
+  block-size: 20px;
   border-radius: 50%;
-  background: white;
+  background: var(--lyco-sys-surface-lowest);
 }
 .tutorial-power[data-on="true"] {
-  background: #167666;
+  background: var(--lyco-sys-success);
 }
-.tutorial-power[data-on="true"]:before {
-  margin-left: auto;
+.tutorial-power[data-on="true"]::before {
+  margin-inline-start: auto;
 }
 .tutorial-demo button {
-  background: #233554;
-  color: white;
+  background: var(--lyco-sys-surface-container-high);
+  color: var(--lyco-sys-on-surface);
 }
 .tutorial aside {
-  border-left: 4px solid #d9a541;
-  margin: 24px 0;
-  padding-left: 14px;
+  border-inline-start: 4px solid var(--lyco-sys-accent);
+  margin-block: 24px;
+  padding-block: 10px;
+  padding-inline: 16px;
+  background: var(--lyco-sys-surface-container);
+  border-radius: 0 var(--lyco-sys-corner-md) var(--lyco-sys-corner-md) 0;
+  color: var(--lyco-sys-on-surface-variant);
+}
+@container (max-width: 720px) {
+  .tutorial article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
 }
 @media (max-width: 750px) {
   .tutorial article {
@@ -171,14 +250,15 @@ body {
   }
   .tutorial button {
     font-size: 14px;
-    padding: 6px 11px;
+    padding-block: 6px;
+    padding-inline: 12px;
   }
   .tutorial .lyco-preferences select {
     font-size: 14px;
-    max-width: 44vw;
+    max-inline-size: 44vw;
   }
   .tutorial h1 {
-    margin-top: 24px;
+    margin-block-start: 24px;
   }
   .tutorial .tutorial-options {
     gap: 6px;
@@ -186,11 +266,31 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   .tutorial-demo {
-    animation: demoIn 0.25s ease-out;
+    animation: demoIn 0.22s var(--lyco-sys-ease-standard);
   }
   @keyframes demoIn {
     from {
+      opacity: 0;
       transform: translateY(6px);
     }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial *,
+  .tutorial *::before,
+  .tutorial *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .tutorial article,
+  .tutorial button,
+  .tutorial-demo,
+  .tutorial aside {
+    border: 1px solid CanvasText;
+  }
+  .tutorial button[aria-pressed="true"] {
+    border: 2px solid Highlight;
   }
 }

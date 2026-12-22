@@ -1,13 +1,54 @@
-:root{color-scheme:dark;font:16px/1.65 system-ui,sans-serif;background:#171919;color:#f0f3ef}
-*{box-sizing:border-box}main{max-width:660px;margin:auto;padding:22px 18px 64px}
-a,small,.link,summary{color:#a1dcc4;text-decoration:none}small{letter-spacing:.07em}a:hover{text-decoration:underline}
-nav,.row,.stats{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-nav{font-size:14px;padding:12px 0}header{margin:36px 0 24px}
-h1,h2,p{margin:6px 0 12px;overflow-wrap:anywhere}h1{font-size:clamp(29px,6vw,38px);letter-spacing:-.04em}h2{font-size:21px}p,label,#entries{color:#bbc3c0;font-size:15px}
-section{padding:clamp(18px,4vw,28px);margin:16px 0;border-radius:20px;border:1px solid #414643;background:#262a29;scroll-margin:20px}
-input,select,button,#checkout{display:block;width:100%;margin:6px 0 16px;font:inherit;padding:12px 15px;border:1px solid #4a524e;background:#171919;color:inherit;border-radius:12px}
-button,#checkout{cursor:pointer;font-weight:650;background:#a1dcc4;color:#11221c;text-align:center;border:0;border-radius:30px;margin:16px 0 0}
-button:disabled{opacity:.55;cursor:default}.link{width:auto;padding:8px 0;margin:0;background:none;font-size:14px}
-.stats{margin:16px 0}.stats>div{flex:1;background:#1b201e;padding:16px;border-radius:14px}strong{display:block;font-size:28px}
-details{margin-top:18px}summary{cursor:pointer;margin-bottom:14px}#notice:not(:empty),#paystatus:not(:empty){padding:12px 15px;background:#36352c;color:#f8dfa1;border-radius:14px;overflow-wrap:anywhere}
-#entries .row{padding:12px 0;border-bottom:1px solid #414643;overflow-wrap:anywhere}[hidden]{display:none!important}
+/* lilyco42.top/campus account & referral — Material 3 light-dark() design system */
+:root {
+  color-scheme: light dark;
+  --ca-stage: light-dark(#fcfcfc, #191919);
+  --ca-surface: light-dark(#ffffff, #1f1f1f);
+  --ca-container: light-dark(#f0f4f9, #1e1f20);
+  --ca-control: light-dark(#f2f2f2, #252629);
+  --ca-ink: light-dark(#1c1b1b, #e5e2e1);
+  --ca-variant: light-dark(#45474a, #c6c6ca);
+  --ca-border: light-dark(rgba(28, 28, 28, 0.1), rgba(255, 255, 255, 0.1));
+  --ca-border-strong: light-dark(#c6c6ca, #45474a);
+  --ca-link: light-dark(#1157ce, #a1c9ff);
+  --ca-primary: light-dark(#1c1b1b, #f1f3f5);
+  --ca-on-primary: light-dark(#ffffff, #141416);
+  --ca-warn-bg: light-dark(#ffebc2, #422b04);
+  --ca-warn-ink: light-dark(#5c3100, #ffe07c);
+  font: 16px/1.65 "Google Sans Flex", "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  background: var(--ca-stage);
+  color: var(--ca-ink);
+  touch-action: manipulation;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-mode="light"] { color-scheme: light; }
+:root[data-mode="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-block-size: 100dvh; background: var(--ca-stage); color: var(--ca-ink); }
+main { max-inline-size: 680px; margin-inline: auto; padding-block: 22px 64px; padding-inline: 18px; }
+a, small, .link, summary { color: var(--ca-link); text-decoration: none; }
+small { letter-spacing: 0.06em; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { a:hover, .link:hover { text-decoration: underline; } }
+:focus-visible { outline: 2px solid var(--ca-link); outline-offset: 2px; border-radius: 6px; }
+nav, .row, .stats { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+nav { font-size: 14px; padding-block: 12px; border-block-end: 1px solid var(--ca-border); }
+header { margin-block: 32px 22px; }
+h1, h2, p { margin-block: 6px 12px; overflow-wrap: anywhere; }
+h1 { font-size: clamp(28px, 6vw, 38px); letter-spacing: -0.03em; line-height: 1.2; }
+h2 { font-size: 20px; letter-spacing: -0.015em; }
+p, label, #entries { color: var(--ca-variant); font-size: 15px; }
+section { padding: clamp(18px, 4vw, 28px); margin-block: 16px; border-radius: 24px; border: 1px solid var(--ca-border); background: var(--ca-surface); scroll-margin-block-start: 20px; }
+input, select, button, #checkout { display: block; inline-size: 100%; min-block-size: 46px; margin-block: 6px 16px; font: inherit; padding-block: 11px; padding-inline: 15px; border: 1px solid var(--ca-border-strong); background: var(--ca-control); color: var(--ca-ink); border-radius: 12px; }
+button, #checkout { cursor: pointer; font-weight: 600; background: var(--ca-primary); color: var(--ca-on-primary); text-align: center; border: 0; border-radius: 9999px; margin-block: 16px 0; }
+button:disabled { opacity: 0.5; cursor: default; }
+.link { inline-size: auto; min-block-size: 44px; padding-block: 8px; padding-inline: 0; margin: 0; background: none; color: var(--ca-link); font-size: 14px; }
+.stats { margin-block: 16px; }
+.stats > div { flex: 1; min-inline-size: 140px; background: var(--ca-container); border: 1px solid var(--ca-border); padding: 16px; border-radius: 16px; }
+strong { display: block; font-size: 28px; color: var(--ca-ink); font-variant-numeric: tabular-nums; }
+details { margin-block-start: 18px; }
+summary { cursor: pointer; margin-block-end: 14px; min-block-size: 36px; display: inline-flex; align-items: center; }
+#notice:not(:empty), #paystatus:not(:empty) { padding-block: 12px; padding-inline: 15px; background: var(--ca-warn-bg); color: var(--ca-warn-ink); border-radius: 14px; overflow-wrap: anywhere; }
+#entries .row { padding-block: 12px; border-block-end: 1px solid var(--ca-border); overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@media (pointer: coarse) { input, select, button, #checkout { min-block-size: 48px; } }
+@media (forced-colors: active) { section, input, select, button, #checkout, .stats > div { border: 1px solid CanvasText; } }

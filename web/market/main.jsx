@@ -33,6 +33,23 @@ import hero from "./hero.png";
 import "@lyco-team/lilyco-ui/styles.css";
 import { DigitalFields, WalletSummary, Verify, kinds } from "./Digital";
 import "./style.css";
+
+function syncMarketTheme() {
+  try {
+    const saved = localStorage.getItem("lyco.mode");
+    if (saved === "light" || saved === "dark") {
+      document.documentElement.dataset.mode = saved;
+    } else {
+      delete document.documentElement.dataset.mode;
+    }
+  } catch {
+    /* private browser */
+  }
+}
+syncMarketTheme();
+window.addEventListener("storage", (e) => {
+  if (e.key === "lyco.mode") syncMarketTheme();
+});
 const cats = [
   "全部",
   "虚拟商品",

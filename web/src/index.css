@@ -82,6 +82,79 @@
   color: var(--lyco-sys-on-surface);
 }
 
+/* Normalize legacy dark-only utility classes across all subscriber & admin routes
+ * so every page renders with native Material 3 contrast in both light and dark modes. */
+.studio-root [class*="bg-[#171717]"],
+.studio-root [class*="bg-[#1b1b1b]"],
+.studio-root [class*="bg-[#202020]"],
+.studio-root [class*="bg-[#212121]"] {
+  background-color: var(--lyco-sys-surface-container) !important;
+}
+
+.studio-root [class*="bg-[#252525]"],
+.studio-root [class*="bg-[#2a2a2a]"],
+.studio-root [class*="bg-[#2c2c2c]"],
+.studio-root [class*="bg-[#2f2f2f]"] {
+  background-color: var(--lyco-sys-surface-elevated) !important;
+}
+
+.studio-root [class*="bg-white/["],
+.studio-root [class*="bg-white/10"],
+.studio-root [class*="bg-white/5"] {
+  background-color: var(--lyco-sys-surface-container-high) !important;
+}
+
+.studio-root [class*="border-white"] {
+  border-color: var(--lyco-sys-outline-card) !important;
+}
+
+.studio-root [class*="text-[#ececec]"],
+.studio-root [class*="text-[#f4f4f4]"],
+.studio-root [class*="text-[#eee]"],
+.studio-root [class*="text-[#d4d4d4]"] {
+  color: var(--lyco-sys-on-surface) !important;
+}
+
+.studio-root [class*="text-[#b4b4b4]"],
+.studio-root [class*="text-[#9b9b9b]"],
+.studio-root [class*="text-[#8e8e8e]"],
+.studio-root [class*="text-[#737373]"] {
+  color: var(--lyco-sys-on-surface-variant) !important;
+}
+
+.studio-root [class*="text-[#75d6b2]"],
+.studio-root [class*="text-[#34d399]"] {
+  color: var(--lyco-sys-link) !important;
+}
+
+.studio-root :is(a, button)[class*="bg-white"][class*="text-[#171717]"],
+.studio-root :is(a, button)[class*="bg-[#75d6b2]"] {
+  background-color: var(--lyco-sys-primary) !important;
+  color: var(--lyco-sys-on-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-root :is(a, button)[class*="bg-white"][class*="text-[#171717]"]:hover,
+  .studio-root :is(a, button)[class*="bg-[#75d6b2]"]:hover {
+    background-color: var(--lyco-sys-primary-hover) !important;
+  }
+}
+
+.studio-root [class*="text-amber-300"],
+.studio-root [class*="text-amber-400"] {
+  color: var(--lyco-sys-warning) !important;
+}
+
+.studio-root [class*="text-rose-300"],
+.studio-root [class*="text-rose-400"] {
+  color: var(--lyco-sys-error) !important;
+}
+
+.studio-root [class*="text-emerald-300"],
+.studio-root [class*="text-emerald-400"] {
+  color: var(--lyco-sys-success) !important;
+}
+
 .studio-admin button.bg-indigo-600 {
   background: var(--lyco-sys-primary);
   color: var(--lyco-sys-on-primary);
