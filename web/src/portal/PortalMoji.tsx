@@ -38,10 +38,8 @@ const APP_TONES: StudioAppCardTone[] = ["blue", "purple", "green", "amber"];
 // Google AI Studio (/apps) inspired workspace home page for lilyco42.top.
 export function PortalMoji({
   state,
-  onStyle,
 }: {
   state: ReturnType<typeof usePreferences>;
-  onStyle: () => void;
 }) {
   const t = portalCopy[state.language];
   const boot = __BOOT__[state.language];
@@ -213,22 +211,12 @@ export function PortalMoji({
   );
 
   const railFooter = (
-    <>
-      <StudioNavItem
-        href={`/apps/${state.language}/`}
-        icon={PanelsTopLeft}
-        label={t.directory}
-        onClick={() => setDrawerOpen(false)}
-      />
-      <StudioNavItem
-        icon={Sparkle}
-        label={t.style_night}
-        onClick={() => {
-          setDrawerOpen(false);
-          onStyle();
-        }}
-      />
-    </>
+    <StudioNavItem
+      href={`/apps/${state.language}/`}
+      icon={PanelsTopLeft}
+      label={t.directory}
+      onClick={() => setDrawerOpen(false)}
+    />
   );
 
   return (
@@ -462,10 +450,6 @@ export function PortalMoji({
         <span className="lm-footer-links">
           <span>© Lilyco ·</span>{" "}
           <a href="/docs">{t.names[destinations.indexOf("/docs")]}</a>
-          <span aria-hidden="true">·</span>
-          <button type="button" className="lm-link" onClick={onStyle}>
-            {t.style_night}
-          </button>
         </span>
         <button
           type="button"
