@@ -119,7 +119,8 @@ export async function publicAPI(request, env, path) {
   if (path === "/api/v1/account/session") {
     // No cookie means no session. All possible credentials go to the live
     // ledger for validation, including duplicate and malformed cookies.
-    if ((request.headers.get("Cookie") || "").includes("__Host-lilyco_account"))
+    const cookie = request.headers.get("Cookie") || "";
+    if (cookie.includes("lilyco_session") || cookie.includes("__Host-lilyco_account"))
       return fetch(request);
     return json(request, '{"code":"E_ACCOUNT_LOGIN_REQUIRED","ok":false}', 401);
   }

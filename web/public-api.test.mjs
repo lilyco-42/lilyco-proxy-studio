@@ -45,6 +45,9 @@ test("only anonymous session requests short circuit, never positive auth", async
   assert.equal(back.mock.callCount(), 0);
   for (const req of [
     request("account/session", {
+      headers: { cookie: "a=1; lilyco_session=opaque" },
+    }),
+    request("account/session", {
       headers: { cookie: "a=1; __Host-lilyco_account=opaque" },
     }),
     request("account/session", { headers: { authorization: "Bearer test" } }),
