@@ -36,7 +36,7 @@ export function PortalHeader({
         <button type="button" onClick={() => onJump("services")}>
           {labels.services}
         </button>
-        <PortalLink href="/?setup=verge">{tutorialLabel}</PortalLink>
+        <PortalLink href="/setup/">{tutorialLabel}</PortalLink>
         <PortalLink href="/docs">{apiDocsLabel}</PortalLink>
       </nav>
       <SiteCommands state={state} />

@@ -181,7 +181,7 @@ export function PortalNight({
               ))}
             </section>
 
-            <PortalLink className="lp-how" href="/?setup=verge">
+            <PortalLink className="lp-how" href="/setup/">
               {__BOOT__[state.language].tutorial} ↗
             </PortalLink>
 

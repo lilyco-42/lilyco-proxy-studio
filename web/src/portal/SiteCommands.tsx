@@ -99,7 +99,7 @@ export function SiteCommands({
       group: t.services,
       icon: <BookOpen />,
       keywords: [__BOOT__[other].tutorial],
-      run: () => location.assign("/?setup=verge"),
+      run: () => location.assign("/setup/"),
     },
   );
   if (onNavigate || location.search) {

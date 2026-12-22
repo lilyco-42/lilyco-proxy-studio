@@ -3,9 +3,11 @@ const landing = () =>
   location.pathname === "/" && !location.search && !location.hash;
 const initial = landing();
 const tutorial =
-  location.pathname === "/" &&
-  ["?setup=verge", "?setup=verge&case=paused"].includes(location.search) &&
-  !location.hash;
+  location.pathname === "/setup" ||
+  location.pathname === "/setup/" ||
+  (location.pathname === "/" &&
+    ["?setup=verge", "?setup=verge&case=paused"].includes(location.search) &&
+    !location.hash);
 window.addEventListener("hashchange", () => {
   if (landing() !== initial) location.reload();
 });
@@ -57,7 +59,7 @@ if (!initial && !tutorial && location.pathname === "/" && root) {
   nav.style.cssText =
     "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:light-dark(#f5f5f5,#171717);border-bottom:1px solid light-dark(rgba(28,28,28,.08),rgba(255,255,255,.08))";
   const guide = document.createElement("a");
-  guide.href = "/?setup=verge";
+  guide.href = "/setup/";
   guide.textContent = copy.tutorial + " ↗";
   guide.style.cssText =
     "color:light-dark(#1157ce,#a1c9ff);padding:10px 16px;font:500 14px/20px system-ui;text-decoration:none";

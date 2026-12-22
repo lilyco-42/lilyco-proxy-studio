@@ -88,6 +88,7 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
   for (const path of [
     "/",
     "/account/",
+    "/setup/",
     "/?setup=verge",
     "/robots.txt",
     "/sitemap.xml",
@@ -151,7 +152,7 @@ test("homepage exposes readable copy, site identity and a cache-revalidated icon
 });
 
 test("subscription UI and tutorial use the same fresh SPA shell without forwarding query strings", async () => {
-  for (const path of ["/account/", "/?setup=verge", "/?from=app"]) {
+  for (const path of ["/account/", "/setup/", "/setup/?case=paused", "/?setup=verge", "/?from=app"]) {
     const res = await worker.fetch(new Request(origin + path, { headers: { "CF-IPCountry": "CN" } }), {
       ASSETS: {
         fetch: async (req) => {

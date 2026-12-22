@@ -31,7 +31,7 @@ export function preloadRoutes(): Plugin {
       const hints = `<script>
 (()=>{
 const {pathname,search,hash}=location;
-const route=pathname!=="/"||hash?"main":!search?"Portal":/^\\?setup=verge(?:&case=paused)?$/.test(search)?"Tutorial":"main";
+const route=(pathname==="/setup"||pathname==="/setup/")?"Tutorial":pathname!=="/"||hash?"main":!search?"Portal":/^\\?setup=verge(?:&case=paused)?$/.test(search)?"Tutorial":"main";
 const files=${JSON.stringify(routes)};
 for(const href of files[route]){
  const link=document.createElement("link");

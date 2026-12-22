@@ -17,6 +17,7 @@ const pages = new Set([
   "/assets/lilyco-icon.png",
   "/llms.txt",
   "/account/",
+  "/setup/",
   "/market/",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
@@ -45,21 +46,24 @@ export default {
     // The account SPA reads ?from= and its route from the URL, so its page
     // paths are served the index; its asset paths are served from /assets,
     // where the build places them (the index references ./assets/...).
-    const accountAsset = pathname.startsWith("/account/assets/")
+    const subSpaAsset = pathname.startsWith("/account/assets/")
       ? pathname.replace("/account/assets/", "/assets/")
-      : null;
-    if (["GET", "HEAD"].includes(request.method) && accountAsset) {
-      const target = new URL(accountAsset, request.url);
+      : pathname.startsWith("/setup/assets/")
+        ? pathname.replace("/setup/assets/", "/assets/")
+        : null;
+    if (["GET", "HEAD"].includes(request.method) && subSpaAsset) {
+      const target = new URL(subSpaAsset, request.url);
       const response = await env.ASSETS.fetch(new Request(target, request));
       const output = new Response(response.body, response);
       output.headers.set("Cache-Control", response.ok ? "public, max-age=31536000, immutable" : "no-cache");
       return output;
     }
     const accountPage = pathname === "/account" || pathname === "/account/";
+    const setupPage = pathname === "/setup" || pathname === "/setup/";
     // The SPA moves /account/?from=x to /?from=x#/home, so the root with a
     // query string is a page too, not an origin request.
     const queryPage = pathname === "/" && search !== "";
-    if (["GET", "HEAD"].includes(request.method) && (accountPage || queryPage || pathname === "/")) {
+    if (["GET", "HEAD"].includes(request.method) && (accountPage || setupPage || queryPage || pathname === "/")) {
       const index = new URL("/", request.url);
       const response = await env.ASSETS.fetch(new Request(index, request));
       // Serve fingerprinted chunks from the same origin (Cloudflare Worker ASSETS)

@@ -318,7 +318,7 @@ export function PortalMoji({
           </StudioButton>
           <StudioButton
             variant="ghost"
-            href="/?setup=verge"
+            href="/setup/"
             data-ly-journey=""
           >
             {boot.tutorial}
