@@ -1,0 +1,1193 @@
+/*
+ * @lyco-team/lilyco-ui/tokens.css
+ *
+ * Unified Material 3 + Studio semantic design token layer.
+ * Benchmarks Google AI Studio's modern CSS architecture:
+ *   - Single-source light-dark() colour tokens governed by color-scheme
+ *   - 6-tier tonal surface elevation ladder + semantic container pairs
+ *   - Optical-sizing variable typography scale & M3 shape/corner scale
+ *   - Interaction-capability adaptation (@media pointer: coarse / hover: hover)
+ *   - High-contrast forced-colors & prefers-reduced-motion foundations
+ *   - Logical-property-first spacing and RTL-safe primitives
+ */
+
+:root,
+[data-lilyco-theme],
+[data-lyco-surface] {
+  color-scheme: light dark;
+
+  /* ── Surface Tonal Ladder (M3 + Studio v4) ─────────────────────────── */
+  --lyco-sys-surface-lowest: light-dark(#ffffff, #0e0e0e);
+  --lyco-sys-surface: light-dark(#ffffff, #141313);
+  --lyco-sys-surface-stage: light-dark(#fcfcfc, #191919);
+  --lyco-sys-surface-rail: light-dark(#f5f5f5, #171717);
+  --lyco-sys-surface-container-low: light-dark(#f8fafd, #1b1b1b);
+  --lyco-sys-surface-container: light-dark(#f0f4f9, #1e1f20);
+  --lyco-sys-surface-container-high: light-dark(#e9eef6, #282a2c);
+  --lyco-sys-surface-container-highest: light-dark(#dde3ea, #333537);
+  --lyco-sys-surface-dim: light-dark(#d3dbe5, #131313);
+  --lyco-sys-surface-bright: light-dark(#ffffff, #37393b);
+  --lyco-sys-surface-elevated: light-dark(#ffffff, #1f1f1f);
+  --lyco-sys-surface-control: light-dark(#f2f2f2, #242527);
+  --lyco-sys-surface-dialog: light-dark(#ffffff, #242528);
+
+  /* ── Ink / Foreground Hierarchy ────────────────────────────────────── */
+  --lyco-sys-on-surface: light-dark(#1c1b1b, #e5e2e1);
+  --lyco-sys-on-surface-variant: light-dark(#45474a, #c6c6ca);
+  --lyco-sys-on-surface-muted: light-dark(rgba(28, 28, 28, 0.66), #9a9b9f);
+  --lyco-sys-on-surface-disabled: light-dark(rgba(28, 28, 28, 0.44), #5e6066);
+  --lyco-sys-inverse-surface: light-dark(#1c1b1b, #e5e2e1);
+  --lyco-sys-inverse-on-surface: light-dark(#f4f0ef, #141313);
+
+  /* ── Borders, Outlines & State Layers ──────────────────────────────── */
+  --lyco-sys-outline-subtle: light-dark(rgba(28, 28, 28, 0.08), rgba(255, 255, 255, 0.08));
+  --lyco-sys-outline-variant: light-dark(#c6c6ca, #45474a);
+  --lyco-sys-outline: light-dark(#76777b, #909094);
+  --lyco-sys-outline-card: light-dark(rgba(28, 28, 28, 0.09), rgba(255, 255, 255, 0.09));
+  --lyco-sys-hover: light-dark(rgba(28, 28, 28, 0.055), rgba(255, 255, 255, 0.075));
+  --lyco-sys-active: light-dark(rgba(28, 28, 28, 0.09), rgba(255, 255, 255, 0.13));
+  --lyco-sys-scrim: light-dark(rgba(15, 23, 42, 0.32), rgba(0, 0, 0, 0.56));
+
+  /* ── Primary & Semantic Roles ──────────────────────────────────────── */
+  --lyco-sys-primary: light-dark(#1c1b1b, #f1f3f5);
+  --lyco-sys-on-primary: light-dark(#ffffff, #141416);
+  --lyco-sys-primary-hover: light-dark(#2e2e2e, #ffffff);
+  --lyco-sys-primary-container: light-dark(#e8eef7, #2b3240);
+  --lyco-sys-on-primary-container: light-dark(#0f2a52, #d3e3fd);
+
+  --lyco-sys-accent: light-dark(#1157ce, #a1c9ff);
+  --lyco-sys-on-accent: light-dark(#ffffff, #012c6f);
+  --lyco-sys-accent-container: light-dark(#d0e4ff, #04409f);
+  --lyco-sys-on-accent-container: light-dark(#04409f, #d0e4ff);
+
+  --lyco-sys-link: light-dark(#1157ce, #a1c9ff);
+  --lyco-sys-link-hover: light-dark(#04409f, #d0e4ff);
+  --lyco-sys-focus-ring: light-dark(#1157ce, #a1c9ff);
+
+  --lyco-sys-info: light-dark(#1157ce, #a1c9ff);
+  --lyco-sys-info-container: light-dark(#d0e4ff, #0b2d63);
+  --lyco-sys-on-info-container: light-dark(#04409f, #d0e4ff);
+
+  --lyco-sys-success: light-dark(#006c35, #80da88);
+  --lyco-sys-success-container: light-dark(#d4f4db, #0c3b22);
+  --lyco-sys-on-success-container: light-dark(#004724, #b7f2c2);
+
+  --lyco-sys-warning: light-dark(#8f4e06, #fcbd00);
+  --lyco-sys-warning-container: light-dark(#ffebc2, #422b04);
+  --lyco-sys-on-warning-container: light-dark(#5c3100, #ffe07c);
+
+  --lyco-sys-error: light-dark(#ba1a1a, #ffb4ab);
+  --lyco-sys-error-container: light-dark(#ffdad6, #5c1116);
+  --lyco-sys-on-error-container: light-dark(#7d0d0d, #ffdad6);
+
+  /* Mode / Category Accent Tones */
+  --lyco-sys-mode-blue: light-dark(#0b6dd3, #87a9ff);
+  --lyco-sys-mode-purple: light-dark(#7547d0, #c597ff);
+  --lyco-sys-mode-green: light-dark(#00854a, #3ddb85);
+  --lyco-sys-mode-amber: light-dark(#aa6300, #fcbd00);
+  --lyco-sys-mode-red: light-dark(#cd2834, #f28b82);
+
+  /* ── Elevation & Shadows ───────────────────────────────────────────── */
+  --lyco-sys-shadow-xs: 0 1px 2px 0 light-dark(rgba(28, 28, 28, 0.05), rgba(0, 0, 0, 0.28));
+  --lyco-sys-shadow-card:
+    0 1px 2px 0 light-dark(rgba(28, 28, 28, 0.04), rgba(0, 0, 0, 0.24)),
+    0 4px 12px -2px light-dark(rgba(28, 28, 28, 0.04), rgba(0, 0, 0, 0.2));
+  --lyco-sys-shadow-card-hover:
+    0 2px 6px 0 light-dark(rgba(28, 28, 28, 0.06), rgba(0, 0, 0, 0.34)),
+    0 10px 24px -6px light-dark(rgba(28, 28, 28, 0.09), rgba(0, 0, 0, 0.42));
+  --lyco-sys-shadow-dialog:
+    0 20px 60px -8px light-dark(rgba(15, 23, 42, 0.18), rgba(0, 0, 0, 0.6)),
+    0 4px 14px -2px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.36));
+
+  /* ── Typography Scale (Variable Font + Optical Sizing) ─────────────── */
+  --lyco-sys-font-sans: "Google Sans Flex", "Inter", "PingFang SC", "Noto Sans SC",
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lyco-sys-font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo,
+    Consolas, monospace;
+
+  --lyco-sys-display-sm-size: clamp(1.75rem, 3.2vw, 2.25rem);
+  --lyco-sys-display-sm-lh: 1.18;
+  --lyco-sys-headline-md-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  --lyco-sys-headline-md-lh: 1.25;
+  --lyco-sys-title-lg-size: 1.25rem;
+  --lyco-sys-title-lg-lh: 1.35;
+  --lyco-sys-title-md-size: 1rem;
+  --lyco-sys-title-md-lh: 1.45;
+  --lyco-sys-title-sm-size: 0.875rem;
+  --lyco-sys-title-sm-lh: 1.4;
+  --lyco-sys-body-lg-size: 1rem;
+  --lyco-sys-body-lg-lh: 1.6;
+  --lyco-sys-body-md-size: 0.875rem;
+  --lyco-sys-body-md-lh: 1.55;
+  --lyco-sys-body-sm-size: 0.75rem;
+  --lyco-sys-body-sm-lh: 1.45;
+  --lyco-sys-label-lg-size: 0.875rem;
+  --lyco-sys-label-md-size: 0.75rem;
+  --lyco-sys-label-sm-size: 0.6875rem;
+
+  /* ── Shape / Corner Scale (M3) ─────────────────────────────────────── */
+  --lyco-sys-corner-none: 0px;
+  --lyco-sys-corner-xs: 4px;
+  --lyco-sys-corner-sm: 8px;
+  --lyco-sys-corner-md: 12px;
+  --lyco-sys-corner-lg: 16px;
+  --lyco-sys-corner-xl: 24px;
+  --lyco-sys-corner-2xl: 28px;
+  --lyco-sys-corner-full: 9999px;
+
+  /* ── Motion & Layout Geometry ──────────────────────────────────────── */
+  --lyco-sys-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --lyco-sys-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --lyco-sys-duration-fast: 140ms;
+  --lyco-sys-duration-medium: 220ms;
+  --lyco-sys-duration-slow: 320ms;
+
+  --lyco-sys-rail-width: 244px;
+  --lyco-sys-rail-collapsed: 68px;
+  --lyco-sys-topbar-height: 60px;
+  --lyco-sys-touch-target: 44px;
+}
+
+/* Explicit mode overrides resolve light-dark() immediately for any subtree. */
+[data-mode="light"] {
+  color-scheme: light;
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+/* Touch devices get M3 48dp minimum target sizing automatically. */
+@media (pointer: coarse) {
+  :root,
+  [data-lilyco-theme],
+  [data-lyco-surface] {
+    --lyco-sys-touch-target: 48px;
+  }
+}
+
+/* Shared accessible skip link & screen-reader primitives (logical-property safe). */
+.lc-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lc-skip-link {
+  position: fixed;
+  inset-block-start: -120px;
+  inset-inline-start: 12px;
+  z-index: 120;
+  min-block-size: var(--lyco-sys-touch-target, 44px);
+  display: inline-flex;
+  align-items: center;
+  padding-block: 8px;
+  padding-inline: 16px;
+  border-radius: var(--lyco-sys-corner-md, 12px);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  border: 2px solid var(--lyco-sys-focus-ring);
+  box-shadow: var(--lyco-sys-shadow-dialog);
+  font-weight: 600;
+  font-size: var(--lyco-sys-label-lg-size, 0.875rem);
+  text-decoration: none;
+}
+
+.lc-skip-link:focus-visible {
+  inset-block-start: 12px;
+  outline: 2px solid var(--lyco-sys-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .lc-skip-link {
+    background: Canvas;
+    color: CanvasText;
+    border-color: Highlight;
+  }
+  .lc-skip-link:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/*
+ * @lyco-team/lilyco-ui/studio.css
+ *
+ * Google AI Studio (/apps) inspired workspace shell & gallery primitives.
+ * Plain CSS (no Tailwind required). Powered by:
+ *   - Unified Material 3 light-dark() tokens (tokens.css)
+ *   - CSS Logical Properties + :dir(rtl) directional mirroring
+ *   - @container queries for component-level responsive grids
+ *   - @media (hover: hover) and (pointer: fine) vs (pointer: coarse)
+ *   - @media (forced-colors: active) & (prefers-reduced-motion: reduce)
+ *   - 100dvh viewport stability, overscroll-behavior: contain, touch-action: manipulation
+ */
+
+
+[data-lilyco-theme="studio"] {
+  font-family: var(--lyco-sys-font-sans);
+  font-optical-sizing: auto;
+  font-size: var(--lyco-sys-body-md-size);
+  line-height: var(--lyco-sys-body-md-lh);
+  background: var(--lyco-sys-surface-rail);
+  color: var(--lyco-sys-on-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+
+[data-lilyco-theme="studio"] *,
+[data-lilyco-theme="studio"] *::before,
+[data-lilyco-theme="studio"] *::after {
+  box-sizing: border-box;
+}
+
+[data-lilyco-theme="studio"] :where(h1, h2, h3, h4, p, ul, ol) {
+  margin: 0;
+}
+
+[data-lilyco-theme="studio"] :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+[data-lilyco-theme="studio"] :focus-visible {
+  outline: 2px solid var(--lyco-sys-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ── Workspace Shell (Desktop Rail + Elevated Sheet + Mobile Drawer) ──── */
+
+.lyco-studio-shell {
+  display: grid;
+  grid-template-columns: var(--lyco-sys-rail-width) minmax(0, 1fr);
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  background: var(--lyco-sys-surface-rail);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+
+.lyco-studio-shell[data-rail-collapsed="true"] {
+  grid-template-columns: var(--lyco-sys-rail-collapsed) minmax(0, 1fr);
+}
+
+.lyco-studio-shell[data-has-rail="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyco-studio-shell {
+    transition: grid-template-columns var(--lyco-sys-duration-medium) var(--lyco-sys-ease-standard);
+  }
+}
+
+/* Left Navigation Rail */
+.lyco-studio-rail {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100vh;
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--lyco-sys-surface-rail);
+  padding-block: 10px 14px;
+  padding-inline: 10px;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.lyco-studio-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 48px;
+  padding-inline: 6px;
+  margin-block-end: 8px;
+}
+
+.lyco-studio-shell[data-rail-collapsed="true"] .lyco-studio-rail-head {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.lyco-studio-rail-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-block: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lyco-sys-outline-subtle) transparent;
+}
+
+.lyco-studio-rail-foot {
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lyco-sys-outline-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Elevated Rounded Workspace Sheet (Signature AI Studio Frame) */
+.lyco-studio-workspace {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  background: var(--lyco-sys-surface-stage);
+  border-inline-start: 1px solid var(--lyco-sys-outline-subtle);
+  border-block-start: 1px solid var(--lyco-sys-outline-subtle);
+  border-start-start-radius: 20px;
+  margin-block-start: 8px;
+  overflow-x: clip;
+}
+
+.lyco-studio-shell[data-has-rail="false"] .lyco-studio-workspace {
+  border-inline-start: 0;
+  border-block-start: 0;
+  border-start-start-radius: 0;
+  margin-block-start: 0;
+}
+
+/* Sticky Topbar inside Workspace */
+.lyco-studio-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: var(--lyco-sys-topbar-height);
+  padding-block: 8px;
+  padding-inline: clamp(14px, 2.5vw, 28px);
+  background: color-mix(in srgb, var(--lyco-sys-surface-stage) 88%, transparent);
+  border-block-end: 1px solid var(--lyco-sys-outline-subtle);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .lyco-studio-topbar {
+      -webkit-backdrop-filter: blur(14px) saturate(125%);
+      backdrop-filter: blur(14px) saturate(125%);
+    }
+  }
+}
+
+.lyco-studio-topbar-start,
+.lyco-studio-topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.lyco-studio-topbar-end {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.lyco-studio-topbar-title {
+  font-size: var(--lyco-sys-title-sm-size);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lyco-sys-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Main Scrollable Content Area (Container Query Root!) */
+.lyco-studio-main {
+  container-type: inline-size;
+  container-name: studio-main;
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding-block: clamp(18px, 3vw, 34px) clamp(40px, 6vw, 72px);
+  padding-inline: clamp(14px, 3vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3vw, 32px);
+  min-inline-size: 0;
+}
+
+.lyco-studio-main:focus {
+  outline: none;
+}
+
+.lyco-studio-main[data-width="narrow"] {
+  max-inline-size: 860px;
+}
+
+.lyco-studio-main[data-width="full"] {
+  max-inline-size: 1440px;
+}
+
+/* Icon Buttons */
+.lyco-studio-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  min-inline-size: 38px;
+  min-block-size: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--lyco-sys-corner-full);
+  background: transparent;
+  color: var(--lyco-sys-on-surface-variant);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .lyco-studio-icon-btn {
+    inline-size: var(--lyco-sys-touch-target);
+    block-size: var(--lyco-sys-touch-target);
+    min-inline-size: var(--lyco-sys-touch-target);
+    min-block-size: var(--lyco-sys-touch-target);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-icon-btn:hover {
+    background: var(--lyco-sys-hover);
+    color: var(--lyco-sys-on-surface);
+  }
+}
+
+.lyco-studio-icon-btn:active {
+  background: var(--lyco-sys-active);
+}
+
+.lyco-studio-mobile-trigger {
+  display: none;
+}
+
+/* Mobile Drawer */
+.lyco-studio-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  background: var(--lyco-sys-scrim);
+  overscroll-behavior: contain;
+}
+
+.lyco-studio-drawer-panel {
+  position: relative;
+  inline-size: min(296px, 84vw);
+  block-size: 100vh;
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--lyco-sys-surface-rail);
+  border-inline-end: 1px solid var(--lyco-sys-outline-subtle);
+  box-shadow: var(--lyco-sys-shadow-dialog);
+  padding-block: max(12px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px));
+  padding-inline: 12px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 960px) {
+  .lyco-studio-shell,
+  .lyco-studio-shell[data-rail-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lyco-studio-rail {
+    display: none;
+  }
+  .lyco-studio-workspace {
+    border-inline-start: 0;
+    border-block-start: 0;
+    border-start-start-radius: 0;
+    margin-block-start: 0;
+  }
+  .lyco-studio-mobile-trigger {
+    display: inline-grid;
+  }
+}
+
+/* ── Navigation Group & Items ──────────────────────────────────────────── */
+
+.lyco-studio-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lyco-studio-nav-heading {
+  padding-block: 4px 6px;
+  padding-inline: 12px;
+  font-size: var(--lyco-sys-label-sm-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lyco-sys-on-surface-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lyco-studio-shell[data-rail-collapsed="true"] .lyco-studio-rail .lyco-studio-nav-heading {
+  display: none;
+}
+
+.lyco-studio-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--lyco-sys-corner-full);
+  background: transparent;
+  color: var(--lyco-sys-on-surface-variant);
+  font: 500 var(--lyco-sys-label-lg-size) / 1.3 var(--lyco-sys-font-sans);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .lyco-studio-nav-item {
+    min-block-size: var(--lyco-sys-touch-target);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-nav-item:hover {
+    background: var(--lyco-sys-hover);
+    color: var(--lyco-sys-on-surface);
+  }
+}
+
+.lyco-studio-nav-item:active {
+  background: var(--lyco-sys-active);
+}
+
+.lyco-studio-nav-item[aria-current="page"],
+.lyco-studio-nav-item[data-active="true"] {
+  background: var(--lyco-sys-surface-container-high);
+  color: var(--lyco-sys-on-surface);
+  font-weight: 600;
+}
+
+.lyco-studio-nav-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--lyco-sys-on-surface-muted);
+}
+
+.lyco-studio-nav-item[aria-current="page"] .lyco-studio-nav-icon,
+.lyco-studio-nav-item[data-active="true"] .lyco-studio-nav-icon {
+  color: var(--lyco-sys-on-surface);
+}
+
+.lyco-studio-nav-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lyco-studio-nav-badge {
+  flex-shrink: 0;
+  padding-block: 1px;
+  padding-inline: 7px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-primary-container);
+  color: var(--lyco-sys-on-primary-container);
+  font-family: var(--lyco-sys-font-mono);
+  font-size: var(--lyco-sys-label-sm-size);
+  font-weight: 600;
+}
+
+.lyco-studio-nav-ext {
+  flex-shrink: 0;
+  color: var(--lyco-sys-on-surface-muted);
+  font-size: 13px;
+}
+
+.lyco-studio-shell[data-rail-collapsed="true"] .lyco-studio-rail .lyco-studio-nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.lyco-studio-shell[data-rail-collapsed="true"] .lyco-studio-rail .lyco-studio-nav-label,
+.lyco-studio-shell[data-rail-collapsed="true"] .lyco-studio-rail .lyco-studio-nav-badge,
+.lyco-studio-shell[data-rail-collapsed="true"] .lyco-studio-rail .lyco-studio-nav-ext {
+  display: none;
+}
+
+/* ── Hero & Capsule Composer / Search Bar ──────────────────────────────── */
+
+.lyco-studio-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-inline-size: 740px;
+}
+
+.lyco-studio-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--lyco-sys-label-md-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--lyco-sys-accent);
+}
+
+.lyco-studio-headline {
+  font-size: var(--lyco-sys-display-sm-size);
+  line-height: var(--lyco-sys-display-sm-lh);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  color: var(--lyco-sys-on-surface);
+}
+
+.lyco-studio-lead {
+  font-size: var(--lyco-sys-body-lg-size);
+  line-height: var(--lyco-sys-body-lg-lh);
+  color: var(--lyco-sys-on-surface-variant);
+}
+
+.lyco-studio-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 56px;
+  padding-block: 6px;
+  padding-inline: 18px 10px;
+  border-radius: var(--lyco-sys-corner-2xl);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+  box-shadow: var(--lyco-sys-shadow-card);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyco-studio-composer {
+    transition:
+      border-color var(--lyco-sys-duration-fast) var(--lyco-sys-ease-standard),
+      box-shadow var(--lyco-sys-duration-fast) var(--lyco-sys-ease-standard);
+  }
+}
+
+.lyco-studio-composer:focus-within {
+  border-color: var(--lyco-sys-focus-ring);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--lyco-sys-focus-ring) 16%, transparent),
+    var(--lyco-sys-shadow-card);
+}
+
+.lyco-studio-composer-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--lyco-sys-on-surface-muted);
+}
+
+.lyco-studio-composer input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--lyco-sys-on-surface);
+  font: 400 16px / 1.45 var(--lyco-sys-font-sans);
+}
+
+.lyco-studio-composer input:focus-visible {
+  outline: none;
+}
+
+.lyco-studio-composer input::placeholder {
+  color: var(--lyco-sys-on-surface-muted);
+}
+
+.lyco-studio-composer input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.lyco-studio-composer-clear {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 0;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-container-high);
+  color: var(--lyco-sys-on-surface);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .lyco-studio-composer-clear {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-composer-clear:hover {
+    background: var(--lyco-sys-surface-container-highest);
+  }
+}
+
+/* ── Horizontal Scroll-Snap Feature / Filter Chips ─────────────────────── */
+
+.lyco-studio-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-block: 2px;
+  scrollbar-width: none;
+}
+
+.lyco-studio-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.lyco-studio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  min-block-size: 36px;
+  padding-block: 6px;
+  padding-inline: 14px;
+  border: 1px solid var(--lyco-sys-outline-card);
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface-variant);
+  font: 500 var(--lyco-sys-label-lg-size) / 1.2 var(--lyco-sys-font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .lyco-studio-chip {
+    min-block-size: 44px;
+    padding-inline: 16px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-chip:hover {
+    background: var(--lyco-sys-surface-container);
+    color: var(--lyco-sys-on-surface);
+    border-color: var(--lyco-sys-outline-variant);
+  }
+}
+
+.lyco-studio-chip[aria-pressed="true"],
+.lyco-studio-chip[data-active="true"] {
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  border-color: var(--lyco-sys-primary);
+}
+
+/* ── Studio Gallery Section & @container Responsive App Cards ──────────── */
+
+.lyco-studio-gallery {
+  container-type: inline-size;
+  container-name: studio-gallery;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-block: 18px 20px;
+  padding-inline: clamp(14px, 2.2vw, 22px);
+  border-radius: var(--lyco-sys-corner-xl);
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+}
+
+.lyco-studio-gallery[data-surface="plain"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lyco-studio-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lyco-studio-section-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lyco-studio-section-title {
+  font-size: var(--lyco-sys-title-md-size);
+  line-height: var(--lyco-sys-title-md-lh);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--lyco-sys-on-surface);
+}
+
+.lyco-studio-section-count {
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-container-highest);
+  color: var(--lyco-sys-on-surface-variant);
+  font-family: var(--lyco-sys-font-mono);
+  font-size: var(--lyco-sys-label-sm-size);
+  font-weight: 600;
+}
+
+.lyco-studio-section-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--lyco-sys-label-lg-size);
+  font-weight: 500;
+  color: var(--lyco-sys-link);
+  text-decoration: none;
+  padding-block: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-section-action:hover {
+    color: var(--lyco-sys-link-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.lyco-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@container studio-gallery (min-width: 520px) {
+  .lyco-studio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container studio-gallery (min-width: 816px) {
+  .lyco-studio-grid[data-columns="auto"],
+  .lyco-studio-grid[data-columns="3"],
+  .lyco-studio-grid[data-columns="4"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container studio-gallery (min-width: 1080px) {
+  .lyco-studio-grid[data-columns="auto"],
+  .lyco-studio-grid[data-columns="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* App / Service Card */
+.lyco-studio-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  block-size: 100%;
+  min-block-size: 112px;
+  padding: 16px;
+  border-radius: var(--lyco-sys-corner-lg);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lyco-studio-card[data-variant="compact"] {
+  flex-direction: row;
+  align-items: center;
+  min-block-size: 72px;
+  padding-block: 12px;
+  padding-inline: 14px;
+  gap: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lyco-studio-card {
+    transition:
+      background-color var(--lyco-sys-duration-fast) var(--lyco-sys-ease-standard),
+      border-color var(--lyco-sys-duration-fast) var(--lyco-sys-ease-standard),
+      box-shadow var(--lyco-sys-duration-fast) var(--lyco-sys-ease-standard),
+      transform var(--lyco-sys-duration-fast) var(--lyco-sys-ease-standard);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-card:hover {
+    background: var(--lyco-sys-surface-bright);
+    border-color: var(--lyco-sys-outline-variant);
+    box-shadow: var(--lyco-sys-shadow-card-hover);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lyco-studio-card:hover {
+      transform: translateY(-2px);
+    }
+    .lyco-studio-card:hover .lyco-studio-card-go {
+      transform: translateX(3px);
+      color: var(--lyco-sys-on-surface);
+    }
+    .lyco-studio-card:dir(rtl):hover .lyco-studio-card-go {
+      transform: translateX(-3px);
+    }
+  }
+}
+
+.lyco-studio-card:active {
+  background: var(--lyco-sys-surface-container-high);
+}
+
+.lyco-studio-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lyco-studio-card-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: var(--lyco-sys-corner-md);
+  background: var(--lyco-sys-surface-container-high);
+  color: var(--lyco-sys-on-surface);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  flex-shrink: 0;
+}
+
+.lyco-studio-card[data-tone="blue"] .lyco-studio-card-icon {
+  background: var(--lyco-sys-info-container);
+  color: var(--lyco-sys-on-info-container);
+}
+.lyco-studio-card[data-tone="green"] .lyco-studio-card-icon {
+  background: var(--lyco-sys-success-container);
+  color: var(--lyco-sys-on-success-container);
+}
+.lyco-studio-card[data-tone="amber"] .lyco-studio-card-icon {
+  background: var(--lyco-sys-warning-container);
+  color: var(--lyco-sys-on-warning-container);
+}
+.lyco-studio-card[data-tone="purple"] .lyco-studio-card-icon {
+  background: light-dark(#efe6ff, #31234d);
+  color: light-dark(#5c2db8, #d9bafd);
+}
+
+.lyco-studio-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.lyco-studio-card-title {
+  font-size: var(--lyco-sys-title-sm-size);
+  line-height: 1.38;
+  font-weight: 600;
+  color: var(--lyco-sys-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lyco-studio-card-desc {
+  font-size: var(--lyco-sys-body-sm-size);
+  line-height: 1.5;
+  color: var(--lyco-sys-on-surface-variant);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lyco-studio-card-foot {
+  margin-block-start: auto;
+  padding-block-start: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lyco-studio-card-tag {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-container);
+  color: var(--lyco-sys-on-surface-muted);
+  font-size: var(--lyco-sys-label-sm-size);
+  font-weight: 500;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lyco-studio-card-go {
+  flex-shrink: 0;
+  color: var(--lyco-sys-on-surface-muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* RTL mirroring for directional glyphs */
+:dir(rtl) .lyco-studio-card-go,
+:dir(rtl) .lyco-studio-nav-ext {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+/* Status Banner */
+.lyco-studio-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  padding-inline: 14px;
+  border-radius: var(--lyco-sys-corner-md);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  background: var(--lyco-sys-surface-container);
+  color: var(--lyco-sys-on-surface-variant);
+  font-size: var(--lyco-sys-body-sm-size);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+
+.lyco-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-block: 8px;
+  padding-inline: 18px;
+  border-radius: var(--lyco-sys-corner-full);
+  border: 1px solid transparent;
+  font: 500 var(--lyco-sys-label-lg-size) / 1.25 var(--lyco-sys-font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .lyco-studio-btn {
+    min-block-size: var(--lyco-sys-touch-target);
+  }
+}
+
+.lyco-studio-btn-primary {
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-btn-primary:hover {
+    background: var(--lyco-sys-primary-hover);
+  }
+}
+
+.lyco-studio-btn-tonal {
+  background: var(--lyco-sys-surface-container-high);
+  color: var(--lyco-sys-on-surface);
+  border-color: var(--lyco-sys-outline-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-btn-tonal:hover {
+    background: var(--lyco-sys-surface-container-highest);
+  }
+}
+
+.lyco-studio-btn-ghost {
+  background: transparent;
+  color: var(--lyco-sys-on-surface);
+  border-color: var(--lyco-sys-outline-variant);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lyco-studio-btn-ghost:hover {
+    background: var(--lyco-sys-hover);
+  }
+}
+
+/* ── Reduced Motion & High Contrast Forced Colors ──────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lilyco-theme="studio"] *,
+  [data-lilyco-theme="studio"] *::before,
+  [data-lilyco-theme="studio"] *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-lilyco-theme="studio"] :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .lyco-studio-composer:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .lyco-studio-workspace,
+  .lyco-studio-gallery,
+  .lyco-studio-card,
+  .lyco-studio-composer,
+  .lyco-studio-chip,
+  .lyco-studio-btn,
+  .lyco-studio-banner {
+    border: 1px solid CanvasText;
+  }
+  .lyco-studio-nav-item[aria-current="page"],
+  .lyco-studio-nav-item[data-active="true"],
+  .lyco-studio-chip[aria-pressed="true"],
+  .lyco-studio-chip[data-active="true"] {
+    border: 2px solid Highlight;
+    forced-color-adjust: none;
+  }
+}

@@ -61,6 +61,19 @@ export function usePreferences() {
       root.lang = previous;
     };
   }, [language]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousMode = root.getAttribute("data-mode");
+    if (theme === "auto") {
+      root.removeAttribute("data-mode");
+    } else {
+      root.setAttribute("data-mode", theme);
+    }
+    return () => {
+      if (previousMode === null) root.removeAttribute("data-mode");
+      else root.setAttribute("data-mode", previousMode);
+    };
+  }, [theme]);
   return {
     language,
     mode,

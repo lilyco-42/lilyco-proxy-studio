@@ -4,24 +4,31 @@ import {
   Activity,
   ClipboardList,
   ExternalLink,
+  House,
   LayoutDashboard,
   LogOut,
   Megaphone,
-  Menu,
+  Moon,
   Package,
   Receipt,
   RefreshCw,
   Server,
   ShieldCheck,
   Sparkles,
-  Wallet,
+  Sun,
   Users,
-  X,
+  Wallet,
 } from "lucide-react";
 import { SiteCommands } from "../portal/SiteCommands";
+import type { usePreferences } from "../portal/preferences";
 import { API_BASE } from "../api";
 import { ROUTES, type RoutePath } from "../lib/router";
 import type { AnnouncementRecord } from "../types";
+import {
+  StudioNavGroup,
+  StudioNavItem,
+  StudioShell,
+} from "../vendor/lilyco-studio";
 
 interface NavItem {
   path: RoutePath;
@@ -42,6 +49,7 @@ interface LayoutProps {
   pendingOrderCount: number;
   openTicketCount: number;
   announcements: AnnouncementRecord[];
+  prefs: ReturnType<typeof usePreferences>;
   children: ReactNode;
 }
 
@@ -57,13 +65,16 @@ export function Layout({
   pendingOrderCount,
   openTicketCount,
   announcements,
+  prefs,
   children,
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const meta = ROUTES[route];
   const signingIn = location.pathname === "/account/" && route === "/home";
 
-  const subscriberNav = useNavigation(signedIn).filter(item => "path" in item);
+  const subscriberNav = useNavigation(signedIn).filter(
+    (item) => "path" in item,
+  );
 
   const adminNav: NavItem[] = [
     { path: "/admin/accounts", label: "统一账号管理", icon: Users },
@@ -72,7 +83,12 @@ export function Layout({
     { path: "/admin/wallet-audit", label: "钱包审计", icon: ClipboardList },
     { path: "/admin/labs", label: "灰度测试中心", icon: Sparkles },
     { path: "/admin/roles", label: "权限管理", icon: ShieldCheck },
-    { path: "/admin/overview", label: "运营概览", icon: LayoutDashboard, badge: pendingOrderCount },
+    {
+      path: "/admin/overview",
+      label: "运营概览",
+      icon: LayoutDashboard,
+      badge: pendingOrderCount,
+    },
     { path: "/admin/plans", label: "套餐管理", icon: Package },
     { path: "/admin/nodes", label: "节点与流量", icon: Server },
     {
@@ -91,177 +107,187 @@ export function Layout({
     setDrawerOpen(false);
   };
 
-  const renderNavGroup = (title: string, items: NavItem[]) => (
-    <div className="space-y-0.5">
-      <div className="px-3 pb-1.5 text-[11px] font-medium text-[#8e8e8e]">
-        {title}
-      </div>
-      {items.map((item) => {
-        const Icon = item.icon;
-        const active = !signingIn && route === item.path;
-        return (
-          <button
-            key={item.path}
-            type="button"
-            onClick={() => handleSelect(item.path)}
-            className={`group flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium transition ${
-              active
-                ? "bg-[#2f2f2f] text-[#ececec]"
-                : "text-[#b4b4b4] hover:bg-white/[0.05] hover:text-[#ececec]"
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <Icon
-                className={`h-4 w-4 ${active ? "text-[#ececec]" : "text-[#8e8e8e] group-hover:text-[#d4d4d4]"}`}
-              />
-              {item.label}
-            </span>
-            {item.badge !== undefined && item.badge > 0 && (
-              <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#ececec]">
-                {item.badge}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
+  const brand = (
+    <a
+      href="/"
+      className="flex items-center gap-2.5 px-1 text-[15px] font-semibold tracking-[-0.02em] no-underline"
+      style={{ color: "var(--lyco-sys-on-surface)" }}
+      onClick={() => setDrawerOpen(false)}
+    >
+      <span
+        className="inline-grid h-7 w-7 place-items-center rounded-lg"
+        style={{
+          background: "var(--lyco-sys-primary)",
+          color: "var(--lyco-sys-on-primary)",
+        }}
+        aria-hidden="true"
+      >
+        <ShieldCheck className="h-4 w-4" />
+      </span>
+      <span>Lilyco</span>
+    </a>
   );
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#171717] border-r border-white/[0.06]">
-      <div className="flex items-center justify-between px-4 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#171717]">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div className="text-[14px] font-semibold tracking-[-0.02em] text-[#ececec]">
-            Lilyco
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(false)}
-          className="rounded-lg p-1.5 text-[#8e8e8e] hover:bg-white/[0.06] hover:text-[#ececec] lg:hidden"
-          aria-label="关闭侧栏"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+  const rail = (
+    <>
+      <StudioNavGroup title="服务">
+        {subscriberNav.map((item) => (
+          <StudioNavItem
+            key={item.path}
+            icon={item.icon}
+            label={item.label}
+            active={!signingIn && route === item.path}
+            onClick={() => handleSelect(item.path)}
+          />
+        ))}
+      </StudioNavGroup>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-2.5 py-2">
-        {renderNavGroup("服务", subscriberNav)}
-        <div className="space-y-0.5">
-          <div className="px-3 pb-1.5 text-[11px] font-medium text-[#8e8e8e]">创作工坊</div>
-          <a
-            href="https://draw.lilyco42.top/"
-            className="group flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-[#b4b4b4] transition hover:bg-white/[0.05] hover:text-[#ececec]"
-          >
-            <span className="flex items-center gap-2.5">
-              <Sparkles className="h-4 w-4 text-emerald-400" />
-              AI 绘图
-            </span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#8e8e8e] group-hover:text-[#d4d4d4]" />
-          </a>
-        </div>
-        {adminAuthed && renderNavGroup("管理后台", adminNav)}
-      </nav>
+      <StudioNavGroup title="创作工坊">
+        <StudioNavItem
+          href="https://draw.lilyco42.top/"
+          icon={Sparkles}
+          label="AI 绘图"
+          external
+          onClick={() => setDrawerOpen(false)}
+        />
+      </StudioNavGroup>
 
       {adminAuthed && (
-        <div className="border-t border-white/[0.06] p-3 space-y-2">
-          <div className="flex items-center justify-between rounded-lg bg-[#212121] px-3 py-2 text-[11px]">
-            <span className="text-[#9b9b9b]">管理会话</span>
+        <StudioNavGroup title="管理后台">
+          {adminNav.map((item) => (
+            <StudioNavItem
+              key={item.path}
+              icon={item.icon}
+              label={item.label}
+              badge={item.badge}
+              active={!signingIn && route === item.path}
+              onClick={() => handleSelect(item.path)}
+            />
+          ))}
+        </StudioNavGroup>
+      )}
+    </>
+  );
+
+  const railFooter = (
+    <>
+      <StudioNavItem
+        href="/"
+        icon={House}
+        label="返回应用工作台"
+        onClick={() => setDrawerOpen(false)}
+      />
+      {adminAuthed && (
+        <>
+          <div className="studio-admin-session">
+            <span>管理会话</span>
             <button
               type="button"
               onClick={onAdminLogout}
-              className="inline-flex items-center gap-1 font-medium text-rose-400 hover:text-rose-300"
+              className="studio-admin-logout"
             >
-              <LogOut className="h-3 w-3" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden />
               退出
             </button>
           </div>
-          <a
+          <StudioNavItem
             href={`${API_BASE}/docs`}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center justify-between rounded-lg border border-white/[0.08] px-3 py-2 text-[11px] font-medium text-[#b4b4b4] transition hover:bg-white/[0.05] hover:text-[#ececec]"
-          >
-            <span>OpenAPI 文档</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
+            icon={ExternalLink}
+            label="OpenAPI 文档"
+            external
+          />
+        </>
       )}
-    </div>
+    </>
   );
 
   return (
-    <div className="min-h-screen bg-[#212121] text-[#ececec]">
-      {/* Desktop Fixed Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">{sidebarContent}</aside>
-
-      {/* Mobile Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="relative z-10 w-64 max-w-[80vw]">{sidebarContent}</aside>
-        </div>
-      )}
-
-      {/* Main Column */}
-      <div className="flex min-h-screen flex-col lg:pl-60">
-        {/* Topbar */}
-        <header className="studio-topbar sticky top-0 z-20 border-b border-white/[0.06] bg-[#212121]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="rounded-lg p-1.5 text-[#b4b4b4] hover:bg-white/[0.06] hover:text-[#ececec] lg:hidden"
-                aria-label="打开导航"
+    <StudioShell
+      mode={prefs.mode}
+      className="studio-root studio-topbar"
+      brand={brand}
+      rail={rail}
+      railFooter={railFooter}
+      width={route.startsWith("/admin/") ? "full" : "default"}
+      drawerOpen={drawerOpen}
+      onDrawerOpenChange={setDrawerOpen}
+      topbarTitle={
+        <h1 className="lyco-studio-topbar-title">
+          {signingIn ? "Lilyco 账号登录" : meta.title}
+        </h1>
+      }
+      topbarActions={
+        <>
+          {!signingIn && (
+            <SiteCommands
+              state={prefs}
+              onNavigate={handleSelect}
+              signedIn={signedIn}
+              adminNav={adminAuthed ? adminNav : []}
+            />
+          )}
+          {username && (
+            <span className="studio-user-pill hidden md:inline-flex">
+              <span className="studio-user-dot" aria-hidden="true" />
+              {username}
+            </span>
+          )}
+          <button
+            type="button"
+            className="lyco-studio-icon-btn"
+            style={{
+              borderColor: "var(--lyco-sys-outline-card)",
+              background: "var(--lyco-sys-surface-elevated)",
+            }}
+            onClick={() =>
+              prefs.chooseMode(prefs.mode === "dark" ? "light" : "dark")
+            }
+            aria-label={prefs.mode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+            title={prefs.mode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+          >
+            {prefs.mode === "dark" ? (
+              <Sun className="h-4 w-4" aria-hidden />
+            ) : (
+              <Moon className="h-4 w-4" aria-hidden />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            className="studio-refresh-btn"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+              aria-hidden
+            />
+            <span className="hidden sm:inline">刷新</span>
+          </button>
+        </>
+      }
+    >
+      <div
+        className={`w-full space-y-6 ${route.startsWith("/admin/") ? "studio-admin" : ""}`}
+      >
+        {!signingIn &&
+          !route.startsWith("/admin/") &&
+          !["/resources", "/wallet", "/memberships"].includes(route) &&
+          announcements.length > 0 && (
+            <div className="lyco-studio-banner" role="status">
+              <Megaphone className="h-4 w-4 shrink-0" aria-hidden />
+              <span
+                className="font-semibold shrink-0"
+                style={{ color: "var(--lyco-sys-on-surface)" }}
               >
-                <Menu className="h-4 w-4" />
-              </button>
-              <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#ececec]">
-                {signingIn ? "Lilyco 账号登录" : meta.title}
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {!signingIn && <SiteCommands onNavigate={handleSelect} signedIn={signedIn}
-                adminNav={adminAuthed ? adminNav : []} />}
-              {username && (
-                <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#2a2a2a] px-3 py-1 text-xs text-[#d4d4d4] md:inline-flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10a37f]" />
-                  {username}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={onRefresh}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#d4d4d4] transition hover:bg-white/[0.06] hover:text-[#ececec] disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">刷新</span>
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className={`mx-auto w-full flex-1 space-y-6 px-4 py-7 sm:px-6 ${route.startsWith("/admin/") ? "studio-admin max-w-6xl" : "max-w-4xl"}`}>
-          {!signingIn && !route.startsWith("/admin/") && !["/resources", "/wallet", "/memberships"].includes(route) && announcements.length > 0 && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#2a2a2a]/70 px-4 py-2.5 text-xs text-[#d4d4d4]">
-              <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#9b9b9b]" />
-              <span className="font-medium text-[#ececec] shrink-0">{announcements[0].title}</span>
-              <span className="text-[#9b9b9b] truncate">{announcements[0].body}</span>
+                {announcements[0].title}
+              </span>
+              <span className="truncate">{announcements[0].body}</span>
             </div>
           )}
-          {children}
-        </main>
+        {children}
       </div>
-    </div>
+    </StudioShell>
   );
 }

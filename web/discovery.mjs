@@ -83,14 +83,15 @@ ${alternates}
 <meta property="og:description" content="${escape(t.intro)}">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>
 <style>
-:root{color-scheme:light dark;background:#fffaf0;color:#172445;font:112%/1.65 system-ui,sans-serif}
-body{max-width:42rem;margin:auto;padding:clamp(1rem,5vw,4rem)}
-nav{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-a{color:inherit;text-underline-offset:.24em;padding-block:.4rem}
-a:focus-visible{outline:3px solid;outline-offset:4px}
-h1{font-size:clamp(1.7rem,6vw,2.8rem);line-height:1.2;margin-top:1.6em}
-article{border-top:1px solid currentColor;margin-top:2rem}h2{font-size:1.3rem}
-@media(prefers-color-scheme:dark){:root{background:#172445;color:#fff4dc}a{color:#ffdf9e}}
+:root{color-scheme:light dark;background:light-dark(#fcfcfc,#191919);color:light-dark(#1c1b1b,#e5e2e1);font:106%/1.65 "Google Sans Flex","Inter","PingFang SC","Noto Sans SC",system-ui,sans-serif;font-optical-sizing:auto}
+body{max-inline-size:48rem;margin-inline:auto;padding-block:clamp(1.25rem,5vw,3.5rem);padding-inline:clamp(1rem,4vw,2rem)}
+nav{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block-end:1rem;border-block-end:1px solid light-dark(rgba(28,28,28,.08),rgba(255,255,255,.08))}
+a{color:light-dark(#1157ce,#a1c9ff);text-underline-offset:.24em;padding-block:.35rem}
+a:focus-visible{outline:2px solid light-dark(#1157ce,#a1c9ff);outline-offset:3px;border-radius:4px}
+h1{font-size:clamp(1.6rem,4.5vw,2.4rem);line-height:1.2;letter-spacing:-.025em;margin-block:1.4em .4em}
+article{padding:1.1rem 1.25rem;margin-block-start:1rem;border-radius:16px;background:light-dark(#f0f4f9,#1e1f20);border:1px solid light-dark(rgba(28,28,28,.08),rgba(255,255,255,.08))}
+h2{font-size:1.15rem;margin:0 0 .35rem}article p{margin:0;color:light-dark(#45474a,#c6c6ca)}
+@media(forced-colors:active){article{border:1px solid CanvasText}a:focus-visible{outline:2px solid Highlight}}
 </style></head><body>
 <nav><a href="/">Lilyco · ${escape(t.home)}</a><span>${links}</span></nav>
 <main><h1>${escape(title)}</h1><p>${escape(t.intro)}</p>

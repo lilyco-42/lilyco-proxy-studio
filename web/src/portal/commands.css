@@ -122,129 +122,89 @@
   }
 }
 
-/* Studio has a neutral charcoal canvas, independent of the landing page sky. */
+/* Studio & Portal workspace: unified Material 3 light-dark() adaptive trigger & frosted-glass palette. */
 .studio-topbar .lc-trigger,
-.studio-topbar .lc-dialog .lc-menu {
-  --lc-paper: #292a2d;
-  --lc-panel: rgb(0 0 0 / 12%);
-  --lc-line: rgb(255 255 255 / 14%);
-  --lc-ink: #f5f5f6;
-  --lc-dim: #c5c6ca;
-  --lc-accent: #fff;
-  --lc-soft: rgb(255 255 255 / 12%);
-}
-.studio-topbar .lc-trigger {
-  border-radius: 22px;
-  background: rgb(255 255 255 / 5%);
-}
-.studio-topbar .lc-trigger:hover {
-  background: var(--lc-soft);
-}
-.studio-topbar .lc-dialog {
-  box-shadow: 0 20px 64px #0006, 0 2px 10px #0002;
-}
-.studio-topbar .lc-dialog::backdrop {
-  background: rgb(0 0 0 / 24%);
-}
-.studio-topbar .lc-menu:focus-within {
-  border-color: rgb(255 255 255 / 22%);
-}
-.studio-topbar .lc-dialog [cmdk-list] {
-  scrollbar-color: #ffffff45 transparent;
-}
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .studio-topbar .lc-dialog {
-      -webkit-backdrop-filter: blur(22px) saturate(115%);
-      backdrop-filter: blur(22px) saturate(115%);
-    }
-    .studio-topbar .lc-dialog .lc-menu {
-      --lc-paper: rgb(40 41 44 / 76%);
-      background: linear-gradient(145deg, #ffffff09, transparent 55%), var(--lc-paper);
-    }
-  }
-}
-
-/* Moji home page: neutral light/dark adaptive trigger & frosted-glass palette. */
 .lm .lc-trigger {
   flex-shrink: 0;
-  min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  min-block-size: 36px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  border-radius: var(--lyco-sys-corner-full, 999px);
   font-size: 13px;
-  color: var(--moji-text);
-  background: var(--moji-control);
-  border: 1px solid var(--moji-line);
-  --lc-line: var(--moji-line);
-  --lc-dim: var(--moji-muted);
-  --lc-ink: var(--moji-text);
+  color: var(--lyco-sys-on-surface-variant);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-card);
+  --lc-line: var(--lyco-sys-outline-variant);
+  --lc-dim: var(--lyco-sys-on-surface-muted);
+  --lc-ink: var(--lyco-sys-on-surface);
 }
-.lm .lc-trigger:hover {
-  background: var(--moji-hover);
+@media (pointer: coarse) {
+  .studio-topbar .lc-trigger,
+  .lm .lc-trigger {
+    min-block-size: var(--lyco-sys-touch-target, 48px);
+  }
 }
-.lm .lc-input button {
+@media (hover: hover) and (pointer: fine) {
+  .studio-topbar .lc-trigger:hover,
+  .lm .lc-trigger:hover {
+    background: var(--lyco-sys-hover);
+    color: var(--lyco-sys-on-surface);
+  }
+}
+.lm .lc-input button,
+.studio-topbar .lc-input button {
   display: grid;
   background: transparent;
   padding: 0;
   border: 0;
   color: var(--lc-dim);
 }
-.lm .lc-input input:focus-visible {
+.lm .lc-input input:focus-visible,
+.studio-topbar .lc-input input:focus-visible {
   outline: none;
 }
-.lm .lc-dialog {
-  box-shadow: 0 20px 64px rgb(0 0 0 / 32%), 0 2px 10px rgb(0 0 0 / 12%);
+.lm .lc-dialog,
+.studio-topbar .lc-dialog {
+  box-shadow: var(--lyco-sys-shadow-dialog);
 }
-.lm .lc-dialog::backdrop {
-  background: rgb(0 0 0 / 28%);
+.lm .lc-dialog::backdrop,
+.studio-topbar .lc-dialog::backdrop {
+  background: var(--lyco-sys-scrim);
 }
-.lm[data-mode="light"] .lc-dialog {
-  box-shadow: 0 20px 56px rgb(0 0 0 / 14%), 0 2px 10px rgb(0 0 0 / 6%);
+.lm .lc-dialog .lc-menu,
+.studio-topbar .lc-dialog .lc-menu {
+  --lc-paper: var(--lyco-sys-surface-dialog);
+  --lc-panel: var(--lyco-sys-surface-container);
+  --lc-line: var(--lyco-sys-outline-card);
+  --lc-ink: var(--lyco-sys-on-surface);
+  --lc-dim: var(--lyco-sys-on-surface-variant);
+  --lc-accent: var(--lyco-sys-accent);
+  --lc-soft: var(--lyco-sys-primary-container);
 }
-.lm[data-mode="light"] .lc-dialog::backdrop {
-  background: rgb(0 0 0 / 16%);
+.lm .lc-dialog .lc-menu:focus-within,
+.studio-topbar .lc-dialog .lc-menu:focus-within {
+  border-color: var(--lyco-sys-focus-ring);
 }
-.lm .lc-dialog .lc-menu[data-mode="dark"] {
-  --lc-paper: #242424;
-  --lc-panel: #1b1b1b;
-  --lc-line: rgb(255 255 255 / 14%);
-  --lc-ink: #ececec;
-  --lc-dim: #b4b4b4;
-  --lc-accent: #ffffff;
-  --lc-soft: rgb(255 255 255 / 11%);
-}
-.lm .lc-dialog .lc-menu[data-mode="light"] {
-  --lc-paper: #ffffff;
-  --lc-panel: #f5f5f5;
-  --lc-line: rgb(0 0 0 / 12%);
-  --lc-ink: #191919;
-  --lc-dim: #535353;
-  --lc-accent: #191919;
-  --lc-soft: rgb(0 0 0 / 7%);
-}
-.lm .lc-dialog .lc-menu:focus-within {
-  border-color: color-mix(in srgb, var(--lc-ink) 26%, var(--lc-line));
+.studio-topbar .lc-dialog [cmdk-list],
+.lm .lc-dialog [cmdk-list] {
+  scrollbar-color: var(--lyco-sys-outline-variant) transparent;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   @media not (prefers-reduced-transparency: reduce) {
+    .studio-topbar .lc-trigger,
     .lm .lc-trigger {
-      background: color-mix(in srgb, var(--moji-control) 72%, transparent);
-      -webkit-backdrop-filter: blur(12px) saturate(130%);
-      backdrop-filter: blur(12px) saturate(130%);
+      background: color-mix(in srgb, var(--lyco-sys-surface-elevated) 78%, transparent);
+      -webkit-backdrop-filter: blur(12px) saturate(125%);
+      backdrop-filter: blur(12px) saturate(125%);
     }
+    .studio-topbar .lc-dialog,
     .lm .lc-dialog {
-      -webkit-backdrop-filter: blur(24px) saturate(140%);
-      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(135%);
+      backdrop-filter: blur(24px) saturate(135%);
     }
-    .lm .lc-dialog .lc-menu[data-mode="dark"] {
-      --lc-paper: rgb(32 32 32 / 76%);
-      --lc-panel: rgb(0 0 0 / 18%);
-      background: linear-gradient(145deg, rgb(255 255 255 / 6%), transparent 55%), var(--lc-paper);
-    }
-    .lm .lc-dialog .lc-menu[data-mode="light"] {
-      --lc-paper: rgb(255 255 255 / 78%);
-      --lc-panel: rgb(0 0 0 / 4%);
-      background: linear-gradient(145deg, rgb(255 255 255 / 65%), transparent 55%), var(--lc-paper);
+    .studio-topbar .lc-dialog .lc-menu,
+    .lm .lc-dialog .lc-menu {
+      background: color-mix(in srgb, var(--lyco-sys-surface-dialog) 84%, transparent);
     }
   }
 }

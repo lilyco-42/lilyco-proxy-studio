@@ -55,12 +55,12 @@ if (!initial && !tutorial && location.pathname === "/" && root) {
   back.href = "/";
   const nav = document.createElement("nav");
   nav.style.cssText =
-    "display:flex;flex-wrap:wrap;justify-content:space-between;background:#172445";
+    "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:light-dark(#f5f5f5,#171717);border-bottom:1px solid light-dark(rgba(28,28,28,.08),rgba(255,255,255,.08))";
   const guide = document.createElement("a");
   guide.href = "/?setup=verge";
   guide.textContent = copy.tutorial + " ↗";
   guide.style.cssText =
-    "color:#ffdc91;padding:12px 16px;font:600 15px/22px system-ui";
+    "color:light-dark(#1157ce,#a1c9ff);padding:10px 16px;font:500 14px/20px system-ui;text-decoration:none";
   guide.lang = locale;
   nav.append(back, guide);
   root.before(nav);

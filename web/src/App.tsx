@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { ResourcesPage } from "./pages/subscriber/ResourcesPage";
 import { Toaster, toast } from "sonner";
 import { Layout } from "./components/Layout";
+import { usePreferences } from "./portal/preferences";
 import { ROUTES, useHashRoute } from "./lib/router";
 import { useStudioData } from "./lib/useStudioData";
 import { GuidePage } from "./pages/subscriber/GuidePage";
@@ -27,6 +28,7 @@ const WitchLab = lazy(() => import("./pages/admin/WitchLab"));
 export function App() {
   const [route, navigate] = useHashRoute();
   const data = useStudioData(route);
+  const prefs = usePreferences();
   const isAdminRoute = ROUTES[route].section === "admin";
 
   const pendingOrderCount = data.adminOrders.filter((o) => o.status === "pending").length;
@@ -161,7 +163,7 @@ export function App() {
 
   return (
     <>
-      <Toaster theme="dark" richColors position="top-right" />
+      <Toaster theme={prefs.mode} richColors position="top-right" />
       <Layout
         route={route}
         onNavigate={navigate}
@@ -174,6 +176,7 @@ export function App() {
         pendingOrderCount={pendingOrderCount}
         openTicketCount={openTicketCount}
         announcements={data.announcements}
+        prefs={prefs}
       >
         <Suspense fallback={<p role="status">正在加载页面…</p>}>{renderPage()}</Suspense>
       </Layout>

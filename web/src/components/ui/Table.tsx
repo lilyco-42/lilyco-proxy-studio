@@ -2,22 +2,28 @@ import type { ReactNode } from "react";
 
 export function Table({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`overflow-x-auto rounded-xl border border-slate-800/80 ${className}`}>
-      <table className="w-full border-collapse text-left text-xs">{children}</table>
+    <div
+      className={`overflow-x-auto rounded-xl border border-[var(--lyco-sys-outline-card)] ${className}`}
+    >
+      <table className="w-full border-collapse text-start text-xs">{children}</table>
     </div>
   );
 }
 
 export function TableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+    <thead className="border-b border-[var(--lyco-sys-outline-subtle)] bg-[var(--lyco-sys-surface-container)] text-[11px] font-semibold tracking-wider text-[var(--lyco-sys-on-surface-variant)] uppercase">
       {children}
     </thead>
   );
 }
 
 export function TableBody({ children }: { children: ReactNode }) {
-  return <tbody className="divide-y divide-slate-800/70 bg-slate-900/40">{children}</tbody>;
+  return (
+    <tbody className="divide-y divide-[var(--lyco-sys-outline-subtle)] bg-[var(--lyco-sys-surface-elevated)]">
+      {children}
+    </tbody>
+  );
 }
 
 export function TableRow({
@@ -27,7 +33,11 @@ export function TableRow({
   children: ReactNode;
   className?: string;
 }) {
-  return <tr className={`transition-colors hover:bg-slate-800/45 ${className}`}>{children}</tr>;
+  return (
+    <tr className={`transition-colors hover:bg-[var(--lyco-sys-hover)] ${className}`}>
+      {children}
+    </tr>
+  );
 }
 
 export function TableTh({
@@ -47,5 +57,9 @@ export function TableTd({
   children: ReactNode;
   className?: string;
 }) {
-  return <td className={`px-3.5 py-2.5 text-slate-200 ${className}`}>{children}</td>;
+  return (
+    <td className={`px-3.5 py-2.5 text-[var(--lyco-sys-on-surface)] ${className}`}>
+      {children}
+    </td>
+  );
 }

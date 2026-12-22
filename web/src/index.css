@@ -1,17 +1,20 @@
 @import "tailwindcss";
+@import "./vendor/lilyco-studio/studio.css";
 @source "../node_modules/@lyco-team/lilyco-ui/dist-lib/chunk-*.js";
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light dark;
   }
 
   body {
-    background-color: #212121;
-    color: #ececec;
-    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background-color: var(--lyco-sys-surface-stage);
+    color: var(--lyco-sys-on-surface);
+    font-family: var(--lyco-sys-font-sans);
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    touch-action: manipulation;
   }
 
   ::-webkit-scrollbar {
@@ -24,53 +27,167 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--lyco-sys-outline-subtle);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.24);
+    background: var(--lyco-sys-outline-variant);
   }
 }
 
-/* Shared management palette, including legacy Tailwind controls. */
-.studio-admin {
-  --color-slate-950: #171717;
-  --color-slate-900: #212121;
-  --color-slate-800: #2c2c2c;
-  --color-slate-700: #414141;
-  --color-slate-600: #555;
-  --color-slate-500: #aaa;
-  --color-slate-400: #b6b6b6;
-  --color-slate-300: #ccc;
-  --color-slate-200: #ddd;
-  --color-slate-100: #f4f4f4;
-  --color-indigo-300: #b6f0da;
-  --color-indigo-400: #a0e7ce;
-  --color-indigo-500: #52bc98;
-  --color-indigo-600: #17664e;
-  --color-indigo-700: #10533e;
-  --color-indigo-800: #194537;
-  --color-indigo-900: #15372c;
-  min-width: 0;
+/* Adaptive semantic palette for Studio subscriber + admin views (light & dark). */
+.studio-root {
+  --color-slate-950: light-dark(#f0f4f9, #141416);
+  --color-slate-900: light-dark(#ffffff, #1e1f20);
+  --color-slate-800: light-dark(#e9eef6, #282a2c);
+  --color-slate-700: light-dark(#c6c6ca, #45474a);
+  --color-slate-600: light-dark(#909094, #5e6066);
+  --color-slate-500: light-dark(#5e6066, #909094);
+  --color-slate-400: light-dark(#45474a, #b8bac0);
+  --color-slate-300: light-dark(#2c2e33, #d4d6dc);
+  --color-slate-200: light-dark(#1c1b1b, #e5e2e1);
+  --color-slate-100: light-dark(#141313, #f4f4f6);
+  --color-indigo-300: light-dark(#1157ce, #a1c9ff);
+  --color-indigo-400: light-dark(#1157ce, #87a9ff);
+  --color-indigo-500: light-dark(#0b6dd3, #6991d6);
+  --color-indigo-600: light-dark(#1157ce, #a1c9ff);
+  --color-indigo-700: light-dark(#04409f, #d0e4ff);
+  --color-indigo-800: light-dark(#d0e4ff, #1d365c);
+  --color-indigo-900: light-dark(#e8eef7, #162844);
+  min-inline-size: 0;
 }
+
 .studio-admin section.rounded-2xl {
-  background-color: #252525;
-  border-color: #ffffff1a;
+  background-color: var(--lyco-sys-surface-elevated);
+  border-color: var(--lyco-sys-outline-card);
 }
-.studio-admin :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) {
-  background-color: #171717;
-  border-color: #ffffff26;
-  border-radius: .75rem;
-  min-height: 2.625rem;
-  color: #eee;
+
+.studio-admin :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  background-color: var(--lyco-sys-surface-control);
+  border-color: var(--lyco-sys-outline-variant);
+  border-radius: var(--lyco-sys-corner-md);
+  min-block-size: var(--lyco-sys-touch-target);
+  color: var(--lyco-sys-on-surface);
 }
-.studio-admin :focus-visible { outline: 2px solid #a0e7ce; outline-offset: 3px; }
+
+.studio-root :focus-visible {
+  outline: 2px solid var(--lyco-sys-focus-ring);
+  outline-offset: 2px;
+}
+
+.studio-root :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+  background-color: var(--lyco-sys-surface-control);
+  border-color: var(--lyco-sys-outline-variant);
+  color: var(--lyco-sys-on-surface);
+}
+
 .studio-admin button.bg-indigo-600 {
-  background: #a0e7ce;
-  color: #12271f;
-  border-radius: .75rem;
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  border-radius: var(--lyco-sys-corner-md);
 }
-.studio-admin button.bg-indigo-600:hover { background: #c0f4e2; }
-.studio-admin thead { background: #202020; color: #ccc; }
-.studio-admin tbody tr:hover { background: #ffffff06; }
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-admin button.bg-indigo-600:hover {
+    background: var(--lyco-sys-primary-hover);
+  }
+  .studio-admin tbody tr:hover {
+    background: var(--lyco-sys-hover);
+  }
+}
+
+.studio-admin thead {
+  background: var(--lyco-sys-surface-container);
+  color: var(--lyco-sys-on-surface-variant);
+}
+
+/* Studio topbar helper controls */
+.studio-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 5px;
+  padding-inline: 11px;
+  border-radius: var(--lyco-sys-corner-full);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-container);
+  color: var(--lyco-sys-on-surface);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.studio-user-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-success);
+}
+
+.studio-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  border-radius: var(--lyco-sys-corner-full);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .studio-refresh-btn {
+    min-block-size: var(--lyco-sys-touch-target);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-refresh-btn:hover {
+    background: var(--lyco-sys-hover);
+    color: var(--lyco-sys-on-surface);
+  }
+}
+
+.studio-refresh-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.studio-admin-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border-radius: var(--lyco-sys-corner-md);
+  background: var(--lyco-sys-surface-container);
+  font-size: 12px;
+  color: var(--lyco-sys-on-surface-variant);
+}
+
+.studio-admin-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--lyco-sys-error);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .studio-user-pill,
+  .studio-refresh-btn,
+  .studio-admin-session {
+    border: 1px solid CanvasText;
+  }
+}

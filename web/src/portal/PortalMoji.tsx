@@ -1,25 +1,41 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  MojiButton,
-  MojiList,
-  MojiRow,
-  MojiSearch,
-  MojiSection,
-  MojiShell,
-  MojiTopbar,
-} from "@lyco-team/lilyco-ui/moji";
-import { ArrowUp, Moon, Search, Sparkle, Sun } from "lucide-react";
+  ArrowUp,
+  Layers,
+  Moon,
+  PanelsTopLeft,
+  Search,
+  Sparkle,
+  Sparkles,
+  Sun,
+} from "lucide-react";
 import { appCount, destinations, entries } from "./catalog";
 import { portalCopy } from "./copy";
 import { RouteSignal } from "./iris/RouteSignal";
 import type { usePreferences } from "./preferences";
 import { SiteCommands } from "./SiteCommands";
-import "@lyco-team/lilyco-ui/moji.css";
+import {
+  LiveRegion,
+  StudioAppCard,
+  StudioButton,
+  StudioChip,
+  StudioChipStrip,
+  StudioComposer,
+  StudioGallery,
+  StudioNavGroup,
+  StudioNavItem,
+  StudioShell,
+  useAnnouncer,
+  type StudioAppCardTone,
+} from "../vendor/lilyco-studio";
+import "../vendor/lilyco-studio/studio.css";
 import "./portal-moji.css";
 
-type Entry = (typeof entries)[number];
+type FilterCategory = "all" | "apps" | "creative" | "services";
 
-// Neutral, reading-first home page modelled on moji.lilyco42.top.
+const APP_TONES: StudioAppCardTone[] = ["blue", "purple", "green", "amber"];
+
+// Google AI Studio (/apps) inspired workspace home page for lilyco42.top.
 export function PortalMoji({
   state,
   onStyle,
@@ -30,120 +46,288 @@ export function PortalMoji({
   const t = portalCopy[state.language];
   const boot = __BOOT__[state.language];
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<FilterCategory>("all");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const announcer = useAnnouncer();
 
   useEffect(() => {
     document.title = t.title;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", state.mode === "dark" ? "#212121" : "#ffffff");
+      ?.setAttribute("content", state.mode === "dark" ? "#191919" : "#fcfcfc");
   }, [t, state.mode]);
 
+  const aiDrawItem = {
+    key: "ai-draw",
+    href: "https://draw.lilyco42.top/",
+    Icon: Sparkles,
+    title: t.ai_draw_name,
+    description: t.ai_draw_desc,
+    tag: t.ai_draw_tag,
+    host: t.ai_draw_host,
+    tone: "purple" as StudioAppCardTone,
+    external: true,
+    category: "creative" as const,
+    searchCorpus: [
+      portalCopy.zh.ai_draw_name,
+      portalCopy.zh.ai_draw_desc,
+      portalCopy.zh.ai_draw_host,
+      portalCopy.en.ai_draw_name,
+      portalCopy.en.ai_draw_desc,
+      portalCopy.en.ai_draw_host,
+    ]
+      .join(" ")
+      .toLowerCase(),
+  };
+
+  const appItems = entries.slice(0, appCount).map((entry, idx) => ({
+    key: entry.href,
+    href: entry.href,
+    Icon: entry.Icon,
+    title: t.names[entry.id],
+    description: t.details[entry.id],
+    tag: t.app_tags[idx] ?? t.app_hosts[idx],
+    host: t.app_hosts[idx],
+    tone: APP_TONES[idx % APP_TONES.length],
+    external: entry.href.startsWith("http"),
+    category: "apps" as const,
+    searchCorpus: Object.values(portalCopy)
+      .flatMap((copy) => [
+        copy.names[entry.id],
+        copy.details[entry.id],
+        copy.app_hosts[idx] ?? "",
+        copy.app_tags[idx] ?? "",
+      ])
+      .join(" ")
+      .toLowerCase(),
+  }));
+
+  const serviceItems = entries.slice(appCount).map((entry, idx) => ({
+    key: entry.href,
+    href: entry.href,
+    Icon: entry.Icon,
+    title: t.names[entry.id],
+    description: t.details[entry.id],
+    tag: t.service_tags[idx],
+    host: undefined,
+    tone: "neutral" as StudioAppCardTone,
+    external: entry.href.startsWith("http"),
+    category: "services" as const,
+    searchCorpus: Object.values(portalCopy)
+      .flatMap((copy) => [
+        copy.names[entry.id],
+        copy.details[entry.id],
+        copy.service_tags[idx] ?? "",
+      ])
+      .join(" ")
+      .toLowerCase(),
+  }));
+
+  const allApps = [...appItems, aiDrawItem];
+  const allItems = [...allApps, ...serviceItems];
+
   const term = query.trim().toLowerCase();
-  const matches = entries.filter(({ id }) =>
-    Object.values(portalCopy).some((copy) =>
-      [copy.names[id], copy.details[id]].some((text) =>
-        text.toLowerCase().includes(term),
-      ),
-    ),
-  );
+  const filteredSearch = term
+    ? allItems.filter((item) => item.searchCorpus.includes(term))
+    : [];
 
   const clear = () => {
     setQuery("");
     input.current?.focus();
   };
 
-  const row = (entry: Entry, withMeta: boolean) => {
-    const app = entry.id < appCount;
-    return (
-      <MojiRow
-        key={entry.href}
-        href={entry.href}
-        data-ly-journey=""
-        icon={entry.Icon}
-        title={portalCopy[state.language].names[entry.id]}
-        description={t.details[entry.id]}
-        meta={withMeta && app ? t.app_hosts[entry.id] : undefined}
-        external={entry.href.startsWith("http")}
-      />
-    );
+  const selectCategory = (next: FilterCategory, label: string) => {
+    setCategory(next);
+    announcer.announce(label, "polite");
   };
 
   const other = state.language === "zh" ? "en" : "zh";
-  const otherName = state.language === "zh" ? "English" : "中文";
+  const otherName = state.language === "zh" ? t.en : t.zh;
+
+  const showApps =
+    category === "all" || category === "apps" || category === "creative";
+  const visibleApps =
+    category === "creative"
+      ? [aiDrawItem]
+      : category === "apps"
+        ? appItems
+        : allApps;
+  const showServices = category === "all" || category === "services";
+
+  const brand = (
+    <a
+      href="/"
+      className="lm-brand"
+      aria-label={"Lilyco · " + t.home}
+      onClick={() => setDrawerOpen(false)}
+    >
+      <span className="lm-mark" aria-hidden="true">
+        <Sparkle size={15} strokeWidth={2.1} />
+      </span>
+      <span className="lm-brand-name">Lilyco</span>
+    </a>
+  );
+
+  const rail = (
+    <>
+      <StudioNavGroup title={t.apps}>
+        {appItems.map((item) => (
+          <StudioNavItem
+            key={item.key}
+            href={item.href}
+            icon={item.Icon}
+            label={item.title}
+            external={item.external}
+            data-ly-journey=""
+            onClick={() => setDrawerOpen(false)}
+          />
+        ))}
+      </StudioNavGroup>
+
+      <StudioNavGroup title={t.nav_create}>
+        <StudioNavItem
+          href={aiDrawItem.href}
+          icon={aiDrawItem.Icon}
+          label={aiDrawItem.title}
+          external
+          data-ly-journey=""
+          onClick={() => setDrawerOpen(false)}
+        />
+      </StudioNavGroup>
+
+      <StudioNavGroup title={t.services}>
+        {serviceItems.map((item) => (
+          <StudioNavItem
+            key={item.key}
+            href={item.href}
+            icon={item.Icon}
+            label={item.title}
+            external={item.external}
+            data-ly-journey=""
+            onClick={() => setDrawerOpen(false)}
+          />
+        ))}
+      </StudioNavGroup>
+    </>
+  );
+
+  const railFooter = (
+    <>
+      <StudioNavItem
+        href={`/apps/${state.language}/`}
+        icon={PanelsTopLeft}
+        label={t.directory}
+        onClick={() => setDrawerOpen(false)}
+      />
+      <StudioNavItem
+        icon={Sparkle}
+        label={t.style_night}
+        onClick={() => {
+          setDrawerOpen(false);
+          onStyle();
+        }}
+      />
+    </>
+  );
 
   return (
-    <MojiShell mode={state.mode} className="lm">
+    <StudioShell
+      mode={state.mode}
+      className="lm"
+      mainId="content"
+      brand={brand}
+      rail={rail}
+      railFooter={railFooter}
+      drawerOpen={drawerOpen}
+      onDrawerOpenChange={setDrawerOpen}
+      labels={{
+        openNav: t.open_nav,
+        closeNav: t.close_nav,
+        collapseRail: t.collapse_nav,
+        expandRail: t.expand_nav,
+        primaryNav: t.nav_workspace,
+        skipToMain: t.skip,
+        clearSearch: t.clear,
+      }}
+      topbarTitle={
+        <span id="start" tabIndex={-1} className="lm-topbar-title">
+          <span className="lm-topbar-brand-mobile">{brand}</span>
+          <span className="lm-topbar-crumb">{t.nav_workspace}</span>
+        </span>
+      }
+      topbarActions={
+        <>
+          <SiteCommands state={state} />
+          <button
+            type="button"
+            className="lm-tool-pill"
+            lang={other}
+            onClick={() => {
+              state.chooseLanguage(other);
+              announcer.announce(t.switch_language, "polite");
+            }}
+            aria-label={t.switch_language}
+          >
+            {otherName}
+          </button>
+          <button
+            type="button"
+            className="lyco-studio-icon-btn lm-theme-btn"
+            onClick={() => {
+              const next = state.mode === "dark" ? "light" : "dark";
+              state.chooseMode(next);
+              announcer.announce(
+                next === "dark" ? t.switch_dark : t.switch_light,
+                "polite",
+              );
+            }}
+            aria-label={state.mode === "dark" ? t.switch_light : t.switch_dark}
+            title={state.mode === "dark" ? t.switch_light : t.switch_dark}
+          >
+            {state.mode === "dark" ? (
+              <Sun size={16} aria-hidden />
+            ) : (
+              <Moon size={16} aria-hidden />
+            )}
+          </button>
+        </>
+      }
+    >
       <RouteSignal loading={t.opening} slow={t.slow} />
-      <a
-        href="#content"
-        className="lm-skip"
-        onClick={(e) => {
-          e.preventDefault();
-          input.current?.focus();
-        }}
-      >
-        {t.skip}
-      </a>
+      <LiveRegion polite={announcer.polite} assertive={announcer.assertive} />
 
-      <MojiTopbar
-        id="start"
-        tabIndex={-1}
-        brand={
-          <a href="/" aria-label={"Lilyco · " + t.home}>
-            <span className="lm-mark" aria-hidden="true">
-              <Sparkle size={16} strokeWidth={2} />
-            </span>
-            Lilyco
-          </a>
-        }
-        actions={
-          <>
-            <SiteCommands state={state} />
-            <button
-              type="button"
-              className="moji-chip lm-chip"
-              lang={other}
-              onClick={() => state.chooseLanguage(other)}
-              aria-label={t.switch_language}
-            >
-              {otherName}
-            </button>
-            <button
-              type="button"
-              className="moji-chip lm-chip lm-icon"
-              onClick={() =>
-                state.chooseMode(state.mode === "dark" ? "light" : "dark")
-              }
-              aria-label={state.mode === "dark" ? t.switch_light : t.switch_dark}
-              title={state.mode === "dark" ? t.switch_light : t.switch_dark}
-            >
-              {state.mode === "dark" ? (
-                <Sun size={15} aria-hidden />
-              ) : (
-                <Moon size={15} aria-hidden />
-              )}
-            </button>
-          </>
-        }
-      />
-
-      <section className="lm-hero moji-enter">
-        <p className="lm-kicker">{t.kicker}</p>
-        <h1 className="moji-title">{t.lead}</h1>
-        <p className="moji-lead">{t.intro}</p>
-        <div className="lm-actions">
-          <MojiButton href={destinations[appCount]} data-ly-journey="">
+      <section className="lyco-studio-hero lm-hero">
+        <p className="lyco-studio-kicker">
+          <Sparkle size={13} aria-hidden />
+          <span>{t.kicker}</span>
+        </p>
+        <h1 className="lyco-studio-headline">{t.lead}</h1>
+        <p className="lyco-studio-lead">{t.intro}</p>
+        <div className="lm-hero-actions">
+          <StudioButton href={destinations[appCount]} data-ly-journey="">
             {t.names[appCount]}
-          </MojiButton>
-          <MojiButton variant="ghost" href="/?setup=verge" data-ly-journey="">
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="https://draw.lilyco42.top/"
+            icon={Sparkles}
+            data-ly-journey=""
+          >
+            {t.ai_draw_name}
+          </StudioButton>
+          <StudioButton
+            variant="ghost"
+            href="/?setup=verge"
+            data-ly-journey=""
+          >
             {boot.tutorial}
-          </MojiButton>
+          </StudioButton>
         </div>
       </section>
 
-      <main id="content" tabIndex={-1} className="lm-main">
-        <MojiSearch
+      <section className="lm-controls" aria-label={t.search}>
+        <StudioComposer
           inputRef={input}
           value={query}
           onChange={setQuery}
@@ -152,41 +336,133 @@ export function PortalMoji({
           clearLabel={t.clear}
           icon={Search}
         />
+
+        {!term && (
+          <StudioChipStrip role="group" aria-label={t.nav_workspace}>
+            <StudioChip
+              icon={Layers}
+              active={category === "all"}
+              onClick={() => selectCategory("all", t.filter_all)}
+            >
+              {t.filter_all}
+            </StudioChip>
+            <StudioChip
+              active={category === "apps"}
+              onClick={() => selectCategory("apps", t.filter_apps)}
+            >
+              {t.filter_apps}
+            </StudioChip>
+            <StudioChip
+              icon={Sparkles}
+              active={category === "creative"}
+              onClick={() => selectCategory("creative", t.filter_creative)}
+            >
+              {t.filter_creative}
+            </StudioChip>
+            <StudioChip
+              active={category === "services"}
+              onClick={() => selectCategory("services", t.filter_services)}
+            >
+              {t.filter_services}
+            </StudioChip>
+          </StudioChipStrip>
+        )}
+
         <div role="status" className="lm-status">
           {term &&
-            (matches.length
-              ? t.results.replace("{n}", String(matches.length))
+            (filteredSearch.length
+              ? t.results.replace("{n}", String(filteredSearch.length))
               : t.empty)}
         </div>
+      </section>
 
-        {term ? (
-          <MojiList>{matches.map((entry) => row(entry, true))}</MojiList>
-        ) : (
-          <>
-            <MojiSection
-              title={t.apps}
+      {term ? (
+        filteredSearch.length > 0 && (
+          <StudioGallery
+            title={t.results.replace("{n}", String(filteredSearch.length))}
+            headingId="search-results"
+            columns="3"
+          >
+            {filteredSearch.map((item) => (
+              <StudioAppCard
+                key={item.key}
+                href={item.href}
+                data-ly-journey=""
+                icon={item.Icon}
+                title={item.title}
+                description={item.description}
+                tag={item.tag}
+                tone={item.tone}
+                external={item.external}
+              />
+            ))}
+          </StudioGallery>
+        )
+      ) : (
+        <>
+          {showApps && (
+            <StudioGallery
+              title={category === "creative" ? t.nav_create : t.apps}
               headingId="apps"
-              action={<a href={`/apps/${state.language}/`}>{t.directory}</a>}
+              count={visibleApps.length}
+              columns="auto"
+              action={
+                <a
+                  className="lyco-studio-section-action"
+                  href={`/apps/${state.language}/`}
+                >
+                  {t.directory}
+                </a>
+              }
             >
-              <MojiList>
-                {entries.slice(0, appCount).map((entry) => row(entry, true))}
-              </MojiList>
-            </MojiSection>
+              {visibleApps.map((item) => (
+                <StudioAppCard
+                  key={item.key}
+                  href={item.href}
+                  data-ly-journey=""
+                  icon={item.Icon}
+                  title={item.title}
+                  description={item.description}
+                  tag={item.tag}
+                  meta={item.host}
+                  tone={item.tone}
+                  external={item.external}
+                />
+              ))}
+            </StudioGallery>
+          )}
 
-            <MojiSection title={t.services} headingId="services">
-              <MojiList layout="grid">
-                {entries.slice(appCount).map((entry) => row(entry, false))}
-              </MojiList>
-            </MojiSection>
-          </>
-        )}
-      </main>
+          {showServices && (
+            <StudioGallery
+              title={t.services}
+              headingId="services"
+              count={serviceItems.length}
+              surface="plain"
+              columns="3"
+            >
+              {serviceItems.map((item) => (
+                <StudioAppCard
+                  key={item.key}
+                  href={item.href}
+                  data-ly-journey=""
+                  icon={item.Icon}
+                  title={item.title}
+                  description={item.description}
+                  tag={item.tag}
+                  variant="compact"
+                  external={item.external}
+                />
+              ))}
+            </StudioGallery>
+          )}
+        </>
+      )}
 
-      <hr className="moji-divider" />
-      <footer className="moji-footer">
-        <span>
-          © Lilyco · <a href="/docs">{t.names[destinations.indexOf("/docs")]}</a>
-          {" · "}
+      <footer className="lm-footer">
+        <span className="lm-footer-links">
+          <span>© Lilyco ·</span>{" "}
+          <a href="/docs">{t.names[destinations.indexOf("/docs")]}</a>
+          <span aria-hidden="true">·</span>
           <button type="button" className="lm-link" onClick={onStyle}>
             {t.style_night}
           </button>
@@ -205,9 +481,10 @@ export function PortalMoji({
             });
           }}
         >
-          {t.top} <ArrowUp size={14} aria-hidden />
+          <span>{t.top}</span>
+          <ArrowUp size={14} aria-hidden />
         </button>
       </footer>
-    </MojiShell>
+    </StudioShell>
   );
 }

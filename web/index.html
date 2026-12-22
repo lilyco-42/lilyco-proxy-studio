@@ -6,70 +6,83 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#172445" />
+    <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)" />
     <title>Lilyco · 应用与订阅</title>
 
     <style>
+      :root {
+        color-scheme: light dark;
+      }
       body {
         margin: 0;
+        background: light-dark(#fcfcfc, #191919);
+        color: light-dark(#1c1b1b, #e5e2e1);
       }
       #ly-start,
       #ly-return {
-        background: #172445;
-        color: #fff4dc;
+        background: light-dark(#fcfcfc, #191919);
+        color: light-dark(#1c1b1b, #e5e2e1);
         font:
-          16px/1.5 system-ui,
+          16px/1.5 "Google Sans Flex",
+          "Inter",
+          "PingFang SC",
+          "Noto Sans SC",
+          system-ui,
           sans-serif;
+        font-optical-sizing: auto;
       }
       #ly-start {
         display: grid;
         place-content: center;
         text-align: center;
-        min-height: 100vh;
-        min-height: 100dvh;
-        background:
-          radial-gradient(ellipse at 75% 120%, #704368, transparent 68%),
-          #172445;
+        min-block-size: 100vh;
+        min-block-size: 100dvh;
       }
       #ly-start strong {
-        font:
-          italic bold 42px Georgia,
-          serif;
-        letter-spacing: -0.07em;
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
       }
       #ly-start i {
-        font: 36px/1 serif;
+        font-style: normal;
+        font-size: 28px;
+        line-height: 1;
         display: grid;
         place-items: center;
-        margin: 0 auto 18px;
-        width: 80px;
-        height: 80px;
-        border: 1px solid #ffda8d;
-        border-radius: 50%;
-        color: #ffda8d;
+        margin: 0 auto 16px;
+        inline-size: 64px;
+        block-size: 64px;
+        border: 1px solid light-dark(rgba(28, 28, 28, 0.14), rgba(255, 255, 255, 0.14));
+        border-radius: 18px;
+        background: light-dark(#f0f4f9, #242527);
+        color: light-dark(#1c1b1b, #e5e2e1);
       }
       #ly-start a,
       #ly-return {
-        color: #ffdf9e;
+        color: light-dark(#1157ce, #a1c9ff);
         display: block;
-        padding: 12px 20px;
+        padding-block: 12px;
+        padding-inline: 20px;
         text-underline-offset: 4px;
       }
       #ly-return {
         font-size: 14px;
         text-decoration: none;
       }
-      #ly-return:hover {
-        text-decoration: underline;
+      @media (hover: hover) and (pointer: fine) {
+        #ly-return:hover {
+          text-decoration: underline;
+        }
       }
       @media (prefers-reduced-motion: no-preference) {
         #ly-start i {
-          animation: orbit 2s ease-in-out infinite;
+          animation: ly-pulse 1.8s ease-in-out infinite;
         }
-        @keyframes orbit {
+        @keyframes ly-pulse {
           50% {
-            transform: rotate(90deg) scale(0.83);
-            box-shadow: 0 0 0 14px #ffda8d19;
+            transform: scale(0.94);
+            opacity: 0.72;
           }
         }
       }

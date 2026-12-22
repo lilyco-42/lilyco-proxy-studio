@@ -8,7 +8,7 @@ interface CardProps {
 export function Card({ children, className = "" }: CardProps) {
   return (
     <section
-      className={`rounded-2xl border border-white/[0.08] bg-[#2a2a2a]/85 ${className}`}
+      className={`rounded-2xl border bg-[var(--lyco-sys-surface-elevated)] border-[var(--lyco-sys-outline-card)] shadow-[var(--lyco-sys-shadow-xs)] ${className}`}
     >
       {children}
     </section>
@@ -32,17 +32,23 @@ export function CardHeader({
 }: CardHeaderProps) {
   return (
     <div
-      className={`flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] px-6 py-4 ${className}`}
+      className={`flex flex-wrap items-start justify-between gap-3 border-b border-[var(--lyco-sys-outline-subtle)] px-6 py-4 ${className}`}
     >
       <div className="flex items-start gap-3">
         {icon && (
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[#ececec]">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--lyco-sys-surface-container-high)] text-[var(--lyco-sys-on-surface)]">
             {icon}
           </div>
         )}
         <div>
-          <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#ececec]">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-[#9b9b9b]">{description}</p>}
+          <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--lyco-sys-on-surface)]">
+            {title}
+          </h2>
+          {description && (
+            <p className="mt-0.5 text-xs text-[var(--lyco-sys-on-surface-variant)]">
+              {description}
+            </p>
+          )}
         </div>
       </div>
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}

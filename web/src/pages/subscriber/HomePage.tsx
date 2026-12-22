@@ -142,30 +142,52 @@ export function HomePage({
         <CardHeader title="登录我的订阅" description="登录后可查看套餐、额度与订单。" />
         <CardContent>
           {emailEnabled && (
-            <a href="/account/" className="mb-5 inline-flex min-h-11 items-center rounded-lg bg-[#75d6b2] px-4 text-base font-semibold text-[#171717]">
+            <a
+              href="/account/"
+              className="mb-5 inline-flex min-h-11 items-center rounded-full bg-[var(--lyco-sys-primary)] px-5 text-sm font-semibold text-[var(--lyco-sys-on-primary)]"
+            >
               邮箱登录或注册
             </a>
           )}
-          <a href="/account/" className="mb-5 ml-0 inline-flex min-h-11 items-center rounded-lg border border-white/[0.12] px-4 text-base font-medium text-[#ececec] sm:ml-3">
+          <a
+            href="/account/"
+            className="mb-5 ml-0 inline-flex min-h-11 items-center rounded-full border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] px-5 text-sm font-medium text-[var(--lyco-sys-on-surface)] sm:ml-3"
+          >
             用户名密码登录
           </a>
           <form onSubmit={login} className="space-y-3">
-            <label htmlFor="subscription-login" className="block text-sm">订阅链接或令牌</label>
+            <label htmlFor="subscription-login" className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]">
+              订阅链接或令牌
+            </label>
             <div className="flex flex-wrap gap-2">
-              <input id="subscription-login" type="password" value={credential}
-                onChange={(event) => setCredential(event.target.value)} autoComplete="off"
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#171717] px-3 text-base" />
-              <button type="submit" disabled={signingIn || !credential.trim()}
-                className="min-h-11 rounded-lg bg-white px-4 text-sm font-medium text-[#171717] disabled:opacity-50">
+              <input
+                id="subscription-login"
+                type="password"
+                value={credential}
+                onChange={(event) => setCredential(event.target.value)}
+                autoComplete="off"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3.5 text-base text-[var(--lyco-sys-on-surface)]"
+              />
+              <button
+                type="submit"
+                disabled={signingIn || !credential.trim()}
+                className="min-h-11 rounded-full bg-[var(--lyco-sys-primary)] px-5 text-sm font-medium text-[var(--lyco-sys-on-primary)] disabled:opacity-45"
+              >
                 {signingIn ? "正在登录…" : "登录"}
               </button>
             </div>
-            {(authError || subToken) && <p role="status" className="text-sm text-amber-300">
-              {authError || (error ? "暂时无法读取订阅，请刷新或重新登录。" : "当前会话已失效，请重新登录。")}
-            </p>}
+            {(authError || subToken) && (
+              <p role="status" className="text-sm text-[var(--lyco-sys-warning)]">
+                {authError || (error ? "暂时无法读取订阅，请刷新或重新登录。" : "当前会话已失效，请重新登录。")}
+              </p>
+            )}
             <div className="flex flex-wrap gap-x-4">
-              <a href="#/vpn/plans" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">查看 VPN 套餐</a>
-              <a href="#/guide" className="inline-flex min-h-11 items-center text-sm text-[#75d6b2] underline">{clientGuide.title}</a>
+              <a href="#/vpn/plans" className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--lyco-sys-link)] underline underline-offset-4">
+                查看 VPN 套餐
+              </a>
+              <a href="#/guide" className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--lyco-sys-link)] underline underline-offset-4">
+                {clientGuide.title}
+              </a>
             </div>
           </form>
         </CardContent>
@@ -194,34 +216,34 @@ export function HomePage({
 
   return (
     <div className="space-y-6">
-      {/* ChatGPT-style Calm Hero Card */}
-      <section className="rounded-3xl border border-white/[0.08] bg-[#2a2a2a]/80 p-6 sm:p-8">
+      {/* Studio Hero Card */}
+      <section className="rounded-3xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container)] p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
-                  isRunning ? "bg-[#10a37f]" : "bg-amber-400"
+                  isRunning ? "bg-[var(--lyco-sys-success)]" : "bg-[var(--lyco-sys-warning)]"
                 }`}
               />
-              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#ececec]">
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--lyco-sys-on-surface)]">
                 {multi ? "订阅总览" : portal.user.plan_name}
               </h2>
               <Badge tone={isRunning ? "success" : "warning"}>
                 {multi ? active.length + " / " + lines.length + " 运行中" : lineStatus(lines[0])}
               </Badge>
             </div>
-            <p className="mt-2 text-[13px] text-[#9b9b9b]">
-              账号 <span className="text-[#ececec]">{loginName || portal.user.username}</span> · {multi ? "最晚到期" : "到期日"}{" "}
-              <span className="text-[#ececec]">{Math.max(...lines.map(s=>s.expires)) > 0 ? formatDate(Math.max(...lines.map(s=>s.expires))) : "尚未开通"}</span> · 在线节点{" "}
-              <span className="text-[#ececec]">{nodes.length}</span> 个
+            <p className="mt-2 text-[13px] text-[var(--lyco-sys-on-surface-variant)]">
+              账号 <span className="font-medium text-[var(--lyco-sys-on-surface)]">{loginName || portal.user.username}</span> · {multi ? "最晚到期" : "到期日"}{" "}
+              <span className="font-medium text-[var(--lyco-sys-on-surface)]">{Math.max(...lines.map(s=>s.expires)) > 0 ? formatDate(Math.max(...lines.map(s=>s.expires))) : "尚未开通"}</span> · 在线节点{" "}
+              <span className="font-medium text-[var(--lyco-sys-on-surface)]">{nodes.length}</span> 个
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
               href="#/guide"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--lyco-sys-primary)] px-5 py-2.5 text-[13px] font-medium text-[var(--lyco-sys-on-primary)] transition"
             >
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
               {clientGuide.title}

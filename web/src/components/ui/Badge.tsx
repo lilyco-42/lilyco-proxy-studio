@@ -3,12 +3,18 @@ import type { ReactNode } from "react";
 export type BadgeTone = "default" | "success" | "warning" | "danger" | "info" | "purple";
 
 const BADGE_CLASSES: Record<BadgeTone, string> = {
-  default: "border-white/[0.1] bg-white/[0.06] text-[#d4d4d4]",
-  success: "border-[#10a37f]/30 bg-[#10a37f]/15 text-[#34d399]",
-  warning: "border-amber-400/25 bg-amber-400/10 text-amber-300",
-  danger: "border-rose-400/25 bg-rose-400/10 text-rose-300",
-  info: "border-white/[0.12] bg-white/[0.06] text-[#ececec]",
-  purple: "border-white/[0.14] bg-white/[0.08] text-[#ececec]",
+  default:
+    "border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container)] text-[var(--lyco-sys-on-surface-variant)]",
+  success:
+    "border-transparent bg-[var(--lyco-sys-success-container)] text-[var(--lyco-sys-on-success-container)]",
+  warning:
+    "border-transparent bg-[var(--lyco-sys-warning-container)] text-[var(--lyco-sys-on-warning-container)]",
+  danger:
+    "border-transparent bg-[var(--lyco-sys-error-container)] text-[var(--lyco-sys-on-error-container)]",
+  info:
+    "border-transparent bg-[var(--lyco-sys-info-container)] text-[var(--lyco-sys-on-info-container)]",
+  purple:
+    "border-transparent bg-[var(--lyco-sys-primary-container)] text-[var(--lyco-sys-on-primary-container)]",
 };
 
 interface BadgeProps {

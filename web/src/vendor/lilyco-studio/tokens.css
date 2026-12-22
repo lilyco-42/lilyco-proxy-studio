@@ -1,0 +1,217 @@
+/*
+ * @lyco-team/lilyco-ui/tokens.css
+ *
+ * Unified Material 3 + Studio semantic design token layer.
+ * Benchmarks Google AI Studio's modern CSS architecture:
+ *   - Single-source light-dark() colour tokens governed by color-scheme
+ *   - 6-tier tonal surface elevation ladder + semantic container pairs
+ *   - Optical-sizing variable typography scale & M3 shape/corner scale
+ *   - Interaction-capability adaptation (@media pointer: coarse / hover: hover)
+ *   - High-contrast forced-colors & prefers-reduced-motion foundations
+ *   - Logical-property-first spacing and RTL-safe primitives
+ */
+
+:root,
+[data-lilyco-theme],
+[data-lyco-surface] {
+  color-scheme: light dark;
+
+  /* ── Surface Tonal Ladder (M3 + Studio v4) ─────────────────────────── */
+  --lyco-sys-surface-lowest: light-dark(#ffffff, #0e0e0e);
+  --lyco-sys-surface: light-dark(#ffffff, #141313);
+  --lyco-sys-surface-stage: light-dark(#fcfcfc, #191919);
+  --lyco-sys-surface-rail: light-dark(#f5f5f5, #171717);
+  --lyco-sys-surface-container-low: light-dark(#f8fafd, #1b1b1b);
+  --lyco-sys-surface-container: light-dark(#f0f4f9, #1e1f20);
+  --lyco-sys-surface-container-high: light-dark(#e9eef6, #282a2c);
+  --lyco-sys-surface-container-highest: light-dark(#dde3ea, #333537);
+  --lyco-sys-surface-dim: light-dark(#d3dbe5, #131313);
+  --lyco-sys-surface-bright: light-dark(#ffffff, #37393b);
+  --lyco-sys-surface-elevated: light-dark(#ffffff, #1f1f1f);
+  --lyco-sys-surface-control: light-dark(#f2f2f2, #242527);
+  --lyco-sys-surface-dialog: light-dark(#ffffff, #242528);
+
+  /* ── Ink / Foreground Hierarchy ────────────────────────────────────── */
+  --lyco-sys-on-surface: light-dark(#1c1b1b, #e5e2e1);
+  --lyco-sys-on-surface-variant: light-dark(#45474a, #c6c6ca);
+  --lyco-sys-on-surface-muted: light-dark(rgba(28, 28, 28, 0.66), #9a9b9f);
+  --lyco-sys-on-surface-disabled: light-dark(rgba(28, 28, 28, 0.44), #5e6066);
+  --lyco-sys-inverse-surface: light-dark(#1c1b1b, #e5e2e1);
+  --lyco-sys-inverse-on-surface: light-dark(#f4f0ef, #141313);
+
+  /* ── Borders, Outlines & State Layers ──────────────────────────────── */
+  --lyco-sys-outline-subtle: light-dark(rgba(28, 28, 28, 0.08), rgba(255, 255, 255, 0.08));
+  --lyco-sys-outline-variant: light-dark(#c6c6ca, #45474a);
+  --lyco-sys-outline: light-dark(#76777b, #909094);
+  --lyco-sys-outline-card: light-dark(rgba(28, 28, 28, 0.09), rgba(255, 255, 255, 0.09));
+  --lyco-sys-hover: light-dark(rgba(28, 28, 28, 0.055), rgba(255, 255, 255, 0.075));
+  --lyco-sys-active: light-dark(rgba(28, 28, 28, 0.09), rgba(255, 255, 255, 0.13));
+  --lyco-sys-scrim: light-dark(rgba(15, 23, 42, 0.32), rgba(0, 0, 0, 0.56));
+
+  /* ── Primary & Semantic Roles ──────────────────────────────────────── */
+  --lyco-sys-primary: light-dark(#1c1b1b, #f1f3f5);
+  --lyco-sys-on-primary: light-dark(#ffffff, #141416);
+  --lyco-sys-primary-hover: light-dark(#2e2e2e, #ffffff);
+  --lyco-sys-primary-container: light-dark(#e8eef7, #2b3240);
+  --lyco-sys-on-primary-container: light-dark(#0f2a52, #d3e3fd);
+
+  --lyco-sys-accent: light-dark(#1157ce, #a1c9ff);
+  --lyco-sys-on-accent: light-dark(#ffffff, #012c6f);
+  --lyco-sys-accent-container: light-dark(#d0e4ff, #04409f);
+  --lyco-sys-on-accent-container: light-dark(#04409f, #d0e4ff);
+
+  --lyco-sys-link: light-dark(#1157ce, #a1c9ff);
+  --lyco-sys-link-hover: light-dark(#04409f, #d0e4ff);
+  --lyco-sys-focus-ring: light-dark(#1157ce, #a1c9ff);
+
+  --lyco-sys-info: light-dark(#1157ce, #a1c9ff);
+  --lyco-sys-info-container: light-dark(#d0e4ff, #0b2d63);
+  --lyco-sys-on-info-container: light-dark(#04409f, #d0e4ff);
+
+  --lyco-sys-success: light-dark(#006c35, #80da88);
+  --lyco-sys-success-container: light-dark(#d4f4db, #0c3b22);
+  --lyco-sys-on-success-container: light-dark(#004724, #b7f2c2);
+
+  --lyco-sys-warning: light-dark(#8f4e06, #fcbd00);
+  --lyco-sys-warning-container: light-dark(#ffebc2, #422b04);
+  --lyco-sys-on-warning-container: light-dark(#5c3100, #ffe07c);
+
+  --lyco-sys-error: light-dark(#ba1a1a, #ffb4ab);
+  --lyco-sys-error-container: light-dark(#ffdad6, #5c1116);
+  --lyco-sys-on-error-container: light-dark(#7d0d0d, #ffdad6);
+
+  /* Mode / Category Accent Tones */
+  --lyco-sys-mode-blue: light-dark(#0b6dd3, #87a9ff);
+  --lyco-sys-mode-purple: light-dark(#7547d0, #c597ff);
+  --lyco-sys-mode-green: light-dark(#00854a, #3ddb85);
+  --lyco-sys-mode-amber: light-dark(#aa6300, #fcbd00);
+  --lyco-sys-mode-red: light-dark(#cd2834, #f28b82);
+
+  /* ── Elevation & Shadows ───────────────────────────────────────────── */
+  --lyco-sys-shadow-xs: 0 1px 2px 0 light-dark(rgba(28, 28, 28, 0.05), rgba(0, 0, 0, 0.28));
+  --lyco-sys-shadow-card:
+    0 1px 2px 0 light-dark(rgba(28, 28, 28, 0.04), rgba(0, 0, 0, 0.24)),
+    0 4px 12px -2px light-dark(rgba(28, 28, 28, 0.04), rgba(0, 0, 0, 0.2));
+  --lyco-sys-shadow-card-hover:
+    0 2px 6px 0 light-dark(rgba(28, 28, 28, 0.06), rgba(0, 0, 0, 0.34)),
+    0 10px 24px -6px light-dark(rgba(28, 28, 28, 0.09), rgba(0, 0, 0, 0.42));
+  --lyco-sys-shadow-dialog:
+    0 20px 60px -8px light-dark(rgba(15, 23, 42, 0.18), rgba(0, 0, 0, 0.6)),
+    0 4px 14px -2px light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.36));
+
+  /* ── Typography Scale (Variable Font + Optical Sizing) ─────────────── */
+  --lyco-sys-font-sans: "Google Sans Flex", "Inter", "PingFang SC", "Noto Sans SC",
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lyco-sys-font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo,
+    Consolas, monospace;
+
+  --lyco-sys-display-sm-size: clamp(1.75rem, 3.2vw, 2.25rem);
+  --lyco-sys-display-sm-lh: 1.18;
+  --lyco-sys-headline-md-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  --lyco-sys-headline-md-lh: 1.25;
+  --lyco-sys-title-lg-size: 1.25rem;
+  --lyco-sys-title-lg-lh: 1.35;
+  --lyco-sys-title-md-size: 1rem;
+  --lyco-sys-title-md-lh: 1.45;
+  --lyco-sys-title-sm-size: 0.875rem;
+  --lyco-sys-title-sm-lh: 1.4;
+  --lyco-sys-body-lg-size: 1rem;
+  --lyco-sys-body-lg-lh: 1.6;
+  --lyco-sys-body-md-size: 0.875rem;
+  --lyco-sys-body-md-lh: 1.55;
+  --lyco-sys-body-sm-size: 0.75rem;
+  --lyco-sys-body-sm-lh: 1.45;
+  --lyco-sys-label-lg-size: 0.875rem;
+  --lyco-sys-label-md-size: 0.75rem;
+  --lyco-sys-label-sm-size: 0.6875rem;
+
+  /* ── Shape / Corner Scale (M3) ─────────────────────────────────────── */
+  --lyco-sys-corner-none: 0px;
+  --lyco-sys-corner-xs: 4px;
+  --lyco-sys-corner-sm: 8px;
+  --lyco-sys-corner-md: 12px;
+  --lyco-sys-corner-lg: 16px;
+  --lyco-sys-corner-xl: 24px;
+  --lyco-sys-corner-2xl: 28px;
+  --lyco-sys-corner-full: 9999px;
+
+  /* ── Motion & Layout Geometry ──────────────────────────────────────── */
+  --lyco-sys-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --lyco-sys-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --lyco-sys-duration-fast: 140ms;
+  --lyco-sys-duration-medium: 220ms;
+  --lyco-sys-duration-slow: 320ms;
+
+  --lyco-sys-rail-width: 244px;
+  --lyco-sys-rail-collapsed: 68px;
+  --lyco-sys-topbar-height: 60px;
+  --lyco-sys-touch-target: 44px;
+}
+
+/* Explicit mode overrides resolve light-dark() immediately for any subtree. */
+[data-mode="light"] {
+  color-scheme: light;
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+/* Touch devices get M3 48dp minimum target sizing automatically. */
+@media (pointer: coarse) {
+  :root,
+  [data-lilyco-theme],
+  [data-lyco-surface] {
+    --lyco-sys-touch-target: 48px;
+  }
+}
+
+/* Shared accessible skip link & screen-reader primitives (logical-property safe). */
+.lc-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lc-skip-link {
+  position: fixed;
+  inset-block-start: -120px;
+  inset-inline-start: 12px;
+  z-index: 120;
+  min-block-size: var(--lyco-sys-touch-target, 44px);
+  display: inline-flex;
+  align-items: center;
+  padding-block: 8px;
+  padding-inline: 16px;
+  border-radius: var(--lyco-sys-corner-md, 12px);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  border: 2px solid var(--lyco-sys-focus-ring);
+  box-shadow: var(--lyco-sys-shadow-dialog);
+  font-weight: 600;
+  font-size: var(--lyco-sys-label-lg-size, 0.875rem);
+  text-decoration: none;
+}
+
+.lc-skip-link:focus-visible {
+  inset-block-start: 12px;
+  outline: 2px solid var(--lyco-sys-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .lc-skip-link {
+    background: Canvas;
+    color: CanvasText;
+    border-color: Highlight;
+  }
+  .lc-skip-link:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

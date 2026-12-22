@@ -1,11 +1,11 @@
 export type ProgressTone = "emerald" | "cyan" | "indigo" | "amber" | "rose";
 
 const FILL_CLASSES: Record<ProgressTone, string> = {
-  emerald: "bg-emerald-400",
-  cyan: "bg-cyan-400",
-  indigo: "bg-indigo-400",
-  amber: "bg-amber-400",
-  rose: "bg-rose-400",
+  emerald: "bg-[var(--lyco-sys-success)]",
+  cyan: "bg-[var(--lyco-sys-info)]",
+  indigo: "bg-[var(--lyco-sys-accent)]",
+  amber: "bg-[var(--lyco-sys-warning)]",
+  rose: "bg-[var(--lyco-sys-error)]",
 };
 
 interface ProgressProps {
@@ -29,7 +29,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped)}
-      className={`h-2 w-full overflow-hidden rounded-full bg-white/[0.08] ${className}`}
+      className={`h-2 w-full overflow-hidden rounded-full bg-[var(--lyco-sys-surface-container-highest)] ${className}`}
     >
       <div
         className={`h-full rounded-full transition-all duration-300 ${FILL_CLASSES[tone]}`}

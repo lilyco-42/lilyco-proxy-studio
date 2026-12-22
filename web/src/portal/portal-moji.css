@@ -1,79 +1,152 @@
-/* Portal Moji home page layout refinements on top of @lyco-team/lilyco-ui/moji.css */
+/* Portal Studio home layout refinements on top of studio.css + tokens.css */
 
-.lm-skip {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  padding: 10px 14px;
-  background: var(--moji-text);
-  color: var(--moji-canvas);
-  border-radius: var(--moji-radius);
+.lm-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 38px;
+  padding-inline: 2px;
+  color: var(--lyco-sys-on-surface);
+  font-size: 15px;
   font-weight: 600;
-  z-index: 20;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.lm-skip:focus {
-  left: 16px;
-  top: 12px;
+
+.lm-brand-name {
+  white-space: nowrap;
 }
 
 .lm-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--lyco-sys-corner-sm);
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  flex-shrink: 0;
+}
+
+.lm-topbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.lm-topbar-title:focus {
+  outline: none;
+}
+
+.lm-topbar-brand-mobile {
+  display: none;
+}
+
+.lm-topbar-crumb {
+  font-size: var(--lyco-sys-title-sm-size);
+  font-weight: 600;
+  color: var(--lyco-sys-on-surface);
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 960px) {
+  .lm-topbar-brand-mobile {
+    display: inline-flex;
+  }
+  .lm-topbar-crumb {
+    display: none;
+  }
+}
+
+.lm-tool-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--moji-control);
-  border: 1px solid var(--moji-line);
-  color: var(--moji-text);
-}
-
-.lm-chip {
-  font: inherit;
+  min-block-size: 36px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  border-radius: var(--lyco-sys-corner-full);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface-variant);
+  font: 500 13px / 1.2 var(--lyco-sys-font-sans);
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.lm-icon {
-  min-width: 36px;
-  padding-inline: 10px;
+@media (pointer: coarse) {
+  .lm-tool-pill {
+    min-block-size: var(--lyco-sys-touch-target);
+    padding-inline: 14px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-tool-pill:hover {
+    background: var(--lyco-sys-hover);
+    color: var(--lyco-sys-on-surface);
+  }
+}
+
+.lm-theme-btn {
+  border-color: var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
 }
 
 .lm-hero {
-  padding: 36px 0 28px;
+  padding-block-start: clamp(4px, 1.5vw, 12px);
+}
+
+.lm-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: 8px;
+}
+
+.lm-controls {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.lm-kicker {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--moji-muted);
-  letter-spacing: 0.04em;
+.lm-status {
+  min-block-size: 18px;
+  font-size: var(--lyco-sys-body-sm-size);
+  color: var(--lyco-sys-on-surface-muted);
 }
 
-.lm-actions {
+.lm-status:empty {
+  display: none;
+}
+
+.lm-footer {
+  margin-block-start: auto;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--lyco-sys-outline-subtle);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--lyco-sys-on-surface-muted);
+  font-size: var(--lyco-sys-body-sm-size);
 }
 
-.lm-main {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.lm-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.lm-status {
-  min-height: 20px;
-  font-size: 13px;
-  color: var(--moji-muted);
-  margin-top: -12px;
-}
-.lm-status:empty {
-  display: none;
+.lm-footer a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .lm-link {
@@ -87,14 +160,33 @@
   font: inherit;
   cursor: pointer;
 }
-.lm-link:hover {
-  color: var(--moji-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-footer a:hover,
+  .lm-link:hover {
+    color: var(--lyco-sys-on-surface);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
-@media (max-width: 640px) {
-  .lm-hero {
-    padding: 24px 0 20px;
+@media (max-width: 480px) {
+  .lm-tool-pill {
+    padding-inline: 10px;
+    font-size: 12.5px;
+  }
+  .lm .lc-trigger span {
+    display: none;
+  }
+  .lm .lc-trigger {
+    padding-inline: 10px;
+  }
+}
+
+@media (forced-colors: active) {
+  .lm-tool-pill,
+  .lm-theme-btn,
+  .lm-mark {
+    border: 1px solid CanvasText;
   }
 }

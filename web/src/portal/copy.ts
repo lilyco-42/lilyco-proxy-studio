@@ -34,7 +34,21 @@ export type PortalCopy = PreferenceLabels & {
     | "style_night"
     | "switch_dark"
     | "switch_light"
-    | "switch_language",
+    | "switch_language"
+    | "filter_all"
+    | "filter_apps"
+    | "filter_creative"
+    | "filter_services"
+    | "nav_workspace"
+    | "nav_create"
+    | "open_nav"
+    | "close_nav"
+    | "collapse_nav"
+    | "expand_nav"
+    | "ai_draw_name"
+    | "ai_draw_desc"
+    | "ai_draw_tag"
+    | "ai_draw_host",
     string
   > & { names: string[]; details: string[] };
 
