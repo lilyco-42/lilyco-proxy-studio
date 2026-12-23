@@ -3,6 +3,7 @@ import {
   PlanTierGrid,
 } from "../../components/tiers/PlanTierCard";
 import { PlanBalance } from "../../components/PlanBalance";
+import { StorefrontShelf } from "../../components/StorefrontShelf";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Scissors, Layers } from "lucide-react";
 import { toast } from "sonner";
@@ -159,21 +160,22 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
     </button>
   );
   return (
-    <div data-lilyco-theme="moji" className="space-y-6">
+    <div className="space-y-6 text-[var(--lyco-sys-on-surface)]">
       <div>
-        <h2 className="text-[28px] font-semibold tracking-tight">
+        <h2 className="text-[28px] font-semibold tracking-tight text-[var(--lyco-sys-on-surface)]">
           选择应用会员
         </h2>
-        <p className="mt-1 text-sm text-[var(--moji-muted)]">
+        <p className="mt-1 text-sm text-[var(--lyco-sys-on-surface-variant)]">
           按应用兑换，完成后前往对应应用激活。
           {rate && "¥1 = " + rate + " 积分。"}
         </p>
       </div>
       <PlanBalance signedIn={!!subToken} membership balance={ecoPoints} />
+      <StorefrontShelf subToken={subToken} onPurchased={() => void refreshWallet()} />
       {ordersError && <p role="alert">兑换记录加载失败。{retryButton}</p>}
       {orders.length > 0 && (
-        <details className="rounded-xl border border-white/10 p-4 text-sm text-[var(--moji-text)]">
-          <summary className="cursor-pointer">会员兑换记录与激活入口</summary>
+        <details className="rounded-xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] p-4 text-sm text-[var(--lyco-sys-on-surface)]">
+          <summary className="cursor-pointer font-medium">会员兑换记录与激活入口</summary>
           {orders.map((order) => {
             const sku = ecoSkus.find((item) => item.sku === order.sku);
             const expired = Date.now() >= (order.created_at + 7 * 86400) * 1000;
@@ -190,7 +192,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
                   ? "凭证已过期"
                   : sku?.accepts_wallet && (
                       <a
-                        className="text-[var(--moji-text)] underline"
+                        className="text-[var(--lyco-sys-link)] underline"
                         target="_blank"
                         rel="noopener noreferrer"
                         href={`${sku.fulfill_url}?receipt=${encodeURIComponent(order.receipt)}`}
@@ -208,7 +210,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
           href={activation}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--moji-text)] underline"
+          className="text-[var(--lyco-sys-link)] underline"
         >
           已兑换，继续前往激活 ↗
         </a>
@@ -240,7 +242,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
                       ? "抠图工作室"
                       : product}
                 </h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-[var(--moji-muted)]">
+                <p className="mt-1 text-[13px] leading-relaxed text-[var(--lyco-sys-on-surface-variant)]">
                   {skus.every((s) => s.accepts_wallet)
                     ? "优先使用原有会员积分，再使用钱包实付积分。赠送积分不参与兑换。"
                     : skus.every((s) => !s.accepts_wallet)
@@ -291,16 +293,16 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
       )}
 
       {!subToken && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#75d6b2]/25 bg-[#142620] p-4 text-sm text-[#d9f3e8]">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-success-container)] p-4 text-sm text-[var(--lyco-sys-on-success-container)]">
           <div>
-            <p className="font-semibold text-white">尚未登录 Lilyco 账号</p>
-            <p className="mt-0.5 text-[#a9d5c5]">
+            <p className="font-semibold">尚未登录 Lilyco 账号</p>
+            <p className="mt-0.5 opacity-85">
               请先登录或用邮箱验证码注册账号，即可使用积分兑换应用会员。
             </p>
           </div>
           <a
             href="/account/?from=memberships"
-            className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-semibold text-[#171717] hover:bg-white/90"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[var(--lyco-sys-primary)] px-4 font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)]"
           >
             登录 / 注册 →
           </a>
@@ -312,16 +314,16 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="member-confirm-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#242424] p-5 text-[#ececec] shadow-2xl">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-dialog)] p-5 text-[var(--lyco-sys-on-surface)] shadow-2xl">
             <h3 id="member-confirm-title" className="text-lg font-semibold">
               确认兑换「{pendingSku.name}」
             </h3>
-            <p className="text-sm text-[#b4b4b4]">
-              本次将使用 <strong className="text-white">{pendingSku.points_cost}</strong>{" "}
+            <p className="text-sm text-[var(--lyco-sys-on-surface-variant)]">
+              本次将使用 <strong className="text-[var(--lyco-sys-on-surface)]">{pendingSku.points_cost}</strong>{" "}
               实付积分兑换 {pendingSku.duration_days} 天会员（当前实付余额：
-              <strong className="text-white">
+              <strong className="text-[var(--lyco-sys-on-surface)]">
                 {walletBalance?.paid_balance ?? 0}
               </strong>
               ）。
@@ -330,7 +332,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
               <button
                 type="button"
                 disabled={redeemingSku !== null}
-                className="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-[#ececec] hover:bg-white/10 disabled:opacity-50"
+                className="min-h-11 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-4 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50"
                 onClick={() => setPendingSku(null)}
               >
                 取消
@@ -338,7 +340,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
               <button
                 type="button"
                 disabled={redeemingSku !== null}
-                className="min-h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-white/90 disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50"
                 onClick={() => void handleRedeemEcosystem(pendingSku)}
               >
                 {redeemingSku !== null ? "兑换中…" : "确认兑换"}

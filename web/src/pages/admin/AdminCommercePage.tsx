@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Gift, LifeBuoy, ReceiptText } from "lucide-react";
+import { Gift, LifeBuoy, Package, ReceiptText } from "lucide-react";
 import type { GiftCardRecord, OrderRecord, TicketRecord } from "../../api";
 import { ErrorState } from "../../components/ui";
 import { AdminGiftCardsTab } from "./AdminGiftCardsTab";
 import { AdminOrdersTab } from "./AdminOrdersTab";
+import { AdminStoreTab } from "./AdminStoreTab";
 import { AdminTicketsTab } from "./AdminTicketsTab";
 
-type CommerceTab = "orders" | "tickets" | "giftcards";
+type CommerceTab = "store" | "orders" | "tickets" | "giftcards";
 
 interface AdminCommercePageProps {
   adminToken: string;
@@ -42,6 +43,7 @@ export function AdminCommercePage({
       <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-800/90 bg-slate-900/80 p-1.5">
         {(
           [
+            { id: "store", label: "商品与促销", icon: Package, badge: "新" },
             { id: "orders", label: "订单管理", icon: ReceiptText, badge: orderCount },
             { id: "tickets", label: "工单客服", icon: LifeBuoy, badge: openTicketCount },
             { id: "giftcards", label: "礼包卡 / 卡密", icon: Gift, badge: availableGcCount },
@@ -74,6 +76,7 @@ export function AdminCommercePage({
         })}
       </div>
 
+      {subTab === "store" && <AdminStoreTab adminToken={adminToken} />}
       {subTab === "orders" && (
         <AdminOrdersTab
           adminToken={adminToken}
