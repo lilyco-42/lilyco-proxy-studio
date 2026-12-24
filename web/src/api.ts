@@ -49,6 +49,7 @@ export async function request<T>(path: string, init?: RequestInit, adminToken?: 
     headers["X-Admin-Token"] = adminToken.trim();
   }
   const resp = await fetch(`${API_BASE}${path}`, {
+    credentials: "include",
     ...init,
     headers,
   });

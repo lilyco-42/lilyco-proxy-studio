@@ -146,6 +146,25 @@ export function useStudioData(route: RoutePath): StudioData {
     return () => window.removeEventListener("storage", sync);
   }, []);
 
+  // Bidirectional SSO hydration: if the user signed in on draw/moji/music (setting the
+  // shared .lilyco42.top HttpOnly cookie) while lilyco42.top localStorage is empty,
+  // hydrate subToken & username automatically without asking them to sign in again.
+  useEffect(() => {
+    if (!showWallet || subToken) return;
+    let active = true;
+    void fetch(`${API_BASE}/api/v1/account/session`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ok?: boolean; sub_token?: string; user?: { username?: string } } | null) => {
+        if (!active || !data?.ok || !data.sub_token) return;
+        setSubToken(data.sub_token);
+        if (data.user?.username) setLoginName(data.user.username);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [subToken]);
+
   const lockAdmin = useCallback((silent = false) => {
     sessionStorage.removeItem(ADMIN_TOKEN_KEY);
     setAdminToken("");
