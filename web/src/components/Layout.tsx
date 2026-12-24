@@ -285,7 +285,18 @@ export function Layout({
               >
                 {announcements[0].title}
               </span>
-              <span className="truncate">{announcements[0].body}</span>
+              <span className="truncate flex-1">{announcements[0].body}</span>
+              <a
+                href="/downloads/lilyco42-app-android.apk"
+                className="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
+                style={{
+                  background: "var(--lyco-sys-primary)",
+                  color: "var(--lyco-sys-on-primary)",
+                  textDecoration: "none",
+                }}
+              >
+                下载 App ↗
+              </a>
             </div>
           )}
         {children}

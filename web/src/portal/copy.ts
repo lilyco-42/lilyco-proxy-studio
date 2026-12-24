@@ -48,7 +48,21 @@ export type PortalCopy = PreferenceLabels & {
     | "ai_draw_name"
     | "ai_draw_desc"
     | "ai_draw_tag"
-    | "ai_draw_host",
+    | "ai_draw_host"
+    | "app_notice_badge"
+    | "app_notice_title"
+    | "app_notice_body"
+    | "app_dl_btn"
+    | "app_dl_android"
+    | "app_dl_desktop"
+    | "app_dl_all"
+    | "app_dl_section"
+    | "app_dl_card_android_title"
+    | "app_dl_card_android_desc"
+    | "app_dl_card_android_tag"
+    | "app_dl_card_desktop_title"
+    | "app_dl_card_desktop_desc"
+    | "app_dl_card_desktop_tag",
     string
   > & { names: string[]; details: string[] };
 

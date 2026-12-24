@@ -100,6 +100,60 @@
   padding-block-start: clamp(4px, 1.5vw, 12px);
 }
 
+.lm-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--lyco-sys-corner-md, 16px);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+}
+
+.lm-notice-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  flex: 1 1 280px;
+}
+
+.lm-notice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  inline-size: fit-content;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lm-notice-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--lyco-sys-on-surface);
+  line-height: 1.4;
+}
+
+.lm-notice-body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--lyco-sys-on-surface-variant);
+}
+
+.lm-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .lm-hero-actions {
   display: flex;
   flex-wrap: wrap;

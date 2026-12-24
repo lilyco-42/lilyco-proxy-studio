@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  Download,
+  Laptop,
   Layers,
+  Megaphone,
   Moon,
   PanelsTopLeft,
   Search,
+  Smartphone,
   Sparkle,
   Sparkles,
   Sun,
@@ -207,6 +211,21 @@ export function PortalMoji({
           />
         ))}
       </StudioNavGroup>
+      <StudioNavGroup title={t.app_dl_section}>
+        <StudioNavItem
+          href="/downloads/lilyco42-app-android.apk"
+          icon={Smartphone}
+          label={t.app_dl_card_android_title}
+          onClick={() => setDrawerOpen(false)}
+        />
+        <StudioNavItem
+          href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
+          icon={Laptop}
+          label={t.app_dl_card_desktop_title}
+          external
+          onClick={() => setDrawerOpen(false)}
+        />
+      </StudioNavGroup>
     </>
   );
 
@@ -285,6 +304,32 @@ export function PortalMoji({
       <RouteSignal loading={t.opening} slow={t.slow} />
       <LiveRegion polite={announcer.polite} assertive={announcer.assertive} />
 
+      <section className="lm-notice" role="region" aria-label={t.app_notice_badge}>
+        <div className="lm-notice-main">
+          <span className="lm-notice-badge">
+            <Megaphone size={13} aria-hidden />
+            <span>{t.app_notice_badge}</span>
+          </span>
+          <strong className="lm-notice-title">{t.app_notice_title}</strong>
+          <p className="lm-notice-body">{t.app_notice_body}</p>
+        </div>
+        <div className="lm-notice-actions">
+          <StudioButton
+            href="/downloads/lilyco42-app-android.apk"
+            icon={Download}
+          >
+            {t.app_dl_android}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
+            icon={Laptop}
+          >
+            {t.app_dl_desktop}
+          </StudioButton>
+        </div>
+      </section>
+
       <section className="lyco-studio-hero lm-hero">
         <p className="lyco-studio-kicker">
           <Sparkle size={13} aria-hidden />
@@ -303,6 +348,13 @@ export function PortalMoji({
             data-ly-journey=""
           >
             {t.ai_draw_name}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="/downloads/lilyco42-app-android.apk"
+            icon={Smartphone}
+          >
+            {t.app_dl_btn}
           </StudioButton>
           <StudioButton
             variant="ghost"
@@ -443,6 +495,40 @@ export function PortalMoji({
               ))}
             </StudioGallery>
           )}
+          <StudioGallery
+            title={t.app_dl_section}
+            headingId="downloads"
+            count={2}
+            columns="auto"
+            action={
+              <a
+                className="lyco-studio-section-action"
+                href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t.app_dl_all}
+              </a>
+            }
+          >
+            <StudioAppCard
+              href="/downloads/lilyco42-app-android.apk"
+              icon={Smartphone}
+              title={t.app_dl_card_android_title}
+              description={t.app_dl_card_android_desc}
+              tag={t.app_dl_card_android_tag}
+              tone="green"
+            />
+            <StudioAppCard
+              href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
+              icon={Laptop}
+              title={t.app_dl_card_desktop_title}
+              description={t.app_dl_card_desktop_desc}
+              tag={t.app_dl_card_desktop_tag}
+              tone="blue"
+              external
+            />
+          </StudioGallery>
         </>
       )}
 

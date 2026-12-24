@@ -2,6 +2,14 @@
 // Never treat the requested path as an arbitrary R2 object key.
 export const releases = new Map([
   [
+    "/downloads/lilyco42-app-0.5.0-android-universal.apk",
+    "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
+  ],
+  [
+    "/downloads/lilyco42-app-android.apk",
+    "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
+  ],
+  [
     "/campus/PaDouBuPao-v2.5.1-arm64-v8a.apk",
     "0b854ede5a55acc9db41cb5bf29430f2ed5ef25f0afa2cb9efc83d15e834c1ad",
   ],
@@ -15,8 +23,8 @@ export const releases = new Map([
   ],
 ]);
 
-export async function download(request, bucket, hash) {
-  const key = "campus/" + hash + ".apk";
+export async function download(request, bucket, target) {
+  const key = target.includes("/") ? target : "campus/" + target + ".apk";
   const head = request.method === "HEAD";
   const range = request.headers.get("Range");
   if (
@@ -44,6 +52,12 @@ export async function download(request, bucket, hash) {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
   });
+  if (key.startsWith("app/")) {
+    headers.set(
+      "Content-Disposition",
+      'attachment; filename="lilyco42-app-0.5.0-android-universal.apk"',
+    );
+  }
   if (request.headers.get("If-None-Match") === object.httpEtag) {
     if (object.body) await object.body.cancel();
     return new Response(null, { status: 304, headers });
