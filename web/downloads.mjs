@@ -51,7 +51,7 @@ export const releases = new Map([
       gz: "compressed/link/Lilyco-Link-0.9.8-SHA256SUMS.txt.gz",
     },
   ],
-  // Lilyco App v0.5.0 (core R2-hosted binaries)
+  // Lilyco App v0.5.2 (core R2-hosted binaries; legacy v0.5.0 route preserved)
   [
     "/downloads/lilyco42-app-0.5.0-android-universal.apk",
     {
@@ -60,17 +60,24 @@ export const releases = new Map([
     },
   ],
   [
+    "/downloads/lilyco42-app-0.5.2-android-universal.apk",
+    {
+      key: "app/48853b1508b991b30bd36e036eaf32b26a9c9801733b9bb9e4ce2f3b2504e583.apk",
+      filename: "lilyco42-app-0.5.2-android-universal.apk",
+    },
+  ],
+  [
     "/downloads/lilyco42-app-android.apk",
     {
-      key: "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
-      filename: "lilyco42-app-0.5.0-android-universal.apk",
+      key: "app/48853b1508b991b30bd36e036eaf32b26a9c9801733b9bb9e4ce2f3b2504e583.apk",
+      filename: "lilyco42-app-0.5.2-android-universal.apk",
     },
   ],
   [
     "/downloads/lilyco42-app-windows.msi",
     {
-      key: "app/lilyco42-app-0.5.0-windows-x86_64.msi",
-      filename: "lilyco42-app-0.5.0-windows-x86_64.msi",
+      key: "app/5dff330800879e3a5bf0065d8f2b5526b0537a28cd3af524b9d9669637fcd18a.msi",
+      filename: "lilyco42-app-0.5.2-windows-x86_64.msi",
     },
   ],
   // Campus APKs
