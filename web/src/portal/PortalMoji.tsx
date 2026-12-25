@@ -16,6 +16,7 @@ import {
   Sun,
   UserCheck,
   Wallet,
+  Zap,
 } from "lucide-react";
 import { appCount, destinations, entries } from "./catalog";
 import { CnRegionNotice } from "./components/CnRegionNotice";
@@ -218,6 +219,18 @@ export function PortalMoji({
         ))}
       </StudioNavGroup>
       <StudioNavGroup title={t.app_dl_section}>
+        <StudioNavItem
+          href="/downloads/lilyco-link-android.apk"
+          icon={Zap}
+          label={t.link_dl_android_title}
+          onClick={() => setDrawerOpen(false)}
+        />
+        <StudioNavItem
+          href="/downloads/lilyco-link-windows-setup.exe"
+          icon={Laptop}
+          label={t.link_dl_desktop_title}
+          onClick={() => setDrawerOpen(false)}
+        />
         <StudioNavItem
           href="/downloads/lilyco42-app-android.apk"
           icon={Smartphone}
@@ -423,13 +436,17 @@ export function PortalMoji({
             <p className="lm-guide-card-desc">{t.guide_step_descs[1]}</p>
             <div className="lm-guide-actions">
               <StudioButton
+                href="/downloads/lilyco-link-android.apk"
+                icon={Zap}
+              >
+                {t.link_dl_btn}
+              </StudioButton>
+              <StudioButton
+                variant="tonal"
                 href="/downloads/lilyco42-app-android.apk"
                 icon={Download}
               >
                 {t.guide_step2_cta}
-              </StudioButton>
-              <StudioButton variant="ghost" href="#apps">
-                {t.guide_step2_alt}
               </StudioButton>
             </div>
           </li>
@@ -586,12 +603,12 @@ export function PortalMoji({
           <StudioGallery
             title={t.app_dl_section}
             headingId="downloads"
-            count={2}
+            count={4}
             columns="auto"
             action={
               <a
                 className="lyco-studio-section-action"
-                href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
+                href="https://github.com/Lyco-team/lilyco-link/releases/latest"
                 target="_blank"
                 rel="noreferrer"
               >
@@ -600,12 +617,28 @@ export function PortalMoji({
             }
           >
             <StudioAppCard
+              href="/downloads/lilyco-link-android.apk"
+              icon={Zap}
+              title={t.link_dl_android_title}
+              description={t.link_dl_android_desc}
+              tag={t.link_dl_android_tag}
+              tone="green"
+            />
+            <StudioAppCard
+              href="/downloads/lilyco-link-windows-setup.exe"
+              icon={Laptop}
+              title={t.link_dl_desktop_title}
+              description={t.link_dl_desktop_desc}
+              tag={t.link_dl_desktop_tag}
+              tone="purple"
+            />
+            <StudioAppCard
               href="/downloads/lilyco42-app-android.apk"
               icon={Smartphone}
               title={t.app_dl_card_android_title}
               description={t.app_dl_card_android_desc}
               tag={t.app_dl_card_android_tag}
-              tone="green"
+              tone="amber"
             />
             <StudioAppCard
               href="https://github.com/Lyco-team/lilyco42-app/releases/latest"

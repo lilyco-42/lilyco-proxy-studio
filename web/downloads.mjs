@@ -10,6 +10,18 @@ export const releases = new Map([
     "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
   ],
   [
+    "/downloads/lilyco-link-android.apk",
+    "link/lilyco-link-0.9.8-android-arm64.apk",
+  ],
+  [
+    "/downloads/lilyco-link-0.9.8-android-arm64.apk",
+    "link/lilyco-link-0.9.8-android-arm64.apk",
+  ],
+  [
+    "/downloads/lilyco-link-windows-setup.exe",
+    "link/lilyco-link-0.9.8-windows-amd64-setup.exe",
+  ],
+  [
     "/campus/PaDouBuPao-v2.5.1-arm64-v8a.apk",
     "0b854ede5a55acc9db41cb5bf29430f2ed5ef25f0afa2cb9efc83d15e834c1ad",
   ],
@@ -43,6 +55,7 @@ function contentTypeFor(key, object) {
   if (key.endsWith(".html")) return "text/html; charset=utf-8";
   if (key.endsWith(".json")) return "application/json; charset=utf-8";
   if (key.endsWith(".txt")) return "text/plain; charset=utf-8";
+  if (key.endsWith(".exe")) return "application/octet-stream";
   return "application/vnd.android.package-archive";
 }
 
@@ -83,6 +96,9 @@ export async function download(request, bucket, target) {
       "Content-Disposition",
       'attachment; filename="lilyco42-app-0.5.0-android-universal.apk"',
     );
+  } else if (key.startsWith("link/")) {
+    const fname = key.slice("link/".length);
+    headers.set("Content-Disposition", `attachment; filename="${fname}"`);
   }
   if (request.headers.get("If-None-Match") === object.httpEtag) {
     if (object.body) await object.body.cancel();
