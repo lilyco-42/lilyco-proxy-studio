@@ -16,6 +16,10 @@ export type PortalCopy = PreferenceLabels & {
   ribbon_values: string[];
   ribbon_labels: string[];
   ribbon_descs: string[];
+  cn_warn_items: string[];
+  guide_step_badges: string[];
+  guide_step_titles: string[];
+  guide_step_descs: string[];
 } & Record<
     | "title"
     | "intro"
@@ -62,7 +66,23 @@ export type PortalCopy = PreferenceLabels & {
     | "app_dl_card_android_tag"
     | "app_dl_card_desktop_title"
     | "app_dl_card_desktop_desc"
-    | "app_dl_card_desktop_tag",
+    | "app_dl_card_desktop_tag"
+    | "cn_warn_badge"
+    | "cn_warn_bar"
+    | "cn_warn_bar_btn"
+    | "cn_warn_title"
+    | "cn_warn_subtitle"
+    | "cn_warn_accept"
+    | "cn_warn_leave"
+    | "cn_warn_footer_link"
+    | "cn_warn_left_msg"
+    | "guide_section"
+    | "guide_subtitle"
+    | "guide_step1_cta"
+    | "guide_step2_cta"
+    | "guide_step2_alt"
+    | "guide_step3_cta"
+    | "guide_step3_alt",
     string
   > & { names: string[]; details: string[] };
 

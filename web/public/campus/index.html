@@ -42,6 +42,13 @@ aside{padding:22px;background:var(--c-container);border-radius:24px;border:1px s
 .meta,details{font-size:14px;color:var(--c-variant)}
 .meta{text-align:center}
 .meta a{color:var(--c-link);text-decoration:underline;text-underline-offset:3px}
+.warn{margin-block:14px 4px;padding:14px 16px;border-radius:16px;border:1px solid light-dark(rgba(180,35,24,.3),rgba(248,113,113,.38));background:light-dark(rgba(254,242,242,.92),rgba(69,10,10,.42));color:light-dark(#991b1b,#fecaca);font-size:13.5px;line-height:1.6}
+.warn b{display:block;margin-block-end:4px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-block:16px 6px;padding:0;list-style:none}
+.steps li{padding:14px;border-radius:16px;background:var(--c-container);border:1px solid var(--c-border)}
+.steps em{display:inline-block;font-style:normal;font-size:12px;font-weight:700;color:var(--c-accent);margin-block-end:4px}
+.steps strong{display:block;font-size:15px;margin-block-end:4px}
+.steps span{display:block;font-size:13.5px;color:var(--c-variant);line-height:1.55}
 details{margin-block-start:14px}
 summary{cursor:pointer;min-block-size:36px;display:inline-flex;align-items:center}
 code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
@@ -53,8 +60,14 @@ section a::after{content:"↗";color:var(--c-link)}
 </style></head>
 <body><main>
 <nav><a href="/"><b>← Lilyco</b></a><span>校园跑 / 下载与更新</span></nav>
+<div class="warn" role="region" aria-label="中国大陆地区合规提示"><b>中国大陆地区访问与合规提示</b>本站为海外独立软件分发与路线社区平台。请务必遵守所在地法律法规与学校规定，切勿用于任何违规用途；仅从官方域名 lilyco42.top 或官方 GitHub 下载安装包，防范第三方盗版与诈骗。</div>
 <header class="bar"><div><small>Android · 校园跑</small><h1>跑都不跑</h1><p>绘制、保存和管理校园路线。</p></div>
 <svg viewBox="0 0 132 108" fill="none" stroke="currentColor" style="color:var(--c-accent)" stroke-width="6" aria-hidden="true"><path d="M16 82V34a18 18 0 0 1 36 0v40a18 18 0 0 0 36 0V42a18 18 0 0 1 18-18h9" stroke-linecap="round"/><circle cx="16" cy="88" r="9" style="fill:var(--c-stage)"/><circle cx="116" cy="24" r="9" fill="currentColor"/></svg></header>
+<ol class="steps" aria-label="新手 3 步上手">
+<li><em>第 1 步</em><strong>下载并安装 APK</strong><span>点击下方直链下载 v2.5.3，若系统提示「未知来源」，请在设置中允许安装；旧版用户直接覆盖安装即可。</span></li>
+<li><em>第 2 步</em><strong>注册 / 登录校园跑账号</strong><span>前往「账号与畅跑卡」登录原账号或注册新号，支持支付宝 / 微信 / 爱发电充值实付积分。</span></li>
+<li><em>第 3 步</em><strong>获取路线或开通畅跑卡</strong><span>在「路线社区」按学校筛选并下载打卡路线，或用 300 实付积分开通 120 天无限次畅跑月卡。</span></li>
+</ol>
 <aside><div class="bar"><h2>正式版 v2.5.3</h2><small>25.7 MB</small></div>
 <p>Android 9 及以上 · arm64-v8a</p>
 <a class="download" href="/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk" download>下载 Android 安装包</a>

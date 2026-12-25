@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  BookOpen,
   Download,
   Laptop,
   Layers,
@@ -8,12 +9,16 @@ import {
   Moon,
   PanelsTopLeft,
   Search,
+  ShieldAlert,
   Smartphone,
   Sparkle,
   Sparkles,
   Sun,
+  UserCheck,
+  Wallet,
 } from "lucide-react";
 import { appCount, destinations, entries } from "./catalog";
+import { CnRegionNotice } from "./components/CnRegionNotice";
 import { portalCopy } from "./copy";
 import { RouteSignal } from "./iris/RouteSignal";
 import type { usePreferences } from "./preferences";
@@ -50,6 +55,7 @@ export function PortalMoji({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [cnWarnOpen, setCnWarnOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const announcer = useAnnouncer();
 
@@ -303,6 +309,30 @@ export function PortalMoji({
     >
       <RouteSignal loading={t.opening} slow={t.slow} />
       <LiveRegion polite={announcer.polite} assertive={announcer.assertive} />
+      <CnRegionNotice
+        t={t}
+        open={cnWarnOpen}
+        onOpenChange={setCnWarnOpen}
+        onAnnounce={(msg) => announcer.announce(msg, "polite")}
+      />
+
+      <section
+        className="lm-cn-bar"
+        role="region"
+        aria-label={t.cn_warn_badge}
+      >
+        <div className="lm-cn-bar-text">
+          <ShieldAlert size={16} aria-hidden className="lm-cn-bar-icon" />
+          <span>{t.cn_warn_bar}</span>
+        </div>
+        <button
+          type="button"
+          className="lm-cn-bar-btn"
+          onClick={() => setCnWarnOpen(true)}
+        >
+          {t.cn_warn_bar_btn}
+        </button>
+      </section>
 
       <section className="lm-notice" role="region" aria-label={t.app_notice_badge}>
         <div className="lm-notice-main">
@@ -364,6 +394,64 @@ export function PortalMoji({
             {boot.tutorial}
           </StudioButton>
         </div>
+      </section>
+
+      <section
+        className="lm-guide"
+        aria-labelledby="quickstart-heading"
+      >
+        <div className="lm-guide-head">
+          <h2 id="quickstart-heading" className="lm-guide-title">
+            {t.guide_section}
+          </h2>
+          <p className="lm-guide-sub">{t.guide_subtitle}</p>
+        </div>
+        <ol className="lm-guide-grid">
+          <li className="lm-guide-card">
+            <span className="lm-guide-step">{t.guide_step_badges[0]}</span>
+            <h3 className="lm-guide-card-title">{t.guide_step_titles[0]}</h3>
+            <p className="lm-guide-card-desc">{t.guide_step_descs[0]}</p>
+            <div className="lm-guide-actions">
+              <StudioButton href="/account/" icon={UserCheck} data-ly-journey="">
+                {t.guide_step1_cta}
+              </StudioButton>
+            </div>
+          </li>
+          <li className="lm-guide-card">
+            <span className="lm-guide-step">{t.guide_step_badges[1]}</span>
+            <h3 className="lm-guide-card-title">{t.guide_step_titles[1]}</h3>
+            <p className="lm-guide-card-desc">{t.guide_step_descs[1]}</p>
+            <div className="lm-guide-actions">
+              <StudioButton
+                href="/downloads/lilyco42-app-android.apk"
+                icon={Download}
+              >
+                {t.guide_step2_cta}
+              </StudioButton>
+              <StudioButton variant="ghost" href="#apps">
+                {t.guide_step2_alt}
+              </StudioButton>
+            </div>
+          </li>
+          <li className="lm-guide-card">
+            <span className="lm-guide-step">{t.guide_step_badges[2]}</span>
+            <h3 className="lm-guide-card-title">{t.guide_step_titles[2]}</h3>
+            <p className="lm-guide-card-desc">{t.guide_step_descs[2]}</p>
+            <div className="lm-guide-actions">
+              <StudioButton href="/setup/" icon={BookOpen} data-ly-journey="">
+                {t.guide_step3_cta}
+              </StudioButton>
+              <StudioButton
+                variant="tonal"
+                href="/account/#/wallet"
+                icon={Wallet}
+                data-ly-journey=""
+              >
+                {t.guide_step3_alt}
+              </StudioButton>
+            </div>
+          </li>
+        </ol>
       </section>
 
       <section className="lm-controls" aria-label={t.search}>
@@ -536,6 +624,13 @@ export function PortalMoji({
         <span className="lm-footer-links">
           <span>© Lilyco ·</span>{" "}
           <a href="/docs">{t.names[destinations.indexOf("/docs")]}</a>
+          <button
+            type="button"
+            className="lm-link"
+            onClick={() => setCnWarnOpen(true)}
+          >
+            {t.cn_warn_footer_link}
+          </button>
         </span>
         <button
           type="button"

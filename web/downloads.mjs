@@ -21,7 +21,30 @@ export const releases = new Map([
     "/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk",
     "25166521ca74678727ef71e3d7906d161f0dda9e9ed3ed54700a085c1c9d07c6",
   ],
+  ["/lyco/clash", "legacy/clash-lain42.yaml"],
+  ["/lyco/clash/", "legacy/clash-lain42.yaml"],
+  ["/lyco/v2rayn-free", "legacy/v2rayn-free.txt"],
+  ["/lyco/v2rayn-free/", "legacy/free-proxy-links.html"],
+  ["/lyco/v2rayn-free/raw", "legacy/v2rayn-free.raw.txt"],
+  ["/lyco/v2rayn-free/all", "legacy/v2rayn-free-all.txt"],
+  ["/lyco/v2rayn-free/json", "legacy/public-full-catalog.json"],
+  ["/downloads/clash-lain42.yaml", "legacy/clash-lain42.yaml"],
+  ["/downloads/clash-seattle-final.yaml", "legacy/clash-seattle-final.yaml"],
+  ["/downloads/free-proxy-links.html", "legacy/free-proxy-links.html"],
+  ["/downloads/public-full-catalog.json", "legacy/public-full-catalog.json"],
+  ["/downloads/v2rayn-free.txt", "legacy/v2rayn-free.txt"],
+  ["/downloads/v2rayn-free.raw.txt", "legacy/v2rayn-free.raw.txt"],
+  ["/downloads/v2rayn-free-all.txt", "legacy/v2rayn-free-all.txt"],
 ]);
+
+function contentTypeFor(key, object) {
+  if (object.httpMetadata?.contentType) return object.httpMetadata.contentType;
+  if (key.endsWith(".yaml")) return "text/x-yaml; charset=utf-8";
+  if (key.endsWith(".html")) return "text/html; charset=utf-8";
+  if (key.endsWith(".json")) return "application/json; charset=utf-8";
+  if (key.endsWith(".txt")) return "text/plain; charset=utf-8";
+  return "application/vnd.android.package-archive";
+}
 
 export async function download(request, bucket, target) {
   const key = target.includes("/") ? target : "campus/" + target + ".apk";
@@ -42,7 +65,7 @@ export async function download(request, bucket, target) {
   }
   if (!object) return fetch(request);
   const headers = new Headers({
-    "Content-Type": "application/vnd.android.package-archive",
+    "Content-Type": contentTypeFor(key, object),
     "Content-Length": String(object.size),
     "Cache-Control": "no-cache",
     ETag: object.httpEtag,
@@ -52,6 +75,9 @@ export async function download(request, bucket, target) {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
   });
+  if (key.startsWith("legacy/")) {
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   if (key.startsWith("app/")) {
     headers.set(
       "Content-Disposition",

@@ -36,10 +36,16 @@ export default {
       pathname.startsWith("/api/v1/")
     )
       return publicAPI(request, env, pathname);
-    if (!search && ["GET", "HEAD"].includes(request.method)) {
-      if (pathname === "/market" || pathname === "/campus")
+    if (["GET", "HEAD"].includes(request.method)) {
+      if (!search && (pathname === "/market" || pathname === "/campus"))
         return Response.redirect(new URL(pathname + "/", request.url), 308);
-      if (releases.has(pathname))
+      const campusShort = pathname.match(/^\/campus\/(routes|account|referral)\/?$/);
+      if (campusShort)
+        return Response.redirect(
+          new URL(`/campus/${campusShort[1]}.html${search}`, request.url),
+          308,
+        );
+      if (!search && releases.has(pathname))
         return download(request, env.DOWNLOADS, releases.get(pathname));
     }
     const immutable = asset.test(pathname);
@@ -68,7 +74,12 @@ export default {
       const response = await env.ASSETS.fetch(new Request(index, request));
       // Serve fingerprinted chunks from the same origin (Cloudflare Worker ASSETS)
       // for all regions so hashed builds never 404 on an unsynced external CDN.
-      const body = rewriteHtml(await response.text(), "/assets/");
+      const rawCountry = String(request.cf?.country || "").toUpperCase();
+      const region = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "ZZ";
+      const body = rewriteHtml(await response.text(), "/assets/").replace(
+        "</head>",
+        `<meta name="lyco-region" content="${region}" /></head>`,
+      );
       const output = new Response(request.method === "HEAD" ? null : body, {
         status: response.status,
         statusText: response.statusText,
@@ -83,9 +94,17 @@ export default {
       output.headers.set("Cache-Control", "no-cache");
       return output;
     }
+    const campusPageWithQuery =
+      search &&
+      [
+        "/campus/",
+        "/campus/routes.html",
+        "/campus/account.html",
+        "/campus/referral.html",
+      ].includes(pathname);
     if (
       !["GET", "HEAD"].includes(request.method) ||
-      search ||
+      (search && !campusPageWithQuery) ||
       (!pages.has(pathname) && !immutable)
     )
       return fetch(request);
@@ -94,12 +113,13 @@ export default {
     // filenames from internal directory indexes without a browser redirect.
     const campus = pathname.startsWith("/campus/");
     const market = pathname.startsWith("/market/");
-    const source =
+    const assetPath =
       campus && pathname.endsWith(".html")
-        ? new Request(
-            new URL(pathname.slice(0, -5) + "/", request.url),
-            request,
-          )
+        ? pathname.slice(0, -5) + "/"
+        : pathname;
+    const source =
+      assetPath !== pathname || campusPageWithQuery
+        ? new Request(new URL(assetPath, request.url), request)
         : request;
     const response = await env.ASSETS.fetch(source);
     // Older browser tabs and pinned Studio releases can still need origin chunks.
