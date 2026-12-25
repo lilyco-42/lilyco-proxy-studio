@@ -22,6 +22,10 @@ export const releases = new Map([
     "link/lilyco-link-0.9.8-windows-amd64-setup.exe",
   ],
   [
+    "/downloads/lilyco-link-macos.dmg",
+    "link/lilyco-link-0.9.8-macos-amd64.dmg",
+  ],
+  [
     "/campus/PaDouBuPao-v2.5.1-arm64-v8a.apk",
     "0b854ede5a55acc9db41cb5bf29430f2ed5ef25f0afa2cb9efc83d15e834c1ad",
   ],
@@ -56,6 +60,7 @@ function contentTypeFor(key, object) {
   if (key.endsWith(".json")) return "application/json; charset=utf-8";
   if (key.endsWith(".txt")) return "text/plain; charset=utf-8";
   if (key.endsWith(".exe")) return "application/octet-stream";
+  if (key.endsWith(".dmg")) return "application/x-apple-diskimage";
   return "application/vnd.android.package-archive";
 }
 
