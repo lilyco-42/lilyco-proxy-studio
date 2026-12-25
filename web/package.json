@@ -7,6 +7,7 @@
     "dev": "vite --port 4821",
     "build": "node check-portal.mjs && tsc --noEmit && vite build && vite build market --base=/market/ --outDir=../dist/market --emptyOutDir && node stage-campus.mjs && node discovery.mjs",
     "edge": "node stage-edge.mjs",
+    "deploy": "npm run build && npm run edge && node sync-cloudbase.mjs && npx wrangler deploy",
     "preview": "vite preview --port 4821"
   },
   "dependencies": {

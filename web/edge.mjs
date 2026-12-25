@@ -22,6 +22,9 @@ const pages = new Set([
   "/market/",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
+// Tencent CloudBase static hosting (ap-shanghai, Tencent CDN domestic) mirrors
+// the hashed Vite chunks; sync-cloudbase.mjs uploads them before each deploy.
+const CDN_ASSETS = "https://lilyco-d3gxcay0md44930a2-1542625266.tcloudbaseapp.com/account/assets/";
 const rewriteHtml = (html, assetBase) =>
   html.replaceAll("./assets/", assetBase);
 
@@ -80,7 +83,9 @@ export default {
       const response = await env.ASSETS.fetch(new Request(index, request));
       // Serve fingerprinted chunks from the same origin (Cloudflare Worker ASSETS)
       // for all regions so hashed builds never 404 on an unsynced external CDN.
-      const rawCountry = String(request.cf?.country || "").toUpperCase();
+      const rawCountry = String(
+        request.cf?.country || request.headers.get("CF-IPCountry") || "",
+      ).toUpperCase();
       const region = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "ZZ";
       const origEtag = response.headers.get("ETag");
       const etag = origEtag
@@ -96,8 +101,14 @@ export default {
           },
         });
       }
-      const body = rewriteHtml(await response.text(), "/assets/").replace(
-        "</head>",
+      // Mainland visitors load hashed chunks from Tencent CloudBase (Shanghai
+      // CDN, ~0.17s vs ~0.9s same-origin Cloudflare); sync-cloudbase.mjs
+      // uploads and verifies every referenced chunk before each wrangler deploy.
+      const assetBase = region === "CN" ? CDN_ASSETS : "/assets/";
+      const body = rewriteHtml(await response.text(), assetBase)
+        .replaceAll("https://lilyco42.top/assets/lilyco-icon.png", assetBase + "lilyco-icon.png")
+        .replace(
+          "</head>",
         `<meta name="lyco-region" content="${region}" /></head>`,
       );
       const output = new Response(request.method === "HEAD" ? null : body, {

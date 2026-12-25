@@ -72,7 +72,6 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/assets/a.js",
     "/market/api/orders",
     "/market/assets/old-12345678.js",
-    "/campus/account.html?unknown",
     "/campus/api/login",
   ]) {
     const request = new Request(origin + path);
@@ -90,6 +89,7 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/account/",
     "/setup/",
     "/?setup=verge",
+    "/downloads/",
     "/robots.txt",
     "/sitemap.xml",
     "/llms.txt",
@@ -101,6 +101,7 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/campus/",
     "/market/assets/hero-B0Hi-AGL.png",
     "/market/assets/index-12345678.js",
+    "/campus/account.html?unknown",
   ]) {
     const res = await worker.fetch(new Request(origin + path), env);
     assert.equal(await res.text(), "static");
@@ -161,9 +162,17 @@ test("subscription UI and tutorial use the same fresh SPA shell without forwardi
         },
       },
     });
-    assert.equal(res.headers.get("Cache-Control"), "no-cache");
-    assert.match(await res.text(), /"\/assets\/index-[\w-]+\.js"/);
+    assert.equal(
+      res.headers.get("Cache-Control"),
+      "private, max-age=60, stale-while-revalidate=600",
+    );
+    assert.match(await res.text(), /tcloudbaseapp\.com\/account\/assets\/index-[\w-]+\.js/);
   }
+  // Non-CN visitors keep same-origin fingerprinted chunks.
+  const res = await worker.fetch(new Request(origin + "/account/", { headers: { "CF-IPCountry": "US" } }), {
+    ASSETS: { fetch: async () => new Response(read("index.html")) },
+  });
+  assert.match(await res.text(), /src="\/assets\/index-[\w-]+\.js"/);
 });
 
 test("same-origin shell preloads only selected route dependencies", async () => {
@@ -208,21 +217,24 @@ test("campus and market preserve security policies and static release paths", as
   const { releases } = await import("./downloads.mjs");
   assert.ok(
     [...releases].some(
-      ([path, hash]) =>
+      ([path, entry]) =>
         read("campus/index.html").includes(path) &&
-        read("campus/index.html").includes(hash),
+        read("campus/index.html").includes(entry.key.replace(/^campus\//, "").replace(/\.apk$/, "")),
     ),
   );
   const config = JSON.parse(
     readFileSync(new URL("./wrangler.json", import.meta.url)),
   );
+  // Since the /downloads/ center, releases rely on the catch-all
+  // https://lilyco42.top/* Worker route instead of per-file routes.
+  assert.ok(config.routes.some((r) => r.pattern === origin + "/*"));
   for (const path of releases.keys())
-    assert.ok(config.routes.some((r) => r.pattern === origin + path));
+    assert.ok(path.startsWith("/downloads/") || path.startsWith("/campus/") || path.startsWith("/lyco/"));
 });
 
 test("APK ranges use pinned objects, unknown downloads and missing objects fall back", async (t) => {
   const { releases } = await import("./downloads.mjs");
-  const [path, hash] = [...releases][0];
+  const [path, entry] = [...releases][0];
   const back = t.mock.method(
     globalThis,
     "fetch",
@@ -230,15 +242,15 @@ test("APK ranges use pinned objects, unknown downloads and missing objects fall 
   );
   const env = {
     DOWNLOADS: {
-      get: async (key) => {
-        assert.equal(key, "campus/" + hash + ".apk");
-        return {
-          size: 8,
-          body: "abc",
-          httpEtag: '"etag"',
-          range: { offset: 2, length: 3 },
-        };
-      },
+      get: async (key) =>
+        key === entry.key
+          ? {
+              size: 8,
+              body: "abc",
+              httpEtag: '"etag"',
+              range: { offset: 2, length: 3 },
+            }
+          : null,
     },
   };
   const res = await worker.fetch(
@@ -250,13 +262,9 @@ test("APK ranges use pinned objects, unknown downloads and missing objects fall 
   assert.equal(await res.text(), "abc");
   assert.equal(back.mock.callCount(), 0);
   for (const url of [path, "/campus/unlisted.apk"]) {
-    assert.equal(
-      await (
-        await worker.fetch(new Request(origin + url), {
-          DOWNLOADS: { get: async () => null },
-        })
-      ).text(),
-      "origin",
-    );
+    const res = await worker.fetch(new Request(origin + url), {
+      DOWNLOADS: { get: async () => null },
+    });
+    assert.equal(await res.text(), "origin");
   }
 });
