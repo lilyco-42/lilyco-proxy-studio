@@ -11,7 +11,7 @@ export function preloadRoutes(): Plugin {
       const html = bundle["index.html"];
       if (html?.type !== "asset" || typeof html.source !== "string") return;
       const routes: Record<string, string[]> = {};
-      for (const name of ["Portal", "main", "Tutorial"]) {
+      for (const name of ["Portal", "main", "Tutorial", "Downloads"]) {
         const page = Object.values(bundle).find(
           (chunk) => chunk.type === "chunk" && chunk.name === name,
         );
@@ -31,7 +31,7 @@ export function preloadRoutes(): Plugin {
       const hints = `<script>
 (()=>{
 const {pathname,search,hash}=location;
-const route=(pathname==="/setup"||pathname==="/setup/")?"Tutorial":pathname!=="/"||hash?"main":!search?"Portal":/^\\?setup=verge(?:&case=paused)?$/.test(search)?"Tutorial":"main";
+const route=(pathname==="/setup"||pathname==="/setup/")?"Tutorial":(pathname==="/downloads"||pathname==="/downloads/")?"Downloads":pathname!=="/"||hash?"main":!search?"Portal":/^\\?setup=verge(?:&case=paused)?$/.test(search)?"Tutorial":"main";
 const files=${JSON.stringify(routes)};
 for(const href of files[route]){
  const link=document.createElement("link");

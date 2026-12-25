@@ -1,5 +1,5 @@
 import { publicAPI, refreshCatalog } from "./public-api.mjs";
-import { releases, download } from "./downloads.mjs";
+import { releases, download, downloadManifest } from "./downloads.mjs";
 const pages = new Set([
   "/market/",
   "/campus/",
@@ -18,6 +18,7 @@ const pages = new Set([
   "/llms.txt",
   "/account/",
   "/setup/",
+  "/downloads/",
   "/market/",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
@@ -37,15 +38,17 @@ export default {
     )
       return publicAPI(request, env, pathname);
     if (["GET", "HEAD"].includes(request.method)) {
-      if (!search && (pathname === "/market" || pathname === "/campus"))
+      if (!search && (pathname === "/market" || pathname === "/campus" || pathname === "/downloads"))
         return Response.redirect(new URL(pathname + "/", request.url), 308);
+      if (pathname === "/downloads/manifest.json")
+        return downloadManifest(request);
       const campusShort = pathname.match(/^\/campus\/(routes|account|referral)\/?$/);
       if (campusShort)
         return Response.redirect(
           new URL(`/campus/${campusShort[1]}.html${search}`, request.url),
           308,
         );
-      if (!search && releases.has(pathname))
+      if (releases.has(pathname))
         return download(request, env.DOWNLOADS, releases.get(pathname));
     }
     const immutable = asset.test(pathname);
@@ -56,7 +59,9 @@ export default {
       ? pathname.replace("/account/assets/", "/assets/")
       : pathname.startsWith("/setup/assets/")
         ? pathname.replace("/setup/assets/", "/assets/")
-        : null;
+        : pathname.startsWith("/downloads/assets/")
+          ? pathname.replace("/downloads/assets/", "/assets/")
+          : null;
     if (["GET", "HEAD"].includes(request.method) && subSpaAsset) {
       const target = new URL(subSpaAsset, request.url);
       const response = await env.ASSETS.fetch(new Request(target, request));
@@ -66,16 +71,31 @@ export default {
     }
     const accountPage = pathname === "/account" || pathname === "/account/";
     const setupPage = pathname === "/setup" || pathname === "/setup/";
+    const downloadsPage = pathname === "/downloads" || pathname === "/downloads/";
     // The SPA moves /account/?from=x to /?from=x#/home, so the root with a
     // query string is a page too, not an origin request.
     const queryPage = pathname === "/" && search !== "";
-    if (["GET", "HEAD"].includes(request.method) && (accountPage || setupPage || queryPage || pathname === "/")) {
+    if (["GET", "HEAD"].includes(request.method) && (accountPage || setupPage || downloadsPage || queryPage || pathname === "/")) {
       const index = new URL("/", request.url);
       const response = await env.ASSETS.fetch(new Request(index, request));
       // Serve fingerprinted chunks from the same origin (Cloudflare Worker ASSETS)
       // for all regions so hashed builds never 404 on an unsynced external CDN.
       const rawCountry = String(request.cf?.country || "").toUpperCase();
       const region = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : "ZZ";
+      const origEtag = response.headers.get("ETag");
+      const etag = origEtag
+        ? `W/"${origEtag.replace(/^W\//, "").replace(/^"|"$/g, "")}-${region}"`
+        : null;
+      if (etag && request.headers.get("If-None-Match") === etag) {
+        return new Response(null, {
+          status: 304,
+          headers: {
+            ETag: etag,
+            "Cache-Control": "private, max-age=60, stale-while-revalidate=600",
+            "X-Lilyco-Delivery": "worker",
+          },
+        });
+      }
       const body = rewriteHtml(await response.text(), "/assets/").replace(
         "</head>",
         `<meta name="lyco-region" content="${region}" /></head>`,
@@ -85,13 +105,14 @@ export default {
         statusText: response.statusText,
         headers: response.headers,
       });
-      output.headers.delete("ETag");
+      if (etag) output.headers.set("ETag", etag);
+      else output.headers.delete("ETag");
       output.headers.set("Content-Length", String(new TextEncoder().encode(body).length));
       output.headers.set("X-Lilyco-Delivery", "worker");
       output.headers.set("X-Content-Type-Options", "nosniff");
       output.headers.set("X-Frame-Options", "DENY");
       output.headers.set("Referrer-Policy", "no-referrer");
-      output.headers.set("Cache-Control", "no-cache");
+      output.headers.set("Cache-Control", "private, max-age=60, stale-while-revalidate=600");
       return output;
     }
     const campusPageWithQuery =

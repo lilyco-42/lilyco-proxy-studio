@@ -8,6 +8,8 @@ const tutorial =
   (location.pathname === "/" &&
     ["?setup=verge", "?setup=verge&case=paused"].includes(location.search) &&
     !location.hash);
+const downloadsCenter =
+  location.pathname === "/downloads" || location.pathname === "/downloads/";
 window.addEventListener("hashchange", () => {
   if (landing() !== initial) location.reload();
 });
@@ -49,7 +51,7 @@ function fail() {
   clearTimeout(watchdog);
   if (message?.isConnected) message.textContent = copy.error;
 }
-if (!initial && !tutorial && location.pathname === "/" && root) {
+if (!initial && !tutorial && !downloadsCenter && location.pathname === "/" && root) {
   const back = document.createElement("a");
   back.id = "ly-return";
   back.textContent = "←  Lilyco · " + copy.home;
@@ -71,6 +73,8 @@ if (!initial && !tutorial && location.pathname === "/" && root) {
 const studio = root?.dataset.studio;
 if (tutorial) {
   void import("./portal/Tutorial").catch(fail);
+} else if (downloadsCenter) {
+  void import("./portal/Downloads").catch(fail);
 } else if (initial) {
   void import("./portal/Portal").catch(fail);
 } else if (studio && /^\.\/assets\/index-[\w-]+\.js$/.test(studio)) {

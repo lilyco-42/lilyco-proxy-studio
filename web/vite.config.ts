@@ -10,6 +10,7 @@ import { defineConfig } from "vite";
 const clientGuide = parse(readFileSync(new URL("./client-guide.toml", import.meta.url), "utf8"));
 
 const resourceCatalog = parse(readFileSync(new URL("./resources.toml", import.meta.url), "utf8"));
+const downloadsCatalog = JSON.parse(readFileSync(new URL("./downloads-catalog.json", import.meta.url), "utf8"));
 
 const portal = dictionary(new URL("./portal.toml", import.meta.url));
 const items = resourceCatalog.items;
@@ -25,6 +26,8 @@ export default defineConfig({
     __PORTAL__: portal,
     __BOOT__: dictionary(new URL("./boot.toml", import.meta.url)),
     __TUTORIAL__: dictionary(new URL("./tutorial.toml", import.meta.url)),
+    __DOWNLOADS__: dictionary(new URL("./downloads-center.toml", import.meta.url)),
+    __DOWNLOADS_CATALOG__: JSON.stringify(downloadsCatalog),
     __CLIENT_GUIDE__: JSON.stringify(clientGuide),
     __RESOURCE_CATALOG__: JSON.stringify(resourceCatalog),
   },

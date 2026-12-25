@@ -220,28 +220,21 @@ export function PortalMoji({
       </StudioNavGroup>
       <StudioNavGroup title={t.app_dl_section}>
         <StudioNavItem
+          href="/downloads/"
+          icon={Download}
+          label={t.dl_center_title}
+          onClick={() => setDrawerOpen(false)}
+        />
+        <StudioNavItem
           href="/downloads/lilyco-link-android.apk"
           icon={Zap}
           label={t.link_dl_android_title}
           onClick={() => setDrawerOpen(false)}
         />
         <StudioNavItem
-          href="/downloads/lilyco-link-windows-setup.exe"
-          icon={Laptop}
-          label={t.link_dl_desktop_title}
-          onClick={() => setDrawerOpen(false)}
-        />
-        <StudioNavItem
           href="/downloads/lilyco42-app-android.apk"
           icon={Smartphone}
           label={t.app_dl_card_android_title}
-          onClick={() => setDrawerOpen(false)}
-        />
-        <StudioNavItem
-          href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
-          icon={Laptop}
-          label={t.app_dl_card_desktop_title}
-          external
           onClick={() => setDrawerOpen(false)}
         />
       </StudioNavGroup>
@@ -603,51 +596,24 @@ export function PortalMoji({
           <StudioGallery
             title={t.app_dl_section}
             headingId="downloads"
-            count={4}
+            count={1}
             columns="auto"
             action={
               <a
                 className="lyco-studio-section-action"
-                href="https://github.com/Lyco-team/lilyco-link/releases/latest"
-                target="_blank"
-                rel="noreferrer"
+                href="/downloads/"
               >
-                {t.app_dl_all}
+                {t.dl_center_cta}
               </a>
             }
           >
             <StudioAppCard
-              href="/downloads/lilyco-link-android.apk"
-              icon={Zap}
-              title={t.link_dl_android_title}
-              description={t.link_dl_android_desc}
-              tag={t.link_dl_android_tag}
+              href="/downloads/"
+              icon={Download}
+              title={t.dl_center_title}
+              description={t.dl_center_desc}
+              tag={t.dl_center_tag}
               tone="green"
-            />
-            <StudioAppCard
-              href="/downloads/lilyco-link-windows-setup.exe"
-              icon={Laptop}
-              title={t.link_dl_desktop_title}
-              description={t.link_dl_desktop_desc}
-              tag={t.link_dl_desktop_tag}
-              tone="purple"
-            />
-            <StudioAppCard
-              href="/downloads/lilyco42-app-android.apk"
-              icon={Smartphone}
-              title={t.app_dl_card_android_title}
-              description={t.app_dl_card_android_desc}
-              tag={t.app_dl_card_android_tag}
-              tone="amber"
-            />
-            <StudioAppCard
-              href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
-              icon={Laptop}
-              title={t.app_dl_card_desktop_title}
-              description={t.app_dl_card_desktop_desc}
-              tag={t.app_dl_card_desktop_tag}
-              tone="blue"
-              external
             />
           </StudioGallery>
         </>

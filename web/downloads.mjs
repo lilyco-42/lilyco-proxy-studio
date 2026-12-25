@@ -1,71 +1,166 @@
-// Public release paths point to content-addressed objects in a private bucket.
+import catalog from "./downloads-catalog.json" with { type: "json" };
+
+// Public release paths point to curated objects in the private R2 bucket.
 // Never treat the requested path as an arbitrary R2 object key.
+// Value shape: { key, filename?, zst?, gz? }
+// Pre-compressed zstd/gzip streams are only attached when empirical savings >= 10%
+// (already-compressed binaries like ZIP/APK-deflate/DMG/EXE serve raw + HTTP Range resume).
 export const releases = new Map([
-  [
-    "/downloads/lilyco42-app-0.5.0-android-universal.apk",
-    "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
-  ],
-  [
-    "/downloads/lilyco42-app-android.apk",
-    "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
-  ],
+  // Lilyco Link v0.9.8 (core R2-hosted binaries)
   [
     "/downloads/lilyco-link-android.apk",
-    "link/lilyco-link-0.9.8-android-arm64.apk",
+    {
+      key: "link/lilyco-link-0.9.8-android-arm64.apk",
+      filename: "lilyco-link-0.9.8-android-arm64.apk",
+    },
   ],
   [
     "/downloads/lilyco-link-0.9.8-android-arm64.apk",
-    "link/lilyco-link-0.9.8-android-arm64.apk",
+    {
+      key: "link/lilyco-link-0.9.8-android-arm64.apk",
+      filename: "lilyco-link-0.9.8-android-arm64.apk",
+    },
   ],
   [
     "/downloads/lilyco-link-windows-setup.exe",
-    "link/lilyco-link-0.9.8-windows-amd64-setup.exe",
+    {
+      key: "link/lilyco-link-0.9.8-windows-amd64-setup.exe",
+      filename: "lilyco-link-0.9.8-windows-amd64-setup.exe",
+    },
   ],
   [
     "/downloads/lilyco-link-macos.dmg",
-    "link/lilyco-link-0.9.8-macos-amd64.dmg",
+    {
+      key: "link/lilyco-link-0.9.8-macos-amd64.dmg",
+      filename: "lilyco-link-0.9.8-macos-amd64.dmg",
+    },
   ],
   [
+    "/downloads/lilyco-link-linux.deb",
+    {
+      key: "link/lilyco-link-0.9.8-linux-amd64.deb",
+      filename: "lilyco-link-0.9.8-linux-amd64.deb",
+    },
+  ],
+  [
+    "/downloads/lilyco-link-SHA256SUMS.txt",
+    {
+      key: "link/Lilyco-Link-0.9.8-SHA256SUMS.txt",
+      filename: "Lilyco-Link-0.9.8-SHA256SUMS.txt",
+      zst: "compressed/link/Lilyco-Link-0.9.8-SHA256SUMS.txt.zst",
+      gz: "compressed/link/Lilyco-Link-0.9.8-SHA256SUMS.txt.gz",
+    },
+  ],
+  // Lilyco App v0.5.0 (core R2-hosted binaries)
+  [
+    "/downloads/lilyco42-app-0.5.0-android-universal.apk",
+    {
+      key: "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
+      filename: "lilyco42-app-0.5.0-android-universal.apk",
+    },
+  ],
+  [
+    "/downloads/lilyco42-app-android.apk",
+    {
+      key: "app/b1d7579e436f8f156622c5b01c6fbb0d604e681c42e63daaa401ee996393c935.apk",
+      filename: "lilyco42-app-0.5.0-android-universal.apk",
+    },
+  ],
+  [
+    "/downloads/lilyco42-app-windows.msi",
+    {
+      key: "app/lilyco42-app-0.5.0-windows-x86_64.msi",
+      filename: "lilyco42-app-0.5.0-windows-x86_64.msi",
+    },
+  ],
+  // Campus APKs
+  [
     "/campus/PaDouBuPao-v2.5.1-arm64-v8a.apk",
-    "0b854ede5a55acc9db41cb5bf29430f2ed5ef25f0afa2cb9efc83d15e834c1ad",
+    {
+      key: "campus/0b854ede5a55acc9db41cb5bf29430f2ed5ef25f0afa2cb9efc83d15e834c1ad.apk",
+      filename: "PaDouBuPao-v2.5.1-arm64-v8a.apk",
+    },
   ],
   [
     "/campus/PaDouBuPao-v2.5.2-arm64-v8a.apk",
-    "e2b39078202bd806cc01061f4877624bdac35a8bf1f0e809c6a090cf08d0a966",
+    {
+      key: "campus/e2b39078202bd806cc01061f4877624bdac35a8bf1f0e809c6a090cf08d0a966.apk",
+      filename: "PaDouBuPao-v2.5.2-arm64-v8a.apk",
+    },
   ],
   [
     "/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk",
-    "25166521ca74678727ef71e3d7906d161f0dda9e9ed3ed54700a085c1c9d07c6",
+    {
+      key: "campus/25166521ca74678727ef71e3d7906d161f0dda9e9ed3ed54700a085c1c9d07c6.apk",
+      filename: "PaDouBuPao-v2.5.3-arm64-v8a.apk",
+      zst: "compressed/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk.zst",
+      gz: "compressed/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk.gz",
+    },
   ],
-  ["/lyco/clash", "legacy/clash-lain42.yaml"],
-  ["/lyco/clash/", "legacy/clash-lain42.yaml"],
-  ["/lyco/v2rayn-free", "legacy/v2rayn-free.txt"],
-  ["/lyco/v2rayn-free/", "legacy/free-proxy-links.html"],
-  ["/lyco/v2rayn-free/raw", "legacy/v2rayn-free.raw.txt"],
-  ["/lyco/v2rayn-free/all", "legacy/v2rayn-free-all.txt"],
-  ["/lyco/v2rayn-free/json", "legacy/public-full-catalog.json"],
-  ["/downloads/clash-lain42.yaml", "legacy/clash-lain42.yaml"],
-  ["/downloads/clash-seattle-final.yaml", "legacy/clash-seattle-final.yaml"],
-  ["/downloads/free-proxy-links.html", "legacy/free-proxy-links.html"],
-  ["/downloads/public-full-catalog.json", "legacy/public-full-catalog.json"],
-  ["/downloads/v2rayn-free.txt", "legacy/v2rayn-free.txt"],
-  ["/downloads/v2rayn-free.raw.txt", "legacy/v2rayn-free.raw.txt"],
-  ["/downloads/v2rayn-free-all.txt", "legacy/v2rayn-free-all.txt"],
+  // Legacy proxy configs
+  ["/lyco/clash", { key: "legacy/clash-lain42.yaml" }],
+  ["/lyco/clash/", { key: "legacy/clash-lain42.yaml" }],
+  ["/lyco/v2rayn-free", { key: "legacy/v2rayn-free.txt" }],
+  ["/lyco/v2rayn-free/", { key: "legacy/free-proxy-links.html" }],
+  ["/lyco/v2rayn-free/raw", { key: "legacy/v2rayn-free.raw.txt" }],
+  ["/lyco/v2rayn-free/all", { key: "legacy/v2rayn-free-all.txt" }],
+  ["/lyco/v2rayn-free/json", { key: "legacy/public-full-catalog.json" }],
+  ["/downloads/clash-lain42.yaml", { key: "legacy/clash-lain42.yaml" }],
+  ["/downloads/clash-seattle-final.yaml", { key: "legacy/clash-seattle-final.yaml" }],
+  ["/downloads/free-proxy-links.html", { key: "legacy/free-proxy-links.html" }],
+  ["/downloads/public-full-catalog.json", { key: "legacy/public-full-catalog.json" }],
+  ["/downloads/v2rayn-free.txt", { key: "legacy/v2rayn-free.txt" }],
+  ["/downloads/v2rayn-free.raw.txt", { key: "legacy/v2rayn-free.raw.txt" }],
+  ["/downloads/v2rayn-free-all.txt", { key: "legacy/v2rayn-free-all.txt" }],
 ]);
 
 function contentTypeFor(key, object) {
-  if (object.httpMetadata?.contentType) return object.httpMetadata.contentType;
   if (key.endsWith(".yaml")) return "text/x-yaml; charset=utf-8";
   if (key.endsWith(".html")) return "text/html; charset=utf-8";
   if (key.endsWith(".json")) return "application/json; charset=utf-8";
   if (key.endsWith(".txt")) return "text/plain; charset=utf-8";
-  if (key.endsWith(".exe")) return "application/octet-stream";
   if (key.endsWith(".dmg")) return "application/x-apple-diskimage";
+  if (key.endsWith(".msi")) return "application/x-msi";
+  if (key.endsWith(".zip")) return "application/zip";
+  if (key.endsWith(".deb")) return "application/vnd.debian.binary-package";
+  if (key.endsWith(".exe") || key.endsWith(".AppImage"))
+    return "application/octet-stream";
+  if (object?.httpMetadata?.contentType) return object.httpMetadata.contentType;
   return "application/vnd.android.package-archive";
 }
 
+function pickEncoding(request, entry) {
+  const url = new URL(request.url);
+  const forced = (url.searchParams.get("encoding") || "").toLowerCase();
+  if (forced === "raw" || forced === "identity") return null;
+  if (forced === "zstd" && entry.zst) return { enc: "zstd", key: entry.zst };
+  if (forced === "gzip" && entry.gz) return { enc: "gzip", key: entry.gz };
+  if (request.headers.has("Range")) return null;
+  const accept = (request.headers.get("Accept-Encoding") || "").toLowerCase();
+  if (entry.zst && /\bzstd\b/.test(accept))
+    return { enc: "zstd", key: entry.zst };
+  if (entry.gz && /\bgzip\b/.test(accept))
+    return { enc: "gzip", key: entry.gz };
+  return null;
+}
+
+export function downloadManifest(request) {
+  const body = JSON.stringify(catalog);
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "public, max-age=300",
+    Vary: "Accept-Encoding",
+    "X-Lilyco-Delivery": "worker-r2",
+    "X-Lilyco-Encoding": "edge-auto",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  return new Response(request.method === "HEAD" ? null : body, { headers });
+}
+
 export async function download(request, bucket, target) {
-  const key = target.includes("/") ? target : "campus/" + target + ".apk";
+  const entry = typeof target === "string" ? { key: target } : target;
+  const baseKey = entry.key;
   const head = request.method === "HEAD";
   const range = request.headers.get("Range");
   if (
@@ -73,43 +168,61 @@ export async function download(request, bucket, target) {
     (!/^bytes=(?:\d+-\d*|-\d+)$/.test(range) || request.headers.has("If-Range"))
   )
     return fetch(request);
+
+  const negotiated = pickEncoding(request, entry);
+  let selectedKey = negotiated ? negotiated.key : baseKey;
+  let contentEncoding = negotiated ? negotiated.enc : null;
+
   let object;
   try {
     object = head
-      ? await bucket.head(key)
-      : await bucket.get(key, range ? { range: request.headers } : {});
+      ? await bucket.head(selectedKey)
+      : await bucket.get(selectedKey, range ? { range: request.headers } : {});
+    if (!object && negotiated) {
+      selectedKey = baseKey;
+      contentEncoding = null;
+      object = head
+        ? await bucket.head(baseKey)
+        : await bucket.get(baseKey, range ? { range: request.headers } : {});
+    }
   } catch {
     return fetch(request);
   }
   if (!object) return fetch(request);
+
+  const etag = contentEncoding
+    ? object.httpEtag.replace(/"$/, `-${contentEncoding}"`)
+    : object.httpEtag;
   const headers = new Headers({
-    "Content-Type": contentTypeFor(key, object),
+    "Content-Type": contentTypeFor(baseKey, object),
     "Content-Length": String(object.size),
-    "Cache-Control": "no-cache",
-    ETag: object.httpEtag,
-    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=3600",
+    ETag: etag,
+    Vary: "Accept-Encoding",
+    "Accept-Ranges": contentEncoding ? "none" : "bytes",
     "X-Lilyco-Delivery": "worker-r2",
+    "X-Lilyco-Encoding": contentEncoding || "identity",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
   });
-  if (key.startsWith("legacy/")) {
+  if (contentEncoding) {
+    headers.set("Content-Encoding", contentEncoding);
+  }
+  if (baseKey.startsWith("legacy/")) {
     headers.set("X-Robots-Tag", "noindex, nofollow");
   }
-  if (key.startsWith("app/")) {
+  if (entry.filename) {
     headers.set(
       "Content-Disposition",
-      'attachment; filename="lilyco42-app-0.5.0-android-universal.apk"',
+      `attachment; filename="${entry.filename}"`,
     );
-  } else if (key.startsWith("link/")) {
-    const fname = key.slice("link/".length);
-    headers.set("Content-Disposition", `attachment; filename="${fname}"`);
   }
-  if (request.headers.get("If-None-Match") === object.httpEtag) {
+  if (request.headers.get("If-None-Match") === etag) {
     if (object.body) await object.body.cancel();
     return new Response(null, { status: 304, headers });
   }
-  if (!head && range) {
+  if (!head && range && !contentEncoding) {
     const part = object.range;
     if (
       !part ||

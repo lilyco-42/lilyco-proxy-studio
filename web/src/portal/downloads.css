@@ -1,0 +1,362 @@
+body {
+  margin: 0;
+  background: var(--lyco-sys-surface-stage, light-dark(#fcfcfc, #141414));
+  color: var(--lyco-sys-on-surface, light-dark(#1c1b1b, #e5e2e1));
+}
+.dl-page,
+.dl-page * {
+  box-sizing: border-box;
+}
+.dl-page {
+  min-block-size: 100dvh;
+  background: var(--lyco-sys-surface-stage);
+  color: var(--lyco-sys-on-surface);
+  font-family: var(--lyco-sys-font-sans);
+  line-height: 1.65;
+}
+.dl-wrap {
+  max-inline-size: 1120px;
+  margin-inline: auto;
+  padding-block: 20px 72px;
+  padding-inline: clamp(14px, 4vw, 40px);
+}
+.dl-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--lyco-sys-outline-subtle);
+}
+.dl-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.dl-nav a {
+  color: var(--lyco-sys-link);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 14px;
+}
+.dl-nav a:hover {
+  text-decoration: underline;
+}
+.dl-hero {
+  margin-block: 28px 22px;
+  padding: clamp(20px, 3vw, 30px);
+  border-radius: var(--lyco-sys-corner-xl);
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  display: grid;
+  gap: 12px;
+}
+.dl-badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dl-hero h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.dl-hero p {
+  margin: 0;
+  color: var(--lyco-sys-on-surface-variant);
+  max-inline-size: 72ch;
+}
+.dl-folders {
+  margin-block-start: 6px;
+  display: grid;
+  gap: 8px;
+}
+.dl-folders-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lyco-sys-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.dl-folder-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dl-pill-link,
+.dl-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 6px 14px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-card);
+  color: var(--lyco-sys-on-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dl-pill-link:hover,
+.dl-pill-btn:hover {
+  border-color: var(--lyco-sys-primary);
+}
+.dl-pill-primary {
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  border-color: var(--lyco-sys-primary);
+  font-weight: 600;
+}
+.dl-cn-banner {
+  margin-block: 0 18px;
+  padding: 14px 18px;
+  border-radius: var(--lyco-sys-corner-lg);
+  background: color-mix(in srgb, var(--lyco-sys-primary) 10%, var(--lyco-sys-surface-container));
+  border: 1px solid color-mix(in srgb, var(--lyco-sys-primary) 40%, transparent);
+  display: grid;
+  gap: 4px;
+}
+.dl-cn-banner strong {
+  font-size: 14px;
+  color: var(--lyco-sys-on-surface);
+}
+.dl-cn-banner p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lyco-sys-on-surface-variant);
+}
+.dl-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 18px 24px;
+}
+.dl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dl-tab {
+  min-block-size: 38px;
+  padding: 6px 14px;
+  border-radius: var(--lyco-sys-corner-full);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dl-tab[aria-pressed="true"] {
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  border-color: var(--lyco-sys-primary);
+}
+.dl-search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  max-inline-size: 340px;
+}
+.dl-search {
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 8px 34px 8px 14px;
+  border-radius: var(--lyco-sys-corner-full);
+  border: 1px solid var(--lyco-sys-outline-card);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  font: inherit;
+  font-size: 14px;
+}
+.dl-search-clear {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--lyco-sys-on-surface-variant);
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.dl-group {
+  margin-block-end: 28px;
+}
+.dl-group-head {
+  margin-block-end: 12px;
+}
+.dl-group-head h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.dl-group-head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--lyco-sys-on-surface-variant);
+}
+.dl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+.dl-card {
+  padding: 18px;
+  border-radius: var(--lyco-sys-corner-xl);
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dl-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dl-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.dl-card-file {
+  margin: 2px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--lyco-sys-on-surface-variant);
+  word-break: break-all;
+}
+.dl-arch-tag {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-card);
+  font-size: 11px;
+  font-weight: 600;
+}
+.dl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--lyco-sys-on-surface-variant);
+}
+.dl-chip {
+  padding: 2px 8px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  font-size: 11px;
+  font-weight: 500;
+}
+.dl-chip-opt {
+  border-color: color-mix(in srgb, var(--lyco-sys-primary) 45%, transparent);
+  color: var(--lyco-sys-primary);
+}
+.dl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: auto;
+  padding-block-start: 4px;
+}
+.dl-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 6px 14px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dl-btn-mirror {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: 36px;
+  padding: 5px 12px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-card);
+  color: var(--lyco-sys-on-surface);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+.dl-btn-mirror:hover {
+  border-color: var(--lyco-sys-primary);
+}
+.dl-sha-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--lyco-sys-outline-subtle);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--lyco-sys-on-surface-variant);
+}
+.dl-sha-btn {
+  border: 0;
+  background: transparent;
+  color: var(--lyco-sys-link);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+.dl-notes {
+  margin-block-start: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.dl-note {
+  padding: 16px 18px;
+  border-radius: var(--lyco-sys-corner-lg);
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+}
+.dl-note h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.dl-note p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--lyco-sys-on-surface-variant);
+}
+.dl-empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--lyco-sys-on-surface-variant);
+  border-radius: var(--lyco-sys-corner-lg);
+  border: 1px dashed var(--lyco-sys-outline-card);
+}
