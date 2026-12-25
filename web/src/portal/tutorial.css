@@ -24,6 +24,73 @@ body {
   padding-block: 20px 64px;
   padding-inline: clamp(14px, 4vw, 48px);
 }
+.tutorial-link-hero {
+  margin-block: 20px 24px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: var(--lyco-sys-corner-xl);
+  background: var(--lyco-sys-surface-container);
+  border: 1px solid var(--lyco-sys-primary);
+  display: grid;
+  gap: 12px;
+}
+.tutorial-link-hero h2 {
+  margin: 0;
+}
+.tutorial-link-hero p {
+  margin: 0;
+  color: var(--lyco-sys-on-surface-variant);
+}
+.tutorial-link-badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tutorial-link-steps {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tutorial-link-steps li {
+  padding: 6px 12px;
+  border-radius: var(--lyco-sys-corner-md);
+  background: var(--lyco-sys-surface-elevated);
+  border: 1px solid var(--lyco-sys-outline-subtle);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tutorial a.tutorial-link-cta {
+  padding-block: 8px;
+  padding-inline: 18px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.tutorial a.tutorial-link-btn {
+  padding-block: 8px;
+  padding-inline: 16px;
+  border-radius: var(--lyco-sys-corner-full);
+  background: var(--lyco-sys-surface-elevated);
+  color: var(--lyco-sys-on-surface);
+  border: 1px solid var(--lyco-sys-outline-card);
+  font-weight: 500;
+  text-decoration: none;
+}
+.tutorial-divider {
+  margin-block: 20px 10px;
+  font-size: 14px;
+  color: var(--lyco-sys-on-surface-variant);
+}
 .tutorial nav,
 .tutorial-options {
   display: flex;

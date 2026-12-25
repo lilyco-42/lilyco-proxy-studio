@@ -26,11 +26,18 @@ type Copy = Record<
   | "demo"
   | "switch"
   | "devices"
-  | "example",
+  | "example"
+  | "link_badge"
+  | "link_title"
+  | "link_desc"
+  | "link_android"
+  | "link_windows"
+  | "link_all"
+  | "manual_divider",
   string
 > &
   Record<
-    "notes" | "headings" | "paths" | "actions" | "done" | "labels",
+    "notes" | "headings" | "paths" | "actions" | "done" | "labels" | "link_steps",
     string[]
   >;
 declare const __TUTORIAL__: Record<"zh" | "en", Copy>;
@@ -130,6 +137,33 @@ function Tutorial() {
         </nav>
         <h1>{t.title}</h1>
         <p>{t.intro}</p>
+        <section className="tutorial-link-hero" aria-label={t.link_title}>
+          <span className="tutorial-link-badge">{t.link_badge}</span>
+          <h2>{t.link_title}</h2>
+          <p>{t.link_desc}</p>
+          <ol className="tutorial-link-steps">
+            {t.link_steps.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+          <div className="tutorial-options">
+            <a className="tutorial-link-cta" href="/downloads/lilyco-link-android.apk">
+              {t.link_android}
+            </a>
+            <a className="tutorial-link-btn" href="/downloads/lilyco-link-windows-setup.exe">
+              {t.link_windows}
+            </a>
+            <a
+              className="tutorial-link-btn"
+              href="https://github.com/Lyco-team/lilyco-link/releases/latest"
+              rel="noreferrer"
+              target="_blank"
+            >
+              {t.link_all} ↗
+            </a>
+          </div>
+        </section>
+        <p className="tutorial-divider">{t.manual_divider}</p>
         <div className="tutorial-options" role="group" aria-label={t.switch}>
           {t.paths.map((label, i) => (
             <button
