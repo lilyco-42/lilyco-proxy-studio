@@ -1,5 +1,5 @@
 import { SiteCommands } from "./SiteCommands";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Preferences,
@@ -7,6 +7,7 @@ import {
   type PreferenceLabels,
 } from "./preferences";
 import { PortalLink, RouteSignal } from "./iris/RouteSignal";
+import { detectMainlandRegion, resolveDownloadTarget } from "./mirrors";
 import "./iris/iris.css";
 import "../vendor/lilyco-studio/studio.css";
 import "./tutorial.css";
@@ -115,6 +116,9 @@ function Tutorial() {
   const pref = usePreferences();
   const labels = __PORTAL__[pref.language];
   const t = __TUTORIAL__[pref.language];
+  const isCN = useMemo(() => detectMainlandRegion(), []);
+  const dlLinkAndroid = resolveDownloadTarget("/downloads/lilyco-link-android.apk", isCN);
+  const dlLinkWin = resolveDownloadTarget("/downloads/lilyco-link-windows-setup.exe", isCN);
   const [path, setPath] = useState(new URLSearchParams(location.search).get("case") === "paused" ? 1 : 0),
     [pos, go] = useState(0);
   const flow = flows[path],
@@ -147,10 +151,20 @@ function Tutorial() {
             ))}
           </ol>
           <div className="tutorial-options">
-            <a className="tutorial-link-cta" href="/downloads/lilyco-link-android.apk">
+            <a
+              className="tutorial-link-cta"
+              href={dlLinkAndroid.href}
+              target={dlLinkAndroid.external ? "_blank" : undefined}
+              rel={dlLinkAndroid.external ? "noreferrer" : undefined}
+            >
               {t.link_android}
             </a>
-            <a className="tutorial-link-btn" href="/downloads/lilyco-link-windows-setup.exe">
+            <a
+              className="tutorial-link-btn"
+              href={dlLinkWin.href}
+              target={dlLinkWin.external ? "_blank" : undefined}
+              rel={dlLinkWin.external ? "noreferrer" : undefined}
+            >
               {t.link_windows}
             </a>
             <a

@@ -17,6 +17,7 @@ import {
 } from "./preferences";
 import { SiteCommands } from "./SiteCommands";
 import { PortalLink, RouteSignal } from "./iris/RouteSignal";
+import { detectMainlandRegion } from "./mirrors";
 import "./iris/iris.css";
 import "../vendor/lilyco-studio/studio.css";
 import "./downloads.css";
@@ -115,21 +116,6 @@ function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${bytes} B`;
-}
-
-function detectMainlandRegion(): boolean {
-  if (typeof document === "undefined") return false;
-  const meta = document
-    .querySelector('meta[name="lyco-region"]')
-    ?.getAttribute("content")
-    ?.trim()
-    .toUpperCase();
-  if (meta === "CN") return true;
-  if (meta && meta !== "ZZ") return false;
-  // Cloudflare sometimes routes mainland users through foreign colos (meta
-  // becomes e.g. KR/US); browser language is a reliable fallback for them.
-  const langs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
-  return langs.some((l) => /^zh[-_]?(?:Hans|CN|SG)?$/i.test(String(l))) || /^zh[-_]CN/i.test(String(navigator.language || ""));
 }
 
 function DownloadsCenter() {

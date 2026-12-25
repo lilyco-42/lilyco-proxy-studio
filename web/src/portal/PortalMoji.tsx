@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUp,
   BookOpen,
@@ -22,6 +22,7 @@ import { appCount, destinations, entries } from "./catalog";
 import { CnRegionNotice } from "./components/CnRegionNotice";
 import { portalCopy } from "./copy";
 import { RouteSignal } from "./iris/RouteSignal";
+import { detectMainlandRegion, resolveDownloadTarget } from "./mirrors";
 import type { usePreferences } from "./preferences";
 import { SiteCommands } from "./SiteCommands";
 import {
@@ -52,6 +53,9 @@ export function PortalMoji({
   state: ReturnType<typeof usePreferences>;
 }) {
   const t = portalCopy[state.language];
+  const isCN = useMemo(() => detectMainlandRegion(), []);
+  const dlLinkAndroid = resolveDownloadTarget("/downloads/lilyco-link-android.apk", isCN);
+  const dlAppAndroid = resolveDownloadTarget("/downloads/lilyco42-app-android.apk", isCN);
   const boot = __BOOT__[state.language];
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
@@ -226,13 +230,15 @@ export function PortalMoji({
           onClick={() => setDrawerOpen(false)}
         />
         <StudioNavItem
-          href="/downloads/lilyco-link-android.apk"
+          href={dlLinkAndroid.href}
+          external={dlLinkAndroid.external}
           icon={Zap}
           label={t.link_dl_android_title}
           onClick={() => setDrawerOpen(false)}
         />
         <StudioNavItem
-          href="/downloads/lilyco42-app-android.apk"
+          href={dlAppAndroid.href}
+          external={dlAppAndroid.external}
           icon={Smartphone}
           label={t.app_dl_card_android_title}
           onClick={() => setDrawerOpen(false)}
@@ -351,14 +357,16 @@ export function PortalMoji({
         </div>
         <div className="lm-notice-actions">
           <StudioButton
-            href="/downloads/lilyco42-app-android.apk"
+            href={dlAppAndroid.href}
+            target={dlAppAndroid.external ? "_blank" : undefined}
+            rel={dlAppAndroid.external ? "noreferrer" : undefined}
             icon={Download}
           >
             {t.app_dl_android}
           </StudioButton>
           <StudioButton
             variant="tonal"
-            href="https://github.com/Lyco-team/lilyco42-app/releases/latest"
+            href="/downloads/"
             icon={Laptop}
           >
             {t.app_dl_desktop}
@@ -387,7 +395,9 @@ export function PortalMoji({
           </StudioButton>
           <StudioButton
             variant="tonal"
-            href="/downloads/lilyco42-app-android.apk"
+            href={dlAppAndroid.href}
+            target={dlAppAndroid.external ? "_blank" : undefined}
+            rel={dlAppAndroid.external ? "noreferrer" : undefined}
             icon={Smartphone}
           >
             {t.app_dl_btn}
@@ -429,14 +439,18 @@ export function PortalMoji({
             <p className="lm-guide-card-desc">{t.guide_step_descs[1]}</p>
             <div className="lm-guide-actions">
               <StudioButton
-                href="/downloads/lilyco-link-android.apk"
+                href={dlLinkAndroid.href}
+                target={dlLinkAndroid.external ? "_blank" : undefined}
+                rel={dlLinkAndroid.external ? "noreferrer" : undefined}
                 icon={Zap}
               >
                 {t.link_dl_btn}
               </StudioButton>
               <StudioButton
                 variant="tonal"
-                href="/downloads/lilyco42-app-android.apk"
+                href={dlAppAndroid.href}
+                target={dlAppAndroid.external ? "_blank" : undefined}
+                rel={dlAppAndroid.external ? "noreferrer" : undefined}
                 icon={Download}
               >
                 {t.guide_step2_cta}
