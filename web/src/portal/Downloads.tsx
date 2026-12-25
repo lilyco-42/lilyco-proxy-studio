@@ -126,7 +126,10 @@ function detectMainlandRegion(): boolean {
     .toUpperCase();
   if (meta === "CN") return true;
   if (meta && meta !== "ZZ") return false;
-  return false;
+  // Cloudflare sometimes routes mainland users through foreign colos (meta
+  // becomes e.g. KR/US); browser language is a reliable fallback for them.
+  const langs = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
+  return langs.some((l) => /^zh[-_]?(?:Hans|CN|SG)?$/i.test(String(l))) || /^zh[-_]CN/i.test(String(navigator.language || ""));
 }
 
 function DownloadsCenter() {
