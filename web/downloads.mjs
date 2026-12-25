@@ -144,6 +144,56 @@ function pickEncoding(request, entry) {
   return null;
 }
 
+export function appLatestManifest(request) {
+  const rawCountry = String(
+    request.cf?.country || request.headers.get("CF-IPCountry") || "",
+  ).toUpperCase();
+  const isCN = rawCountry === "CN";
+  const platformMap = {
+    "app-linux-appimage": "linux-x64",
+    "app-windows-msi": "windows-x64",
+    "app-macos-arm64": "macos-universal",
+    "app-android-universal": "android-universal",
+  };
+  let version = "0.5.0";
+  const assets = [];
+  for (const item of catalog.items || []) {
+    const plat = platformMap[item.id];
+    if (!plat) continue;
+    const cleanVer = String(item.version || "").trim().replace(/^v/, "");
+    if (cleanVer) version = cleanVer;
+    const direct = item.route ? `https://lilyco42.top${item.route}` : "";
+    const url = isCN && item.quark_url
+      ? item.quark_url
+      : direct || item.github_url || item.quark_url;
+    if (!url || !item.sha256) continue;
+    assets.push({
+      platform: plat,
+      url,
+      sha256: String(item.sha256).toLowerCase(),
+      size: typeof item.size === "number" ? item.size : null,
+    });
+  }
+  const body = JSON.stringify({
+    version,
+    notes_url: catalog.folders?.github_app || "https://lilyco42.top/downloads/",
+    assets,
+  });
+  const etag = `W/"app-latest-${version}-${isCN ? "CN" : "INTL"}"`;
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "private, max-age=300",
+    ETag: etag,
+    "X-Lilyco-Delivery": "worker",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  if (request.headers.get("If-None-Match") === etag) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(request.method === "HEAD" ? null : body, { headers });
+}
+
 export function downloadManifest(request) {
   const body = JSON.stringify(catalog);
   const headers = new Headers({

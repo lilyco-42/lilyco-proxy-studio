@@ -1,5 +1,5 @@
 import { publicAPI, refreshCatalog } from "./public-api.mjs";
-import { releases, download, downloadManifest } from "./downloads.mjs";
+import { releases, download, downloadManifest, appLatestManifest } from "./downloads.mjs";
 const pages = new Set([
   "/market/",
   "/campus/",
@@ -45,6 +45,8 @@ export default {
         return Response.redirect(new URL(pathname + "/", request.url), 308);
       if (pathname === "/downloads/manifest.json")
         return downloadManifest(request);
+      if (pathname === "/downloads/app-latest.json")
+        return appLatestManifest(request);
       const campusShort = pathname.match(/^\/campus\/(routes|account|referral)\/?$/);
       if (campusShort)
         return Response.redirect(
