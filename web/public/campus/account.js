@@ -9,9 +9,9 @@ const notice = msg => {
   if (msg && n.getBoundingClientRect().top < 0) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
 };
 const payment = msg => { el("paystatus").textContent = msg; };
-let account, pending, locked = false;
+let account, pending, locked = false, pollTimer = null, wantAutoBuyPass = false;
 const packs = {};
-const methods = {alipay:"支付宝", afdian:"爱发电", stripe:"Stripe"};
+const methods = {alipay:"支付宝（推荐 · 秒到账）", afdian:"爱发电", stripe:"Stripe"};
 
 async function api(path, body) {
   const before = token();
@@ -41,7 +41,7 @@ function task(id, event, fn, report=notice) {
     locked = true; btn.disabled = true;
     try { await fn(e); }
     catch (err) { report(err.message); }
-    finally { locked=false; btn.disabled=false; if(account) el("buy").disabled=account.blockBuy; }
+    finally { locked=false; btn.disabled=false; if(account) el("buy").disabled=account.passActive; }
   });
 }
 function mode() {
@@ -97,14 +97,52 @@ async function load() {
   el("ledger").hidden=!el("entries").childElementCount;
   const card=await api("paodou/entitlement");
   el("entitlement").textContent=card.active?"有效至 "+new Date(card.expires_at).toLocaleDateString("zh-CN"):"尚未开通或已到期";
-  account.blockBuy=card.active || me.points.paid_balance<300;
-  el("buy").textContent=card.active?"畅跑卡使用中":account.blockBuy?"开通需 300 实付积分":"用 300 实付积分开通 120 天";
-  el("buy").disabled=account.blockBuy;
+  account.balance=me.points.balance;
+  account.paid=me.points.paid_balance;
+  account.passActive=!!card.active;
+  account.shortfall=Math.max(0,300-account.paid);
+  const low=el("lowpts");
+  if(!card.active && me.points.balance<10){
+    el("lowpts-msg").textContent="当前可用积分 "+me.points.balance+"，每次模拟需 10 积分，无法开始模拟。可一键充值 ¥1（10 积分）起，或充 ¥30（300 积分）开通 120 天畅跑卡。";
+    low.hidden=false;
+  }else if(!card.active && me.points.paid_balance<300){
+    el("lowpts-msg").textContent="当前实付积分 "+me.points.paid_balance+"（可用 "+me.points.balance+"），购买畅跑卡或社区路线需实付积分。";
+    low.hidden=false;
+  }else{
+    low.hidden=true;
+  }
+  el("buy").textContent=card.active
+    ?"畅跑卡使用中"
+    :account.shortfall>0
+      ?"实付积分不足（还差 "+account.shortfall+" 积分）· 一键充值并开通"
+      :"用 300 实付积分开通 120 天";
+  el("buy").disabled=account.passActive;
   notice("");
 }
 task("refresh","click",load);
+el("lowpts-go").onclick=()=>{ el("topup").scrollIntoView({behavior:"smooth"}); };
+function pickPackForPoints(channel, needPts){
+  const list=packs[channel]||[];
+  if(!list.length) return null;
+  const sorted=[...list].sort((a,b)=>a.points_credit-b.points_credit);
+  return sorted.find(p=>p.points_credit>=needPts) || sorted[sorted.length-1];
+}
 task("buy","click",async()=>{
-  if(account.blockBuy||!confirm("为 "+account.name+" 支付 300 实付积分（30 元）开通 120 天畅跑月卡（买 1 个月送 3 个月）？"))return;
+  if(account.passActive) return;
+  if(account.shortfall>0){
+    const ch=el("channel").value;
+    const p=pickPackForPoints(ch, account.shortfall);
+    el("topup").scrollIntoView({behavior:"smooth"});
+    if(p){
+      wantAutoBuyPass=true;
+      payment("实付积分还差 "+account.shortfall+" 积分，正在为你一键创建 ¥"+p.price_cny+"（"+p.points_credit+" 积分）充值订单…");
+      await startTopupOrder(ch, p, true);
+    }else{
+      payment("实付积分还差 "+account.shortfall+" 积分，请在下方选择充值档位。");
+    }
+    return;
+  }
+  if(!confirm("为 "+account.name+" 支付 300 实付积分（30 元）开通 120 天畅跑月卡（买 1 个月送 3 个月）？"))return;
   await api("points/purchase",{product:"paodou_6m"});
   await load();notice("畅跑卡权益已更新。");
 });
@@ -114,18 +152,45 @@ task("redeem","submit",async()=>{
   await api("redeem",{code});el("redeem").reset();await load();notice("已兑换，请核对权益。");
 });
 
+function renderQuickPacks(){
+  const channel=el("channel").value;
+  const list=packs[channel]||[];
+  const box=el("quickpacks");
+  box.replaceChildren();
+  const preferredPrices=[1,10,30,50];
+  let featured=preferredPrices.map(cny=>list.find(p=>Number(p.price_cny)===cny)).filter(Boolean);
+  if(featured.length<3) featured=list.slice(0,4);
+  for(const p of featured){
+    const btn=document.createElement("button");
+    btn.type="button";
+    const isRec=Number(p.points_credit)===300;
+    btn.className="quick-btn"+(isRec?" rec":"");
+    const tag=Number(p.points_credit)===10?"体验 1 次":isRec?"推荐 · 畅跑120天":p.points_credit+" 积分";
+    btn.innerHTML="<b>¥"+p.price_cny+"</b><span>"+p.points_credit+" 积分 · "+tag+"</span>";
+    btn.onclick=async()=>{
+      if(locked)return;
+      locked=true; btn.disabled=true;
+      try{ wantAutoBuyPass=false; await startTopupOrder(channel,p,true); }
+      catch(err){ payment(err.message); }
+      finally{ locked=false; btn.disabled=false; if(account) el("buy").disabled=account.passActive; }
+    };
+    box.append(btn);
+  }
+}
 function showAmounts(){
   const list=packs[el("channel").value]||[];
   el("amount").replaceChildren(...list.map((p,i)=>new Option("¥"+p.price_cny+" · "+p.points_credit+" 积分",String(i))));
+  renderQuickPacks();
 }
 el("channel").onchange=showAmounts;
 function pendingKey(){return "campus-payment-"+account.id;}
+function stopPoll(){ if(pollTimer){ clearInterval(pollTimer); pollTimer=null; } }
 function showPending(p){
   pending=p;
   el("pending").hidden=!p;
-  if(!p){sessionStorage.removeItem(pendingKey());return;}
+  if(!p){ stopPoll(); sessionStorage.removeItem(pendingKey()); return; }
   sessionStorage.setItem(pendingKey(),JSON.stringify(p));
-  el("quote").textContent=methods[p.channel]+" · ¥"+p.price+" · "+p.credit+" 积分 · "+account.name;
+  el("quote").textContent=(methods[p.channel]||p.channel)+" · ¥"+p.price+" · "+p.credit+" 积分 · "+account.name;
   el("checkout").hidden=true;
 }
 async function setupPayment(){
@@ -141,8 +206,9 @@ async function setupPayment(){
   }));
   el("channel").replaceChildren(...entries.filter(Boolean));
   showAmounts();
-  el("pay").hidden=!el("channel").length;
-  el("payhint").textContent=el("pay").hidden?"支付渠道暂不可用，请稍后刷新。":"充值到 "+account.name+"。支付后回到本页核验，请勿重复付款。";
+  const hasChannel=!!el("channel").length;
+  el("quickarea").hidden=!hasChannel;
+  el("payhint").textContent=hasChannel?"充值到 "+account.name+"（¥1 = 10 实付积分）。点击下方档位即可一键付款，支付完成后自动到账。":"支付渠道暂不可用，请稍后刷新。";
   const p=sessionStorage.getItem(pendingKey());
   if(p)showPending(JSON.parse(p));
 }
@@ -172,10 +238,40 @@ function alipay(html){
   document.body.append(form);
   return ()=>HTMLFormElement.prototype.submit.call(form);
 }
-task("pay","submit",async()=>{
-  const channel=el("channel").value;
-  const p=packs[channel][Number(el("amount").value)];
-  if(!confirm((pending?"上笔订单尚未核验，请先确认未付款。\n":"")+"确认给 "+account.name+" 充值 ¥"+p.price_cny+"，到账 "+p.points_credit+" 积分？"))return;
+async function checkPending(silent=false){
+  if(!pending) return false;
+  const {channel,id,refKey}=pending;
+  if(!Object.hasOwn(methods,channel)||!/^[A-Za-z0-9_-]+$/.test(id))throw Error("请核对订单");
+  const r=await api("payments/"+channel+(channel==="afdian"?"/intents/":"/orders/")+id+"/check",{});
+  if(r.status==="paid"){
+    sessionStorage.removeItem(refKey);showPending(null);await load();
+    if(wantAutoBuyPass && !account.passActive && account.paid>=300){
+      wantAutoBuyPass=false;
+      try{
+        await api("points/purchase",{product:"paodou_6m"});
+        await load();
+        payment("充值已到账，已自动为你开通 120 天畅跑月卡！");
+        return true;
+      }catch(err){
+        payment("充值已到账，余额已更新。自动开通畅跑卡失败："+err.message+"，请点击上方按钮手动开通。");
+        return true;
+      }
+    }
+    payment("充值已到账，余额已更新。");
+    return true;
+  }
+  if(!silent) payment("暂未确认到账，若已支付请稍等几秒（页面每 3 秒自动核对），切勿重复付款。");
+  return false;
+}
+function startAutoPoll(){
+  stopPoll();
+  let tries=0;
+  pollTimer=setInterval(async()=>{
+    if(!pending || ++tries>100){ stopPoll(); return; }
+    try{ await checkPending(true); }catch{}
+  },3000);
+}
+async function startTopupOrder(channel, p, autoOpen=true){
   const refKey="campus-ref-"+account.id+"-"+channel+"-"+p.price_cny;
   const reference=sessionStorage.getItem(refKey)||Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
   sessionStorage.setItem(refKey,reference);
@@ -199,16 +295,22 @@ task("pay","submit",async()=>{
   showPending({id,channel,price:p.price_cny,credit:p.points_credit,refKey});
   const a=el("checkout");a.hidden=false;a.href=url?.href||"#topup";
   a.onclick=submit?e=>{e.preventDefault();submit();}:null;
-  payment("请点击打开收银台，完成支付后返回核对。");
+  payment("订单已创建（¥"+p.price_cny+" · "+p.points_credit+" 积分），正在打开收银台… 付款后页面将自动核对到账。");
+  startAutoPoll();
+  if(autoOpen){
+    try{
+      if(submit) submit();
+      else if(url) window.open(url.href,"_blank","noopener,noreferrer");
+    }catch{}
+  }
+}
+task("pay","submit",async()=>{
+  const channel=el("channel").value;
+  const p=packs[channel][Number(el("amount").value)];
+  wantAutoBuyPass=false;
+  await startTopupOrder(channel,p,true);
 },payment);
-task("check","click",async()=>{
-  const {channel,id,refKey}=pending;
-  if(!Object.hasOwn(methods,channel)||!/^[A-Za-z0-9_-]+$/.test(id))throw Error("请核对订单");
-  const r=await api("payments/"+channel+(channel==="afdian"?"/intents/":"/orders/")+id+"/check",{});
-  if(r.status==="paid"){
-    sessionStorage.removeItem(refKey);showPending(null);await load();payment("充值已到账，余额已更新。");
-  }else payment("暂未确认到账，若已支付请稍后再查询，不要重复付款。");
-},payment);
+task("check","click",()=>checkPending(false),payment);
 load().then(()=>{mode();if(account)return setupPayment()}).catch(e=>{
   notice(e.message+" 请刷新页面重试。");el("auth").hidden=!!account;
 });

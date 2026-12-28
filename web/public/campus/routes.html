@@ -109,6 +109,7 @@
     </div>
     <div class="grow"></div>
     <span class="who" id="who">未登录</span>
+    <button class="sm ghost" id="btnTopup" style="display:none" onclick="openTopupModal(0)">+ 充值积分</button>
     <button class="ghost" id="btnLogin">登录</button>
     <button id="btnUpload">上传路线</button>
   </header>
@@ -202,6 +203,31 @@
   </div>
 </div>
 
+<!-- 一键充值积分 -->
+<div class="modal" id="mTopup">
+  <div class="sheet" style="max-width:460px">
+    <h2 id="topupTitle">一键购买校园跑积分</h2>
+    <p class="hint" id="topupDesc" style="font-size:.875rem;margin:0 0 12px"></p>
+    <div class="field">
+      <label for="tChannel">支付方式</label>
+      <select id="tChannel"></select>
+    </div>
+    <div id="tPacks" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px"></div>
+    <div id="tPending" style="display:none;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:10px">
+      <div id="tQuote" style="font-size:.8125rem;margin-bottom:8px"></div>
+      <div class="row">
+        <a id="tCheckout" target="_blank" rel="noopener noreferrer" style="flex:1;display:inline-flex;align-items:center;justify-content:center;height:2.25rem;border-radius:var(--radius-md);background:var(--primary);color:var(--primary-foreground);font-size:.875rem;font-weight:500">打开收银台 ↗</a>
+        <button class="ghost" id="tCheck" onclick="checkModalTopup(false)">我已付款</button>
+      </div>
+    </div>
+    <div id="tStatus" class="hint" style="font-size:.8125rem;margin-bottom:10px"></div>
+    <div class="row">
+      <button class="ghost" onclick="closeTopupModal()">关闭</button>
+      <button id="tResume" style="display:none" onclick="resumePendingAction()">充值已到账 · 立即完成购买</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -211,6 +237,8 @@ let token = localStorage.getItem(TOK_KEY) || '';
 window.addEventListener('storage', e=>{if(e.key===TOK_KEY) location.reload()});
 let view = 'all';
 let routeFile = null, previewDataUrl = '';
+let myPaidBalance = 0, myTotalBalance = 0, myAccountId = 0;
+let topupPacks = {}, topupPending = null, topupPoll = null, pendingAfterTopup = null;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
@@ -258,11 +286,24 @@ function logout() {
   refreshWho(); loadList(); toast('已退出');
 }
 async function refreshWho() {
-  if (!token) { $('#who').innerHTML = '未登录'; $('#btnLogin').textContent = '登录'; return; }
+  if (!token) {
+    myPaidBalance = 0; myTotalBalance = 0; myAccountId = 0;
+    $('#who').innerHTML = '未登录';
+    $('#btnLogin').textContent = '登录';
+    $('#btnTopup').style.display = 'none';
+    return;
+  }
   try {
     const me = await api('/me');
-    $('#who').innerHTML = `${esc(me.username)} · <b>${me.points.balance}</b> 积分`;
+    myPaidBalance = Number(me.points.paid_balance || 0);
+    myTotalBalance = Number(me.points.balance || 0);
+    myAccountId = Number(me.account_id || 0);
+    $('#who').innerHTML = `${esc(me.username)} · <b>${myTotalBalance}</b> 积分（实付 ${myPaidBalance}）`;
     $('#btnLogin').textContent = '退出';
+    const topBtn = $('#btnTopup');
+    topBtn.style.display = 'inline-flex';
+    topBtn.className = myPaidBalance < 10 ? 'sm' : 'sm ghost';
+    topBtn.textContent = myPaidBalance < 10 ? '积分不足 · 充值' : '+ 充值积分';
   } catch (e) { if(e.status===401) logout(); else toast('暂时无法刷新账号'); }
 }
 
@@ -363,6 +404,11 @@ async function toggleLike(id, ev) {
 
 async function buy(id, price) {
   if (!token) { openModal('mLogin'); return; }
+  if (myPaidBalance < price) {
+    pendingAfterTopup = { type: 'route', id, price };
+    openTopupModal(price - myPaidBalance, `购买此路线需要 ${price} 实付积分，当前可用实付 ${myPaidBalance} 积分（还差 ${price - myPaidBalance} 积分）。请一键充值后立即购买：`);
+    return;
+  }
   if (!confirm(`确认用 ${price} 积分购买这条路线？\n平台抽成 10%，作者实得 ${price - Math.max(1, Math.ceil(price * 0.1))} 积分。`)) return;
   try {
     const d = await api(`/routes/${id}/buy`, { method: 'POST', body: '{}' });
@@ -371,6 +417,11 @@ async function buy(id, price) {
     refreshWho(); loadList();
   } catch (e) {
     if (e.status === 401) { openModal('mLogin'); return; }
+    if (String(e.message || '').includes('不足')) {
+      pendingAfterTopup = { type: 'route', id, price };
+      openTopupModal(Math.max(10, price - myPaidBalance), e.message);
+      return;
+    }
     toast('购买失败：' + e.message);
   }
 }
@@ -386,17 +437,173 @@ async function download(id) {
 }
 async function buyCampusCard() {
   if (!token) { openModal('mLogin'); return; }
+  if (myPaidBalance < 300) {
+    pendingAfterTopup = { type: 'card' };
+    openTopupModal(300 - myPaidBalance, `开通 120 天畅跑月卡需要 300 实付积分，当前可用实付 ${myPaidBalance} 积分（还差 ${300 - myPaidBalance} 积分）。请一键充值后立即开通：`);
+    return;
+  }
   const btn = $('#paodou-card-buy');
   if (!confirm('确认用 300 实付积分（30 元）购买校园跑 120 天畅跑月卡（买 1 个月送 3 个月）？')) return;
   btn.disabled = true;
   try {
     const d = await api('/points/purchase', { method: 'POST', body: JSON.stringify({ product: 'paodou_6m' }) });
-    toast(d.idempotent ? '你已经买过了' : `购买成功，卡密 ${d.license_key || ''}，剩余 ${d.points} 积分`);
+    const left = d.points && typeof d.points === 'object' ? d.points.balance : d.points;
+    toast(d.idempotent ? '你已经买过了' : `购买成功，卡密 ${d.license_key || ''}，剩余 ${left} 积分`);
     refreshWho();
   } catch (e) {
     if (e.status === 401) { openModal('mLogin'); return; }
+    if (String(e.message || '').includes('不足')) {
+      pendingAfterTopup = { type: 'card' };
+      openTopupModal(Math.max(10, 300 - myPaidBalance), e.message);
+      return;
+    }
     toast('购买失败：' + e.message);
   } finally { btn.disabled = false; }
+}
+
+/* ---------- 一键充值积分弹窗 ---------- */
+function closeTopupModal() {
+  if (topupPoll) { clearInterval(topupPoll); topupPoll = null; }
+  closeModal('mTopup');
+}
+async function ensureTopupChannels() {
+  if (Object.keys(topupPacks).length) return;
+  const labels = { alipay: '支付宝（推荐 · 秒到账）', afdian: '爱发电' };
+  const sel = $('#tChannel');
+  sel.innerHTML = '';
+  for (const ch of ['alipay', 'afdian']) {
+    try {
+      const d = await api('/payments/' + ch);
+      if (!d.configured) continue;
+      const list = ch === 'alipay'
+        ? (d.environment === 'production' ? (d.topup_tiers_cny || []).map(n => ({ price_cny: Number(n), points_credit: Number(n) * Number(d.points_per_cny || 10) })) : [])
+        : (d.packs || []);
+      if (!list.length) continue;
+      topupPacks[ch] = list;
+      sel.append(new Option(labels[ch], ch));
+    } catch {}
+  }
+  sel.onchange = () => renderModalPacks(Number(sel.dataset.need || 0));
+}
+function renderModalPacks(needPts) {
+  const ch = $('#tChannel').value;
+  $('#tChannel').dataset.need = String(needPts || 0);
+  const list = topupPacks[ch] || [];
+  const box = $('#tPacks');
+  box.innerHTML = '';
+  if (!list.length) {
+    $('#tStatus').textContent = '支付渠道暂不可用，请稍后重试或前往账号页充值。';
+    return;
+  }
+  const sorted = [...list].sort((a, b) => a.points_credit - b.points_credit);
+  const rec = needPts > 0 ? (sorted.find(p => p.points_credit >= needPts) || sorted[sorted.length - 1]) : sorted.find(p => p.points_credit === 300);
+  const picks = [];
+  for (const cny of [1, 5, 10, 30, 50, 100]) {
+    const found = sorted.find(p => Number(p.price_cny) === cny);
+    if (found && !picks.includes(found)) picks.push(found);
+  }
+  if (rec && !picks.includes(rec)) picks.unshift(rec);
+  const shown = picks.slice(0, 6);
+  for (const p of shown) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isRec = rec && Number(p.price_cny) === Number(rec.price_cny);
+    btn.className = isRec ? '' : 'ghost';
+    btn.style.height = 'auto';
+    btn.style.padding = '10px 8px';
+    btn.style.flexDirection = 'column';
+    btn.innerHTML = `<b>¥${p.price_cny} · ${p.points_credit} 积分</b><span style="font-size:11px;opacity:.85">${isRec && needPts > 0 ? '推荐 · 刚好够买' : (Number(p.points_credit) === 300 ? '畅跑120天' : '点击一键支付')}</span>`;
+    btn.onclick = () => startModalTopup(ch, p);
+    box.append(btn);
+  }
+}
+async function openTopupModal(needPts, desc) {
+  if (!token) { openModal('mLogin'); return; }
+  $('#topupTitle').textContent = needPts > 0 ? '实付积分不足 · 一键充值' : '一键购买校园跑积分';
+  $('#topupDesc').textContent = desc || `当前实付积分 ${myPaidBalance}（¥1 = 10 实付积分），点击档位立即前往收银台，支付后自动到账。`;
+  $('#tPending').style.display = 'none';
+  $('#tResume').style.display = 'none';
+  $('#tStatus').textContent = '正在加载支付方式…';
+  openModal('mTopup');
+  await ensureTopupChannels();
+  $('#tStatus').textContent = '';
+  renderModalPacks(needPts || 0);
+}
+async function startModalTopup(ch, p) {
+  $('#tStatus').textContent = `正在创建 ¥${p.price_cny}（${p.points_credit} 积分）订单…`;
+  try {
+    const reference = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+    const ali = ch === 'alipay';
+    const r = await api('/payments/' + ch + (ali ? '/topups' : '/intents'), {
+      method: 'POST',
+      body: JSON.stringify(ali ? { amount_cny: p.price_cny, reference } : { product: p.product, reference }),
+    });
+    const id = ali ? r.order_no : r.intent_id;
+    let url = '', submitForm = null;
+    if (ali) {
+      if (typeof r.payment_html === 'string' && r.payment_html.startsWith('https://openapi.alipay.com/gateway.do')) {
+        url = r.payment_html;
+      } else if (typeof r.payment_html === 'string') {
+        const src = new DOMParser().parseFromString(r.payment_html, 'text/html').querySelector('form');
+        if (!src || src.action.split('?')[0] !== 'https://openapi.alipay.com/gateway.do') throw new Error('支付宝地址校验失败');
+        const form = document.createElement('form');
+        form.method = 'post'; form.action = src.action; form.target = '_blank'; form.rel = 'noopener noreferrer';
+        for (const f of src.querySelectorAll('input[name]')) {
+          const inp = document.createElement('input'); inp.type = 'hidden'; inp.name = f.name; inp.value = f.value; form.append(inp);
+        }
+        document.body.append(form);
+        submitForm = () => HTMLFormElement.prototype.submit.call(form);
+      } else {
+        throw new Error('收银台数据缺失');
+      }
+    } else {
+      const u = new URL(r.automatic_checkout_url);
+      if (!['afdian.com', 'afdian.net'].includes(u.hostname)) throw new Error('爱发电地址校验失败');
+      url = u.href;
+    }
+    topupPending = { ch, id, price: p.price_cny, credit: p.points_credit };
+    $('#tQuote').textContent = `${ali ? '支付宝' : '爱发电'} · ¥${p.price_cny} · ${p.points_credit} 积分`;
+    const a = $('#tCheckout');
+    a.href = url || '#';
+    a.onclick = submitForm ? (ev) => { ev.preventDefault(); submitForm(); } : null;
+    $('#tPending').style.display = 'block';
+    $('#tStatus').textContent = '已打开收银台，完成支付后将自动核对到账（每 3 秒检查一次）。';
+    if (submitForm) submitForm();
+    else if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    if (topupPoll) clearInterval(topupPoll);
+    let tries = 0;
+    topupPoll = setInterval(() => { if (++tries > 100) { clearInterval(topupPoll); topupPoll = null; return; } checkModalTopup(true); }, 3000);
+  } catch (e) {
+    $('#tStatus').textContent = '下单失败：' + e.message;
+  }
+}
+async function checkModalTopup(silent) {
+  if (!topupPending) return;
+  try {
+    const { ch, id } = topupPending;
+    const r = await api('/payments/' + ch + (ch === 'afdian' ? '/intents/' : '/orders/') + id + '/check', { method: 'POST', body: '{}' });
+    if (r.status === 'paid') {
+      if (topupPoll) { clearInterval(topupPoll); topupPoll = null; }
+      topupPending = null;
+      $('#tPending').style.display = 'none';
+      await refreshWho();
+      $('#tStatus').textContent = `充值已到账！当前实付积分：${myPaidBalance}。`;
+      if (pendingAfterTopup) $('#tResume').style.display = 'inline-flex';
+      toast('积分已到账');
+    } else if (!silent) {
+      $('#tStatus').textContent = '暂未确认到账，若已付款请稍候几秒，系统会自动轮询。';
+    }
+  } catch (e) {
+    if (!silent) $('#tStatus').textContent = '查询失败：' + e.message;
+  }
+}
+async function resumePendingAction() {
+  const act = pendingAfterTopup;
+  pendingAfterTopup = null;
+  closeTopupModal();
+  if (!act) return;
+  if (act.type === 'route') await buy(act.id, act.price);
+  else if (act.type === 'card') await buyCampusCard();
 }
 
 function saveRoute(route, name) {
