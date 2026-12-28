@@ -12,6 +12,18 @@ const pages = new Set([
   "/",
   "/apps/zh/",
   "/apps/en/",
+  "/guides/",
+  "/guides/ai-proxy/",
+  "/guides/ai-steam-pricing/",
+  "/guides/chatgpt-claude-fix/",
+  "/guides/clash-ai-routing/",
+  "/guides/moji-manga/",
+  "/guides/lyco-music/",
+  "/guides/lilyco-app/",
+  "/guides/ai-studio/",
+  "/guides/topup-membership/",
+  "/guides/market-campus/",
+  "/guides/developer-api/",
   "/sitemap.xml",
   "/robots.txt",
   "/assets/lilyco-icon.png",
@@ -41,7 +53,15 @@ export default {
     )
       return publicAPI(request, env, pathname);
     if (["GET", "HEAD"].includes(request.method)) {
-      if (!search && (pathname === "/market" || pathname === "/campus" || pathname === "/downloads"))
+      if (
+        !search &&
+        (pathname === "/market" ||
+          pathname === "/campus" ||
+          pathname === "/downloads" ||
+          pathname === "/setup" ||
+          pathname === "/guides" ||
+          /^\/guides\/(ai-proxy|ai-steam-pricing|chatgpt-claude-fix|clash-ai-routing|moji-manga|lyco-music|lilyco-app|ai-studio|topup-membership|market-campus|developer-api)$/.test(pathname))
+      )
         return Response.redirect(new URL(pathname + "/", request.url), 308);
       if (pathname === "/downloads/manifest.json")
         return downloadManifest(request);
@@ -107,12 +127,33 @@ export default {
       // CDN, ~0.17s vs ~0.9s same-origin Cloudflare); sync-cloudbase.mjs
       // uploads and verifies every referenced chunk before each wrangler deploy.
       const assetBase = region === "CN" ? CDN_ASSETS : "/assets/";
-      const body = rewriteHtml(await response.text(), assetBase)
+      let body = rewriteHtml(await response.text(), assetBase)
         .replaceAll("https://lilyco42.top/assets/lilyco-icon.png", assetBase + "lilyco-icon.png")
         .replace(
           "</head>",
         `<meta name="lyco-region" content="${region}" /></head>`,
       );
+      if (setupPage) {
+        const t = "Lilyco 专线与客户端使用教程 · ChatGPT/Claude/Gemini 加速 & Clash/Shadowrocket 配置 | Lilyco";
+        const d = "1 分钟图文配置教程：下载 Lilyco Link 一键代理免配置直连 ChatGPT / Claude / Gemini / Cursor，或导入 Clash Verge、sing-box、Shadowrocket。";
+        body = body
+          .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
+          .replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://lilyco42.top/setup/">')
+          .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${d}">`)
+          .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${t}">`)
+          .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${d}">`)
+          .replace(/<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="https://lilyco42.top/setup/">');
+      } else if (downloadsPage) {
+        const t = "Lilyco 官方资源下载中心 · Android / Windows / macOS / Linux 客户端与 Lilyco Link 一键代理";
+        const d = "官方下载 Lilyco App v0.5.2（手机/桌面端悬浮歌词）与 Lilyco Link v0.9.9 一键代理客户端，国内自动分流夸克网盘满速下载，海外提供 R2 与 GitHub 直链。";
+        body = body
+          .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
+          .replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://lilyco42.top/downloads/">')
+          .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${d}">`)
+          .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${t}">`)
+          .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${d}">`)
+          .replace(/<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="https://lilyco42.top/downloads/">');
+      }
       const output = new Response(request.method === "HEAD" ? null : body, {
         status: response.status,
         statusText: response.statusText,

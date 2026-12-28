@@ -15,12 +15,28 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   );
   assert.deepEqual(links, [
     origin + "/",
+    origin + "/guides/",
+    origin + "/setup/",
+    origin + "/downloads/",
+    origin + "/docs",
+    origin + "/guides/ai-proxy/",
+    origin + "/guides/ai-steam-pricing/",
+    origin + "/guides/moji-manga/",
+    origin + "/guides/lyco-music/",
+    origin + "/guides/lilyco-app/",
+    origin + "/guides/ai-studio/",
+    origin + "/guides/topup-membership/",
+    origin + "/guides/market-campus/",
+    origin + "/guides/developer-api/",
+    origin + "/guides/chatgpt-claude-fix/",
+    origin + "/guides/clash-ai-routing/",
     origin + "/apps/zh/",
     origin + "/apps/en/",
+    origin + "/campus/",
   ]);
   for (const lang of ["zh", "en"]) {
     const page = read("apps/" + lang + "/index.html");
-    for (const url of links.slice(1))
+    for (const url of [origin + "/apps/zh/", origin + "/apps/en/"])
       assert.ok(page.includes('rel="alternate"') && page.includes(url));
     const data = JSON.parse(
       page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1],
@@ -33,6 +49,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
     }
   }
   assert.ok(read("robots.txt").includes("Sitemap: " + origin + "/sitemap.xml"));
+  assert.ok(!read("robots.txt").includes("Disallow: /downloads/\n"));
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
   assert.deepEqual(
     readdirSync(new URL("./dist-edge/", import.meta.url)).sort(),
@@ -40,6 +57,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
       "apps",
       "assets",
       "campus",
+      "guides",
       "index.html",
       "llms.txt",
       "market",
@@ -95,6 +113,16 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/llms.txt",
     "/apps/en/",
     "/apps/zh/",
+    "/guides/",
+    "/guides/ai-proxy/",
+    "/guides/ai-steam-pricing/",
+    "/guides/moji-manga/",
+    "/guides/lyco-music/",
+    "/guides/lilyco-app/",
+    "/guides/ai-studio/",
+    "/guides/topup-membership/",
+    "/guides/market-campus/",
+    "/guides/developer-api/",
     "/assets/new-12345678.css",
     "/market/",
     "/campus/account.html",
@@ -267,4 +295,38 @@ test("APK ranges use pinned objects, unknown downloads and missing objects fall 
     });
     assert.equal(await res.text(), "origin");
   }
+});
+
+test("campus v2.5.3 APK always serves raw identity bytes even with gzip/zstd Accept-Encoding", async () => {
+  const { releases } = await import("./downloads.mjs");
+  const entry = releases.get("/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk");
+  assert.ok(entry);
+  assert.equal(entry.zst, undefined);
+  assert.equal(entry.gz, undefined);
+  let requestedKey = null;
+  const res = await worker.fetch(
+    new Request(origin + "/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk", {
+      headers: { "Accept-Encoding": "gzip, deflate, br, zstd" },
+    }),
+    {
+      DOWNLOADS: {
+        get: async (key) => {
+          requestedKey = key;
+          return {
+            size: 4,
+            body: "PK\x03\x04",
+            httpEtag: '"raw-apk"',
+            httpMetadata: { contentType: "application/octet-stream" },
+          };
+        },
+      },
+    },
+  );
+  assert.equal(requestedKey, entry.key);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "application/vnd.android.package-archive");
+  assert.equal(res.headers.get("Content-Encoding"), null);
+  assert.equal(res.headers.get("Accept-Ranges"), "bytes");
+  assert.equal(res.headers.get("X-Lilyco-Encoding"), "identity");
+  assert.equal(await res.text(), "PK\x03\x04");
 });

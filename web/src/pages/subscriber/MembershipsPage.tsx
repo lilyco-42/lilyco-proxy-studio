@@ -9,6 +9,7 @@ import { BookOpen, Scissors, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { API_BASE } from "../../api";
 import { useWallet } from "../../lib/useWallet";
+import { PlanDirectCheckout } from "./PlanDirectCheckout";
 
 type MembershipOrder = {
   order_id: string;
@@ -37,7 +38,7 @@ function readHashParams(): URLSearchParams {
 }
 
 export function MembershipsPage({ subToken }: { subToken: string }) {
-  const { ecoPoints, setEcoPoints, walletBalance, refreshWallet } = useWallet(subToken, true);
+  const { ecoPoints, setEcoPoints, walletStatus, walletBalance, refreshWallet } = useWallet(subToken, true);
   const initialParams = readHashParams();
   const highlightSku = initialParams.get("sku") || "";
   const [catalogState, store] = useState<"loading" | "ready" | "error">(
@@ -106,7 +107,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
     setPendingSku(sku);
   };
 
-  const handleRedeemEcosystem = async (sku: EcosystemSku) => {
+  const handleRedeemEcosystem = async (sku: EcosystemSku, rethrow = false) => {
     if (!subToken) return;
     setRedeemingSku(sku.sku);
     const key = redeemKeys.current.get(sku.sku) ?? crypto.randomUUID();
@@ -141,6 +142,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
       window.open(data.fulfill_redirect_url, "_blank", "noopener,noreferrer");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "兑换失败");
+      if (rethrow) throw err;
     } finally {
       setRedeemingSku(null);
     }
@@ -171,7 +173,12 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
         </p>
       </div>
       <PlanBalance signedIn={!!subToken} membership balance={ecoPoints} />
-      <StorefrontShelf subToken={subToken} onPurchased={() => void refreshWallet()} />
+      <StorefrontShelf
+        subToken={subToken}
+        walletStatus={walletStatus}
+        paidBalance={walletBalance?.paid_balance ?? ecoPoints ?? 0}
+        onPurchased={() => void refreshWallet()}
+      />
       {ordersError && <p role="alert">兑换记录加载失败。{retryButton}</p>}
       {orders.length > 0 && (
         <details className="rounded-xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] p-4 text-sm text-[var(--lyco-sys-on-surface)]">
@@ -277,11 +284,13 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
                           onClick={() => requestRedeemEcosystem(sku)}
                         >
                           {redeemingSku === sku.sku
-                            ? "兑换中…"
-                            : "用积分兑换并前往激活"}
+                            ? "处理中…"
+                            : sku.accepts_wallet
+                              ? "立即开通 / 兑换"
+                              : "用积分兑换并前往激活"}
                         </button>
                       ) : (
-                        <a href="/account/?from=memberships">登录 / 注册后兑换</a>
+                        <a href="/account/?from=memberships">登录 / 注册后开通</a>
                       )
                     }
                   />
@@ -316,36 +325,62 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
           aria-labelledby="member-confirm-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-dialog)] p-5 text-[var(--lyco-sys-on-surface)] shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-dialog)] p-5 text-[var(--lyco-sys-on-surface)] shadow-2xl">
             <h3 id="member-confirm-title" className="text-lg font-semibold">
-              确认兑换「{pendingSku.name}」
+              开通「{pendingSku.name}」
             </h3>
             <p className="text-sm text-[var(--lyco-sys-on-surface-variant)]">
-              本次将使用 <strong className="text-[var(--lyco-sys-on-surface)]">{pendingSku.points_cost}</strong>{" "}
-              实付积分兑换 {pendingSku.duration_days} 天会员（当前实付余额：
+              本次需{" "}
               <strong className="text-[var(--lyco-sys-on-surface)]">
-                {walletBalance?.paid_balance ?? 0}
+                {pendingSku.points_cost}
+              </strong>{" "}
+              积分（折合 ¥{(pendingSku.points_cost / 10).toFixed(2)}，有效期{" "}
+              {pendingSku.duration_days} 天；当前余额：
+              <strong className="text-[var(--lyco-sys-on-surface)]">
+                {walletBalance?.paid_balance ?? ecoPoints ?? 0}
               </strong>
               ）。
             </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                disabled={redeemingSku !== null}
-                className="min-h-11 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-4 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50"
-                onClick={() => setPendingSku(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={redeemingSku !== null}
-                className="min-h-11 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50"
-                onClick={() => void handleRedeemEcosystem(pendingSku)}
-              >
-                {redeemingSku !== null ? "兑换中…" : "确认兑换"}
-              </button>
-            </div>
+            {pendingSku.accepts_wallet &&
+            (walletBalance?.paid_balance ?? ecoPoints ?? 0) <
+              pendingSku.points_cost ? (
+              <PlanDirectCheckout
+                token={subToken}
+                walletStatus={walletStatus}
+                planCode={pendingSku.sku}
+                planName={pendingSku.name}
+                coupon=""
+                purchaseReference={
+                  redeemKeys.current.get(pendingSku.sku) ?? pendingSku.sku
+                }
+                totalPoints={pendingSku.points_cost}
+                currentBalance={walletBalance?.paid_balance ?? ecoPoints ?? 0}
+                actionVerb="兑换激活"
+                onPaid={async () => {
+                  await handleRedeemEcosystem(pendingSku, true);
+                }}
+                onCancel={() => setPendingSku(null)}
+              />
+            ) : (
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={redeemingSku !== null}
+                  className="min-h-11 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-4 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50"
+                  onClick={() => setPendingSku(null)}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={redeemingSku !== null}
+                  className="min-h-11 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50"
+                  onClick={() => void handleRedeemEcosystem(pendingSku)}
+                >
+                  {redeemingSku !== null ? "兑换中…" : "确认兑换"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -40,6 +40,7 @@ description = "近乎无限畅读（999 部/天）+ 100 条/天免注册推荐�
 [[skus]]
 sku = "cutout_pro"
 product = "cutout"
+accepts_wallet = true
 tier = "pro"
 name = "Cutout Pass Pro"
 badge = "抠图工作室"

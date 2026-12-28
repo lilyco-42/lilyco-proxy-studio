@@ -57,7 +57,7 @@ export interface StudioData {
 const ADMIN_TOKEN_KEY = "proxy_admin_token";
 export const WALLET_SESSION_TOKEN = "lilyco42_wallet_session";
 export const WALLET_LOGIN_KEY = "lilyco42_wallet_login";
-const CACHE_PLANS_KEY = "lyco.public.plans.v1";
+const CACHE_PLANS_KEY = "lyco.public.plans.v2";
 const CACHE_NODES_KEY = "lyco.public.nodes.v1";
 const CACHE_NEWS_KEY = "lyco.public.news.v1";
 

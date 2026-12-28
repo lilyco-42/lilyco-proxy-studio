@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ResourcesPage } from "./pages/subscriber/ResourcesPage";
 import { Toaster, toast } from "sonner";
 import { Layout } from "./components/Layout";
@@ -30,6 +30,53 @@ export function App() {
   const data = useStudioData(route);
   const prefs = usePreferences();
   const isAdminRoute = ROUTES[route].section === "admin";
+
+  // Capture ?ref=LYC... into localStorage and auto-bind once signed in.
+  useEffect(() => {
+    try {
+      const fromSearch = new URLSearchParams(window.location.search).get("ref") || "";
+      const hashQuery = window.location.hash.includes("?")
+        ? window.location.hash.slice(window.location.hash.indexOf("?") + 1)
+        : "";
+      const fromHash = new URLSearchParams(hashQuery).get("ref") || "";
+      const code = (fromSearch || fromHash).trim().toUpperCase();
+      if (/^LYC[0-9A-Z]{2,10}$/.test(code)) {
+        localStorage.setItem("lilyco_ref_code", code);
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [route]);
+
+  useEffect(() => {
+    if (!data.subToken) return;
+    let code = "";
+    try {
+      code = (localStorage.getItem("lilyco_ref_code") || "").trim().toUpperCase();
+    } catch {
+      return;
+    }
+    if (!/^LYC[0-9A-Z]{2,10}$/.test(code)) return;
+    void fetch(`${API_BASE}/api/v1/referral/bind`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${data.subToken.trim()}`,
+      },
+      body: JSON.stringify({ code }),
+    })
+      .then((res) => {
+        if (res.ok || res.status === 400) {
+          try {
+            localStorage.removeItem("lilyco_ref_code");
+          } catch {
+            /* ignore */
+          }
+        }
+      })
+      .catch(() => {});
+  }, [data.subToken]);
 
   const pendingOrderCount = data.adminOrders.filter((o) => o.status === "pending").length;
   const openTicketCount = data.adminTickets.filter((t) => t.status === "open").length;

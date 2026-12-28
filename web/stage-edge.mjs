@@ -12,6 +12,18 @@ const files = [
   "index.html",
   "apps/zh/index.html",
   "apps/en/index.html",
+  "guides/index.html",
+  "guides/ai-proxy/index.html",
+  "guides/ai-steam-pricing/index.html",
+  "guides/chatgpt-claude-fix/index.html",
+  "guides/clash-ai-routing/index.html",
+  "guides/moji-manga/index.html",
+  "guides/lyco-music/index.html",
+  "guides/lilyco-app/index.html",
+  "guides/ai-studio/index.html",
+  "guides/topup-membership/index.html",
+  "guides/market-campus/index.html",
+  "guides/developer-api/index.html",
   "sitemap.xml",
   "llms.txt",
   "robots.txt",
@@ -30,7 +42,25 @@ for (const file of readdirSync("dist/market/assets")) {
     files.push("market/assets/" + file);
 }
 rmSync("dist-edge", { recursive: true, force: true });
-for (const dir of ["assets", "market/assets", "campus", "apps/en", "apps/zh"])
+for (const dir of [
+  "assets",
+  "market/assets",
+  "campus",
+  "apps/en",
+  "apps/zh",
+  "guides",
+  "guides/ai-proxy",
+  "guides/ai-steam-pricing",
+  "guides/chatgpt-claude-fix",
+  "guides/clash-ai-routing",
+  "guides/moji-manga",
+  "guides/lyco-music",
+  "guides/lilyco-app",
+  "guides/ai-studio",
+  "guides/topup-membership",
+  "guides/market-campus",
+  "guides/developer-api",
+])
   mkdirSync("dist-edge/" + dir, { recursive: true });
 for (const file of files) copyFileSync("dist/" + file, "dist-edge/" + file);
 

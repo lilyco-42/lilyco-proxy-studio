@@ -4,14 +4,47 @@ type Language = "zh" | "en";
 type Mode = "light" | "dark";
 type LanguageChoice = Language | "auto";
 type ModeChoice = Mode | "auto";
-function read(key: string) {
+
+function readCookie(name: string): string | null {
+  try {
+    for (const part of document.cookie.split(";")) {
+      const [k, ...v] = part.trim().split("=");
+      if (k === name && v.length > 0) return decodeURIComponent(v.join("="));
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function writeSharedCookie(name: string, value: string) {
+  try {
+    const host = location.hostname.toLowerCase();
+    const domain =
+      host === "lilyco42.top" || host.endsWith(".lilyco42.top")
+        ? "; Domain=.lilyco42.top"
+        : "";
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${name}=${encodeURIComponent(value)}${domain}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  } catch {
+    /* ignore */
+  }
+}
+
+function read(key: string, cookieName?: string) {
+  if (cookieName) {
+    const fromCookie = readCookie(cookieName);
+    if (fromCookie !== null) return fromCookie;
+  }
   try {
     return localStorage.getItem(key);
   } catch {
     return null;
   } // Embedded browsers may block storage.
 }
-function save(key: string, value: string) {
+
+function save(key: string, value: string, cookieName?: string) {
+  if (cookieName) writeSharedCookie(cookieName, value);
   try {
     localStorage.setItem(key, value);
   } catch {
@@ -19,26 +52,35 @@ function save(key: string, value: string) {
   }
   return true;
 }
+
 function languageChoice(value: string | null): LanguageChoice {
-  return value === "zh" || value === "en" ? value : "auto";
+  if (value === "zh" || value === "zh-CN") return "zh";
+  if (value === "en") return "en";
+  return "auto";
 }
+
 function modeChoice(value: string | null): ModeChoice {
   return value === "light" || value === "dark" ? value : "auto";
 }
+
 function hostLanguage(): Language {
   return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
 }
+
 export function usePreferences() {
   const [locale, setLocale] = useState(() =>
-    languageChoice(read("lyco.language")),
+    languageChoice(read("lyco.language", "lyco_lang")),
   );
-  const [theme, setTheme] = useState(() => modeChoice(read("lyco.mode")));
+  const [theme, setTheme] = useState(() =>
+    modeChoice(read("lyco.mode", "lyco_mode")),
+  );
   const [host, setHost] = useState(hostLanguage);
   const [dark, setDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const language = locale === "auto" ? host : locale;
   const mode = theme === "auto" ? (dark ? "dark" : "light") : theme;
+
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const sync = () => {
@@ -53,6 +95,7 @@ export function usePreferences() {
       media.removeEventListener("change", sync);
     };
   }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     const previous = root.lang;
@@ -61,19 +104,25 @@ export function usePreferences() {
       root.lang = previous;
     };
   }, [language]);
+
   useEffect(() => {
     const root = document.documentElement;
     const previousMode = root.getAttribute("data-mode");
+    const previousScheme = root.style.colorScheme;
     if (theme === "auto") {
       root.removeAttribute("data-mode");
+      root.style.colorScheme = "light dark";
     } else {
       root.setAttribute("data-mode", theme);
+      root.style.colorScheme = theme;
     }
     return () => {
       if (previousMode === null) root.removeAttribute("data-mode");
       else root.setAttribute("data-mode", previousMode);
+      root.style.colorScheme = previousScheme;
     };
   }, [theme]);
+
   return {
     language,
     mode,
@@ -82,15 +131,16 @@ export function usePreferences() {
     chooseLanguage(value: string) {
       const next = languageChoice(value);
       setLocale(next);
-      save("lyco.language", next);
+      save("lyco.language", next, "lyco_lang");
     },
     chooseMode(value: string) {
       const next = modeChoice(value);
       setTheme(next);
-      save("lyco.mode", next);
+      save("lyco.mode", next, "lyco_mode");
     },
   };
 }
+
 export type PreferenceLabels = {
   language: string;
   theme: string;
@@ -100,6 +150,7 @@ export type PreferenceLabels = {
   zh: string;
   en: string;
 };
+
 export function Preferences({
   state,
   labels,

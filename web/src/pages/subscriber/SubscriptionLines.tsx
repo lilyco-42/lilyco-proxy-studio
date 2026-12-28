@@ -34,7 +34,7 @@ const tips = {
   流量已耗尽: "本期流量已用完，请更换订阅或新购套餐。",
 };
 const actionClass =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 px-3 text-sm hover:bg-white/5 disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-3 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50";
 type Health = number | "检测中" | "不可用" | "超时";
 
 const entryLabels = ["主入口", "西雅图", "香港"];
@@ -127,7 +127,7 @@ function Actions({
       {manual !== null && (
         <input
           aria-label="手动复制订阅链接"
-          className="w-full rounded-lg bg-black/30 p-3 text-sm"
+          className="w-full rounded-lg border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] p-3 text-sm text-[var(--lyco-sys-on-surface)]"
           readOnly
           value={links[manual]}
           onFocus={(e) => e.target.select()}
@@ -137,7 +137,7 @@ function Actions({
         <select
           aria-label="导入入口"
           value={preferred ?? "auto"}
-          className="min-h-11 rounded-xl border border-white/15 bg-[#222] px-2 text-sm"
+          className="min-h-11 rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-2 text-sm text-[var(--lyco-sys-on-surface)]"
           onChange={(e) =>
             choose(e.target.value === "auto" ? null : Number(e.target.value))
           }
@@ -148,7 +148,7 @@ function Actions({
           <option value="2">香港</option>
         </select>
         <a
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#75d6b2] px-3 text-sm font-semibold text-[#102a21] hover:brightness-110"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--lyco-sys-primary)] px-3 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)]"
           href={deepLink}
           rel="noreferrer"
         >
@@ -221,12 +221,12 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
         <h2 className="text-lg font-semibold">我的订阅 · {lines.length} 份</h2>
         <a
           href="#/vpn/plans"
-          className="text-sm text-[#75d6b2] hover:underline"
+          className="text-sm text-[var(--lyco-sys-link)] hover:underline"
         >
           ＋ 新购订阅
         </a>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+      <div className="rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] px-4 py-3 text-[var(--lyco-sys-on-surface)]">
         <div
           className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm"
           aria-live="polite"
@@ -236,7 +236,7 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
               {entryLabels[i]}{" "}
               <span
                 className={
-                  typeof h === "number" ? "text-[#75d6b2]" : "text-amber-300"
+                  typeof h === "number" ? "text-[var(--lyco-sys-success)]" : "text-[var(--lyco-sys-warning)]"
                 }
               >
                 {typeof h === "number" ? "可用 · " + h + " ms" : h}
@@ -251,7 +251,7 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
             重新检测
           </button>
         </div>
-        <p className="text-xs leading-5 text-[#b4b4b4]">
+        <p className="text-xs leading-5 text-[var(--lyco-sys-on-surface-variant)]">
           {health.every((h) => h !== "检测中" && typeof h !== "number")
             ? "浏览器未连通所有入口，请切换网络后重试。"
             : "检测结果来自当前浏览器。客户端导入失败时，请切换入口或手动复制。"}
@@ -266,26 +266,26 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
           return (
             <article
               key={s.id}
-              className="min-w-0 rounded-2xl border border-white/10 bg-[#222] p-5"
+              className="min-w-0 rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-elevated)] p-5 text-[var(--lyco-sys-on-surface)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="break-all font-semibold">
                   {name}{" "}
-                  <span className="text-sm font-normal text-[#b4b4b4]">
+                  <span className="text-sm font-normal text-[var(--lyco-sys-on-surface-variant)]">
                     · {s.plan}
                   </span>
                 </h3>
                 <span
                   className={
                     status === "运行中"
-                      ? "text-xs text-[#75d6b2]"
-                      : "text-xs text-amber-300"
+                      ? "text-xs text-[var(--lyco-sys-success)]"
+                      : "text-xs text-[var(--lyco-sys-warning)]"
                   }
                 >
                   {status}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-[#b4b4b4]">
+              <p className="mt-2 text-xs text-[var(--lyco-sys-on-surface-variant)]">
                 {s.expires > 0 && formatDate(s.expires) + " 到期"}
                 {s.order_suffix && " · 订单尾号 " + s.order_suffix}
               </p>
@@ -297,15 +297,15 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
                         ? "剩余 " + formatBytes(Math.max(0, s.total - s.used))
                         : "不限流量"}
                     </span>
-                    <span className="text-[#b4b4b4]">
+                    <span className="text-[var(--lyco-sys-on-surface-variant)]">
                       已用 {formatBytes(s.used)}
                       {s.total > 0 && " / " + formatBytes(s.total)}
                     </span>
                   </div>
                   {s.total > 0 && (
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--lyco-sys-surface-container-high)]">
                       <div
-                        className="h-full bg-[#75d6b2]"
+                        className="h-full bg-[var(--lyco-sys-accent)]"
                         style={{
                           width: Math.min(100, (100 * s.used) / s.total) + "%",
                         }}
@@ -317,9 +317,9 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
               {status === "运行中" ? (
                 <Actions key={s.path} line={s} health={health} />
               ) : (
-                <p className="mt-4 text-sm text-amber-200">{tips[status]}</p>
+                <p className="mt-4 text-sm text-[var(--lyco-sys-warning)]">{tips[status]}</p>
               )}
-              <div className="mt-3 flex flex-wrap gap-x-4 text-xs text-[#ccc]">
+              <div className="mt-3 flex flex-wrap gap-x-4 text-xs text-[var(--lyco-sys-on-surface-variant)]">
                 {!s.main && (
                   <>
                     <button
@@ -340,7 +340,7 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
                 )}
                 <button
                   disabled={busy}
-                  className="inline-flex min-h-10 items-center gap-1 hover:text-rose-300"
+                  className="inline-flex min-h-10 items-center gap-1 hover:text-[var(--lyco-sys-error)]"
                   onClick={() => change(s, "reset")}
                 >
                   <ShieldAlert size={14} />
@@ -351,7 +351,7 @@ export function SubscriptionLines({ lines, token, refresh }: Props) {
           );
         })}
       </div>
-      <p className="text-xs leading-5 text-[#b4b4b4]">
+      <p className="text-xs leading-5 text-[var(--lyco-sys-on-surface-variant)]">
         订阅链接包含设备凭证，主订阅链接还可用于登录。请勿分享完整链接或带有链接的截图。
       </p>
     </section>

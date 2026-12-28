@@ -3,12 +3,13 @@
 // international egress ("1 hour remaining" on APKs).
 
 export const QUARK_ROOT_URL = "https://pan.quark.cn/s/bea1bbf2bd71";
-export const QUARK_LINK_URL = "https://pan.quark.cn/s/28b82f67a76e";
+export const QUARK_LINK_URL = "https://pan.quark.cn/s/10b8ce63f35f";
 export const QUARK_APP_URL = "https://pan.quark.cn/s/abed67d7c946";
 export const QUARK_CAMPUS_URL = "https://pan.quark.cn/s/b5c7aaddf366";
 
 const QUARK_BY_ROUTE: Record<string, string> = {
   "/downloads/lilyco-link-android.apk": QUARK_LINK_URL,
+  "/downloads/lilyco-link-0.9.9-android-arm64.apk": QUARK_LINK_URL,
   "/downloads/lilyco-link-0.9.8-android-arm64.apk": QUARK_LINK_URL,
   "/downloads/lilyco-link-windows-setup.exe": QUARK_LINK_URL,
   "/downloads/lilyco-link-macos.dmg": QUARK_LINK_URL,

@@ -270,6 +270,18 @@ export function HomePage({
   const multi = lines.length > 1;
   const active = lines.filter(s=>lineStatus(s)==="运行中");
   const isRunning = active.length > 0;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const latestActiveExpire = active.length ? Math.max(...active.map((s) => s.expires)) : 0;
+  const daysLeft = latestActiveExpire > nowSec ? Math.max(1, Math.ceil((latestActiveExpire - nowSec) / 86400)) : 0;
+  const isExpiringSoon = isRunning && daysLeft > 0 && daysLeft <= 3;
+  const isExpiredOrExhausted = !isRunning && lines.some((s) => lineStatus(s) === "已到期" || lineStatus(s) === "流量已耗尽");
+  const alertMessage = isExpiredOrExhausted
+    ? (lines.some((s) => lineStatus(s) === "流量已耗尽")
+        ? "当前套餐流量已耗尽，代理线路已自动限制使用，请续费或升级套餐后恢复连接。"
+        : "您的套餐已到期，代理线路已自动限制使用，请续费后恢复连接。")
+    : isExpiringSoon
+      ? `您的套餐仅剩 ${daysLeft} 天（${formatDate(latestActiveExpire)} 到期），建议提前续费以免断连。`
+      : null;
 
   const handleCancelOrder = async (orderNo: string) => {
     try {
@@ -283,6 +295,24 @@ export function HomePage({
 
   return (
     <div className="space-y-6">
+      {alertMessage && (
+        <div
+          role="alert"
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-sm ${
+            isExpiredOrExhausted
+              ? "border-[var(--lyco-sys-error)] bg-[var(--lyco-sys-error-container)] text-[var(--lyco-sys-on-error-container)]"
+              : "border-[var(--lyco-sys-warning)] bg-[var(--lyco-sys-warning-container)] text-[var(--lyco-sys-on-warning-container)]"
+          }`}
+        >
+          <span className="font-medium">{alertMessage}</span>
+          <a
+            href="#/vpn/plans"
+            className="inline-flex min-h-9 items-center rounded-full bg-[var(--lyco-sys-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--lyco-sys-on-primary)] no-underline"
+          >
+            立即续费 →
+          </a>
+        </div>
+      )}
       {/* Studio Hero Card */}
       <section className="rounded-3xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container)] p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-5">

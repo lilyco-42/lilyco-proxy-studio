@@ -248,12 +248,20 @@ export function PortalMoji({
   );
 
   const railFooter = (
-    <StudioNavItem
-      href={`/apps/${state.language}/`}
-      icon={PanelsTopLeft}
-      label={t.directory}
-      onClick={() => setDrawerOpen(false)}
-    />
+    <>
+      <StudioNavItem
+        href="/guides/"
+        icon={BookOpen}
+        label={t.guides_hub_cta}
+        onClick={() => setDrawerOpen(false)}
+      />
+      <StudioNavItem
+        href={`/apps/${state.language}/`}
+        icon={PanelsTopLeft}
+        label={t.directory}
+        onClick={() => setDrawerOpen(false)}
+      />
+    </>
   );
 
   return (
@@ -334,7 +342,7 @@ export function PortalMoji({
         aria-label={t.cn_warn_badge}
       >
         <div className="lm-cn-bar-text">
-          <ShieldAlert size={16} aria-hidden className="lm-cn-bar-icon" />
+          <ShieldAlert size={14} aria-hidden className="lm-cn-bar-icon" />
           <span>{t.cn_warn_bar}</span>
         </div>
         <button
@@ -344,6 +352,125 @@ export function PortalMoji({
         >
           {t.cn_warn_bar_btn}
         </button>
+      </section>
+
+      <section className="lyco-studio-hero lm-hero">
+        <p className="lyco-studio-kicker">
+          <Sparkle size={13} aria-hidden />
+          <span>{t.kicker}</span>
+        </p>
+        <h1 className="lyco-studio-headline">{t.lead}</h1>
+        <p className="lyco-studio-lead">{t.intro}</p>
+        <div className="lm-hero-actions">
+          <StudioButton href="/#/vpn/plans" data-ly-journey="">
+            {t.hero_ai_cta}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="https://moji.lilyco42.top/"
+            data-ly-journey=""
+          >
+            {t.names[0]}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="https://music.lilyco42.top/"
+            data-ly-journey=""
+          >
+            {t.names[1]}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href={dlAppAndroid.href}
+            target={dlAppAndroid.external ? "_blank" : undefined}
+            rel={dlAppAndroid.external ? "noreferrer" : undefined}
+            icon={Smartphone}
+          >
+            {t.app_dl_btn}
+          </StudioButton>
+          <StudioButton
+            variant="ghost"
+            href="/setup/"
+            data-ly-journey=""
+          >
+            {boot.tutorial}
+          </StudioButton>
+        </div>
+      </section>
+
+      <section className="lm-needs" aria-labelledby="needs-heading">
+        <div className="lm-needs-head">
+          <h2 id="needs-heading" className="lm-needs-title">
+            {t.need_section}
+          </h2>
+          <p className="lm-needs-subtitle">
+            {t.need_subtitle}{" · "}
+            <a className="lm-need-guide" href="/guides/">
+              {t.guides_hub_cta}
+            </a>
+            {" · "}
+            <a className="lm-need-guide" href="/docs">
+              {t.openapi_cta}
+            </a>
+          </p>
+        </div>
+        <div className="lm-needs-grid">
+          {(
+            [
+              {
+                primaryHref: "/#/vpn/plans",
+                secondaryHref: "/setup/",
+                guideHref: "/guides/ai-proxy/",
+                external: false,
+              },
+              {
+                primaryHref: "https://moji.lilyco42.top/",
+                secondaryHref: "/#/apps",
+                guideHref: "/guides/moji-manga/",
+                external: true,
+              },
+              {
+                primaryHref: "https://music.lilyco42.top/app/",
+                secondaryHref: "/downloads/",
+                guideHref: "/guides/lyco-music/",
+                external: true,
+              },
+              {
+                primaryHref: "https://draw.lilyco42.top/",
+                secondaryHref: "/#/wallet",
+                guideHref: "/guides/ai-studio/",
+                external: true,
+              },
+            ] as const
+          ).map((item, idx) => (
+            <article key={idx} className={"lm-need-card" + (idx === 0 ? " is-featured" : "")}>
+              <span className="lm-need-badge">{t.need_badges[idx]}</span>
+              <h3 className="lm-need-title">{t.need_titles[idx]}</h3>
+              <p className="lm-need-desc">{t.need_descs[idx]}</p>
+              <div className="lm-need-actions">
+                <StudioButton
+                  href={item.primaryHref}
+                  target={item.external ? "_blank" : undefined}
+                  rel={item.external ? "noreferrer" : undefined}
+                  variant={idx === 0 ? undefined : "tonal"}
+                  data-ly-journey=""
+                >
+                  {t.need_primary_ctas[idx]}
+                </StudioButton>
+                <StudioButton
+                  variant="ghost"
+                  href={item.secondaryHref}
+                  data-ly-journey=""
+                >
+                  {t.need_secondary_ctas[idx]}
+                </StudioButton>
+              </div>
+              <a className="lm-need-guide" href={item.guideHref}>
+                {t.need_guide_cta}
+              </a>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="lm-notice" role="region" aria-label={t.app_notice_badge}>
@@ -370,44 +497,6 @@ export function PortalMoji({
             icon={Laptop}
           >
             {t.app_dl_desktop}
-          </StudioButton>
-        </div>
-      </section>
-
-      <section className="lyco-studio-hero lm-hero">
-        <p className="lyco-studio-kicker">
-          <Sparkle size={13} aria-hidden />
-          <span>{t.kicker}</span>
-        </p>
-        <h1 className="lyco-studio-headline">{t.lead}</h1>
-        <p className="lyco-studio-lead">{t.intro}</p>
-        <div className="lm-hero-actions">
-          <StudioButton href={destinations[appCount]} data-ly-journey="">
-            {t.names[appCount]}
-          </StudioButton>
-          <StudioButton
-            variant="tonal"
-            href="https://draw.lilyco42.top/"
-            icon={Sparkles}
-            data-ly-journey=""
-          >
-            {t.ai_draw_name}
-          </StudioButton>
-          <StudioButton
-            variant="tonal"
-            href={dlAppAndroid.href}
-            target={dlAppAndroid.external ? "_blank" : undefined}
-            rel={dlAppAndroid.external ? "noreferrer" : undefined}
-            icon={Smartphone}
-          >
-            {t.app_dl_btn}
-          </StudioButton>
-          <StudioButton
-            variant="ghost"
-            href="/setup/"
-            data-ly-journey=""
-          >
-            {boot.tutorial}
           </StudioButton>
         </div>
       </section>
@@ -636,6 +725,7 @@ export function PortalMoji({
       <footer className="lm-footer">
         <span className="lm-footer-links">
           <span>© Lilyco ·</span>{" "}
+          <a href="/guides/">{t.guides_hub_cta}</a>
           <a href="/docs">{t.names[destinations.indexOf("/docs")]}</a>
           <button
             type="button"

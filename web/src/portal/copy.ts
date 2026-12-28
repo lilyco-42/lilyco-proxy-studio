@@ -20,6 +20,11 @@ export type PortalCopy = PreferenceLabels & {
   guide_step_badges: string[];
   guide_step_titles: string[];
   guide_step_descs: string[];
+  need_badges: string[];
+  need_titles: string[];
+  need_descs: string[];
+  need_primary_ctas: string[];
+  need_secondary_ctas: string[];
 } & Record<
     | "title"
     | "intro"
@@ -93,7 +98,13 @@ export type PortalCopy = PreferenceLabels & {
     | "guide_step2_cta"
     | "guide_step2_alt"
     | "guide_step3_cta"
-    | "guide_step3_alt",
+    | "guide_step3_alt"
+    | "need_section"
+    | "need_subtitle"
+    | "need_guide_cta"
+    | "guides_hub_cta"
+    | "openapi_cta"
+    | "hero_ai_cta",
     string
   > & { names: string[]; details: string[] };
 

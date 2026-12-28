@@ -6,9 +6,9 @@ import { toast } from "sonner";
 import { type StripePack, type WalletStatus, wallet } from "../../lib/wallet";
 import { WechatTopup } from "./WechatTopup";
 
-const button = "inline-flex min-h-11 items-center rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50";
-const select = "min-h-12 min-w-0 max-w-full grow rounded-xl border border-white/15 bg-[#262626] px-3 text-base text-white";
-const primary = "inline-flex min-h-12 grow items-center justify-center gap-2 rounded-xl bg-[#75d6b2] px-4 text-sm font-semibold text-[#09251b] hover:bg-[#92e6c8] disabled:opacity-50";
+const button = "inline-flex min-h-11 items-center rounded-lg border border-[var(--lyco-sys-outline-variant)] px-3 py-2 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50";
+const select = "min-h-12 min-w-0 max-w-full grow rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3 text-base text-[var(--lyco-sys-on-surface)]";
+const primary = "inline-flex min-h-12 grow items-center justify-center gap-2 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50";
 
 const methods = [
   { id: "alipay", name: "支付宝", hint: "跳转收银台", icon: RiAlipayFill, color: "#1677ff" },
@@ -30,9 +30,49 @@ export function LocalTopup({ token, status, onRefresh }: {
   const [product, setProduct] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const [alipayOrder] = useState(() => new URLSearchParams(location.search).get("out_trade_no") ?? "");
+  const [alipayOrder] = useState(() => {
+    const fromSearch = new URLSearchParams(location.search).get("out_trade_no") ?? "";
+    if (fromSearch) return fromSearch;
+    const hashQuery = location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?") + 1) : "";
+    return new URLSearchParams(hashQuery).get("out_trade_no") ?? "";
+  });
   const [afdianOrder, setAfdianOrder] = useState<{ intent_id: string; remark: string; automatic_checkout_url: string }>();
   const intent = useRef<{ key: string; reference: string } | null>(null);
+  const autoCheckedAlipay = useRef(false);
+
+  useEffect(() => {
+    if (!token || !/^AP[A-F0-9]{24}$/.test(alipayOrder) || autoCheckedAlipay.current) return;
+    autoCheckedAlipay.current = true;
+    let active = true;
+    let attempts = 0;
+    async function pollAlipay() {
+      if (!active) return;
+      attempts += 1;
+      setNote("正在自动确认支付宝到账状态…");
+      try {
+        const payment = await wallet.alipayCheck(token, alipayOrder);
+        if (!active) return;
+        if (payment.status === "paid") {
+          setNote("支付宝充值已到账");
+          await onRefresh();
+          return;
+        }
+        if (payment.status === "closed") {
+          setNote("该支付宝订单已关闭，可重新下单。");
+          return;
+        }
+        if (attempts < 6) {
+          window.setTimeout(() => void pollAlipay(), 4500);
+        } else {
+          setNote("尚未确认到账，请点击「查询支付宝订单」手动核对，切勿重复付款。");
+        }
+      } catch {
+        if (active) setNote("暂时无法自动查询到账，请点击「查询支付宝订单」重试。");
+      }
+    }
+    void pollAlipay();
+    return () => { active = false; };
+  }, [token, alipayOrder, onRefresh]);
 
   useEffect(() => {
     let active = true;
@@ -90,20 +130,20 @@ export function LocalTopup({ token, status, onRefresh }: {
           return (
             <button key={id} type="button" aria-pressed={active} disabled={busy}
               onClick={() => setPreferred(id)}
-              className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#75d6b2] ${active
-                ? "border-[#75d6b2] bg-[#19332b]" : "border-white/10 bg-white/[.03] hover:bg-white/[.07]"}`}>
+              className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lyco-sys-focus-ring)] ${active
+                ? "border-[var(--lyco-sys-accent)] bg-[var(--lyco-sys-accent-container)]" : "border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface)] hover:bg-[var(--lyco-sys-hover)]"}`}>
               <span style={{ backgroundColor: color }} className="grid size-10 shrink-0 place-items-center rounded-xl text-white">
                 <Icon size={26} aria-hidden />
               </span>
-              <span className="flex-1 text-sm font-semibold text-white">{name}
-                <span className="mt-0.5 block text-xs font-normal text-[#bbb]">{hint}</span>
+              <span className="flex-1 text-sm font-semibold text-[var(--lyco-sys-on-surface)]">{name}
+                <span className="mt-0.5 block text-xs font-normal text-[var(--lyco-sys-on-surface-variant)]">{hint}</span>
               </span>
-              {active && <CheckCircle2 size={17} aria-hidden className="shrink-0 text-[#75d6b2]" />}
+              {active && <CheckCircle2 size={17} aria-hidden className="shrink-0 text-[var(--lyco-sys-accent)]" />}
             </button>
           );
         })}
       </div>
-      <h3 className="pt-2 text-sm font-medium text-white">选择充值金额</h3>
+      <h3 className="pt-2 text-sm font-medium text-[var(--lyco-sys-on-surface)]">选择充值金额</h3>
       {selected.id === "alipay" && <div className="flex flex-wrap gap-2">
         <select aria-label="支付宝充值档位" className={select} disabled={busy} value={alipayAmount}
           onChange={(event) => setAlipayAmount(Number(event.target.value))}>

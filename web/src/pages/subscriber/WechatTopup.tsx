@@ -4,9 +4,9 @@ import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { type WechatIntent, wallet } from "../../lib/wallet";
 
-const button = "inline-flex min-h-11 items-center rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50";
-const select = "min-h-12 min-w-0 max-w-full grow rounded-xl border border-white/15 bg-[#262626] px-3 text-base text-white";
-const primary = "inline-flex min-h-12 grow items-center justify-center gap-2 rounded-xl bg-[#75d6b2] px-4 text-sm font-semibold text-[#09251b] hover:bg-[#92e6c8] disabled:opacity-50";
+const button = "inline-flex min-h-11 items-center rounded-lg border border-[var(--lyco-sys-outline-variant)] px-3 py-2 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50";
+const select = "min-h-12 min-w-0 max-w-full grow rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3 text-base text-[var(--lyco-sys-on-surface)]";
+const primary = "inline-flex min-h-12 grow items-center justify-center gap-2 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50";
 
 /** WeChat Pay Native: show a QR code the user scans in the WeChat app. */
 export function WechatTopup({ token, enabled, onRefresh }: {
@@ -96,7 +96,7 @@ export function WechatTopup({ token, enabled, onRefresh }: {
     function poll() {
       if (!document.hidden && Date.now() < until) void check();
     }
-    const timer = window.setInterval(poll, 16_000);
+    const timer = window.setInterval(poll, 5_000);
     const timeout = window.setTimeout(() => {
       clearInterval(timer);
       setNote("自动查询已暂停，请手动查询到账，切勿重复付款。");

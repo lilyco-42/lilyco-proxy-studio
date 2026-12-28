@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { type StripePack, type UsdtQuote, type WalletStatus, wallet } from "../../lib/wallet";
 import { LocalTopup } from "./LocalTopup";
 
-const button = "min-h-11 rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50";
+const button = "min-h-11 rounded-lg border border-[var(--lyco-sys-outline-variant)] px-3 py-2 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50";
 
 type WalletTopupProps = {
   token: string;
@@ -79,19 +79,19 @@ export function WalletTopup({ token, status, onRefresh }: WalletTopupProps) {
   }
 
   return (
-    <section className="min-w-0 space-y-3 rounded-2xl border border-white/10 bg-[#1b1b1b] p-4">
-      <h2 className="text-lg font-semibold text-[#ececec]">选择充值方式</h2>
-      {!status && <p className="text-sm text-[#b4b4b4]">正在读取钱包状态…</p>}
+    <section className="min-w-0 space-y-3 rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] p-4 text-[var(--lyco-sys-on-surface)]">
+      <h2 className="text-lg font-semibold text-[var(--lyco-sys-on-surface)]">选择充值方式</h2>
+      {!status && <p className="text-sm text-[var(--lyco-sys-on-surface-variant)]">正在读取钱包状态…</p>}
       {status?.mode === "disabled" && (
-        <p className="text-sm text-[#b4b4b4]">USDT 与 Stripe 充值暂未开放。</p>
+        <p className="text-sm text-[var(--lyco-sys-on-surface-variant)]">USDT 与 Stripe 充值暂未开放。</p>
       )}
-      {status?.mode === "test" && <p className="text-sm text-[#f5c266]">测试钱包，请勿转入真实资金。</p>}
+      {status?.mode === "test" && <p className="text-sm text-[var(--lyco-sys-warning)]">测试钱包，请勿转入真实资金。</p>}
       {token && status && (status.alipay || status.afdian || status.wechat) &&
         <LocalTopup token={token} status={status} onRefresh={onRefresh} />}
       {status?.stripe && token && (
         <div className="flex flex-wrap gap-2">
           <select aria-label="Stripe 充值档位" value={product} onChange={(e) => setProduct(e.target.value)}
-            className="min-h-11 max-w-full rounded-lg bg-[#262626] px-3 text-base">
+            className="min-h-11 max-w-full rounded-lg border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3 text-base text-[var(--lyco-sys-on-surface)]">
             {packs.map((pack) => <option key={pack.product} value={pack.product}>{pack.points_credit} 积分 · ¥{pack.price_cny}</option>)}
           </select>
           <button type="button" className={button} disabled={busy || !product} onClick={() => void run(startStripe)}>Stripe 充值</button>
@@ -101,13 +101,13 @@ export function WalletTopup({ token, status, onRefresh }: WalletTopupProps) {
       {status?.usdt && token && (
         <div className="flex flex-wrap gap-2">
           <input aria-label="USDT 充值数量" type="number" min="1" max="500" step="1" inputMode="numeric" value={wholeUsdt}
-            onChange={(e) => setWholeUsdt(e.target.value)} className="min-h-11 w-24 rounded-lg bg-[#262626] px-3 text-base" />
+            onChange={(e) => setWholeUsdt(e.target.value)} className="min-h-11 w-24 rounded-lg border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3 text-base text-[var(--lyco-sys-on-surface)]" />
           <button type="button" className={button} disabled={busy || !/^(?:[1-9]\d?|[1-4]\d\d|500)$/.test(wholeUsdt)}
             onClick={() => void run(startUsdt)}>生成 USDT 报价</button>
         </div>
       )}
       {quote && quote.status === "pending" && (
-        <div className="space-y-2 text-sm text-[#ececec]">
+        <div className="space-y-2 text-sm text-[var(--lyco-sys-on-surface)]">
           <p>请在 {new Date(quote.expires_at * 1000).toLocaleString()} 前，通过 TRC20 转入准确金额 <strong>{quote.amount} USDT</strong>。</p>
           <code className="block break-all">{quote.address}</code>
           <button type="button" className={button} disabled={busy} onClick={() => void run(() => checkUsdt(quote))}>查询到账</button>

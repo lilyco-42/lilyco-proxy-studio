@@ -6,12 +6,19 @@ import catalog from "./downloads-catalog.json" with { type: "json" };
 // Pre-compressed zstd/gzip streams are only attached when empirical savings >= 10%
 // (already-compressed binaries like ZIP/APK-deflate/DMG/EXE serve raw + HTTP Range resume).
 export const releases = new Map([
-  // Lilyco Link v0.9.8 (core R2-hosted binaries)
+  // Lilyco Link v0.9.9 (core R2-hosted binaries; legacy v0.9.8 route preserved)
   [
     "/downloads/lilyco-link-android.apk",
     {
-      key: "link/lilyco-link-0.9.8-android-arm64.apk",
-      filename: "lilyco-link-0.9.8-android-arm64.apk",
+      key: "link/lilyco-link-0.9.9-android-arm64.apk",
+      filename: "lilyco-link-0.9.9-android-arm64.apk",
+    },
+  ],
+  [
+    "/downloads/lilyco-link-0.9.9-android-arm64.apk",
+    {
+      key: "link/lilyco-link-0.9.9-android-arm64.apk",
+      filename: "lilyco-link-0.9.9-android-arm64.apk",
     },
   ],
   [
@@ -24,31 +31,29 @@ export const releases = new Map([
   [
     "/downloads/lilyco-link-windows-setup.exe",
     {
-      key: "link/lilyco-link-0.9.8-windows-amd64-setup.exe",
-      filename: "lilyco-link-0.9.8-windows-amd64-setup.exe",
+      key: "link/lilyco-link-0.9.9-windows-amd64-setup.exe",
+      filename: "lilyco-link-0.9.9-windows-amd64-setup.exe",
     },
   ],
   [
     "/downloads/lilyco-link-macos.dmg",
     {
-      key: "link/lilyco-link-0.9.8-macos-amd64.dmg",
-      filename: "lilyco-link-0.9.8-macos-amd64.dmg",
+      key: "link/lilyco-link-0.9.9-macos-amd64.dmg",
+      filename: "lilyco-link-0.9.9-macos-amd64.dmg",
     },
   ],
   [
     "/downloads/lilyco-link-linux.deb",
     {
-      key: "link/lilyco-link-0.9.8-linux-amd64.deb",
-      filename: "lilyco-link-0.9.8-linux-amd64.deb",
+      key: "link/lilyco-link-0.9.9-linux-amd64.deb",
+      filename: "lilyco-link-0.9.9-linux-amd64.deb",
     },
   ],
   [
     "/downloads/lilyco-link-SHA256SUMS.txt",
     {
-      key: "link/Lilyco-Link-0.9.8-SHA256SUMS.txt",
-      filename: "Lilyco-Link-0.9.8-SHA256SUMS.txt",
-      zst: "compressed/link/Lilyco-Link-0.9.8-SHA256SUMS.txt.zst",
-      gz: "compressed/link/Lilyco-Link-0.9.8-SHA256SUMS.txt.gz",
+      key: "link/Lilyco-Link-0.9.9-SHA256SUMS.txt",
+      filename: "Lilyco-Link-0.9.9-SHA256SUMS.txt",
     },
   ],
   // Lilyco App v0.5.2 (core R2-hosted binaries; legacy v0.5.0 route preserved)
@@ -100,8 +105,6 @@ export const releases = new Map([
     {
       key: "campus/25166521ca74678727ef71e3d7906d161f0dda9e9ed3ed54700a085c1c9d07c6.apk",
       filename: "PaDouBuPao-v2.5.3-arm64-v8a.apk",
-      zst: "compressed/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk.zst",
-      gz: "compressed/campus/PaDouBuPao-v2.5.3-arm64-v8a.apk.gz",
     },
   ],
   // Legacy proxy configs
@@ -122,6 +125,7 @@ export const releases = new Map([
 ]);
 
 function contentTypeFor(key, object) {
+  if (key.endsWith(".apk")) return "application/vnd.android.package-archive";
   if (key.endsWith(".yaml")) return "text/x-yaml; charset=utf-8";
   if (key.endsWith(".html")) return "text/html; charset=utf-8";
   if (key.endsWith(".json")) return "application/json; charset=utf-8";
@@ -137,6 +141,12 @@ function contentTypeFor(key, object) {
 }
 
 function pickEncoding(request, entry) {
+  // Never wrap binary installers/archives in pre-compressed Content-Encoding:
+  // Android DownloadManager/WebViews can save raw .gz/.zst bytes as .apk, and
+  // Cloudflare Workers require encodeBody:"manual" or they double-compress.
+  if (/\.(?:apk|dmg|msi|exe|deb|zip|AppImage)$/i.test(entry.key || "")) {
+    return null;
+  }
   const url = new URL(request.url);
   const forced = (url.searchParams.get("encoding") || "").toLowerCase();
   if (forced === "raw" || forced === "identity") return null;
@@ -304,5 +314,8 @@ export async function download(request, bucket, target) {
     headers.set("Content-Length", String(part.length));
     return new Response(object.body, { status: 206, headers });
   }
-  return new Response(head ? null : object.body, { headers });
+  return new Response(
+    head ? null : object.body,
+    contentEncoding ? { headers, encodeBody: "manual" } : { headers },
+  );
 }

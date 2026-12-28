@@ -32,6 +32,7 @@ import {
 import hero from "./hero.png";
 import "@lyco-team/lilyco-ui/styles.css";
 import { DigitalFields, WalletSummary, Verify, kinds } from "./Digital";
+import { DirectTopupBuy } from "./DirectTopupBuy";
 import "./style.css";
 
 function syncMarketTheme() {
@@ -358,7 +359,8 @@ function App() {
     [loading, L] = S(true),
     [error, A] = S(""),
     [chats, G] = S([]),
-    [pos, P] = S(0);
+    [pos, P] = S(0),
+    [directPayItemId, setDirectPayItemId] = S(null);
   const timer = useRef(),
     lock = useRef(false),
     end = useRef(),
@@ -1096,9 +1098,19 @@ function App() {
                     {r.pending ? (
                       <button disabled>待审核</button>
                     ) : uid && balance < r.price ? (
-                      <a className="yellow" href="/#/wallet">
-                        去充值
-                      </a>
+                      <button
+                        className="yellow"
+                        disabled={busy}
+                        onClick={() =>
+                          setDirectPayItemId(
+                            directPayItemId === r.id ? null : r.id,
+                          )
+                        }
+                      >
+                        {directPayItemId === r.id
+                          ? "收起扫码支付"
+                          : "扫码补差拍下"}
+                      </button>
                     ) : (
                       <button
                         className="yellow"
@@ -1128,6 +1140,26 @@ function App() {
                       </button>
                     )}
                   </div>
+                  {uid && balance < r.price && directPayItemId === r.id && (
+                    <DirectTopupBuy
+                      item={r}
+                      balance={balance}
+                      onCancel={() => setDirectPayItemId(null)}
+                      onPaid={async () => {
+                        await act(
+                          "item/" + r.id + "/buy",
+                          { price: r.price, revision: r.revision },
+                          r.delivery === "自动交付"
+                            ? "已自动发货，请查看交付"
+                            : "拍下成功，请私聊卖家安排交付",
+                          () => {
+                            setDirectPayItemId(null);
+                            nav("订单");
+                          },
+                        );
+                      }}
+                    />
+                  )}
                 </>
               )}
             </div>

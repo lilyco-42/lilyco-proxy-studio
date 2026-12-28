@@ -3,7 +3,11 @@
 const el = id => document.getElementById(id);
 const sessionKey = "campus_session_v1";
 const token = () => localStorage.getItem(sessionKey) || "";
-const notice = msg => { el("notice").textContent = msg; };
+const notice = msg => {
+  const n = el("notice");
+  n.textContent = msg;
+  if (msg && n.getBoundingClientRect().top < 0) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
 const payment = msg => { el("paystatus").textContent = msg; };
 let account, pending, locked = false;
 const packs = {};
@@ -58,7 +62,7 @@ task("login","submit",async()=>{
   const form=new FormData(el("login"));
   const body={username:form.get("username").trim(),password:form.get("password")};
   if (signup) {
-    if(!/^[A-Za-z0-9_]{3,24}$/.test(body.username)) throw Error("用户名需为 3–24 位字母、数字或下划线。");
+    if(!/^[A-Za-z0-9_-]{3,32}$/.test(body.username)) throw Error("用户名需为 3–32 位字母、数字、下划线或短横线。");
     body.email=form.get("email").trim();
     notice("正在完成注册校验，请稍候…");
     const c=await api("register/challenge");

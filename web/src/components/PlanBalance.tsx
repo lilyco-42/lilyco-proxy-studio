@@ -11,12 +11,12 @@ export function PlanBalance({
   balance: number | null | undefined;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--moji-line)] bg-[var(--moji-inset)] px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] px-4 py-3 text-[var(--lyco-sys-on-surface)]">
       <div className="flex flex-wrap items-baseline gap-2 text-sm">
-        <span className="text-[var(--moji-muted)]">
+        <span className="text-[var(--lyco-sys-on-surface-variant)]">
           {membership ? "当前可用生态积分" : "钱包实付积分"}
         </span>
-        <strong className="font-semibold tabular-nums">
+        <strong className="font-semibold tabular-nums text-[var(--lyco-sys-on-surface)]">
           {signedIn ? (balance ?? "暂未获取") : "登录后查看"}
         </strong>
       </div>
@@ -28,7 +28,7 @@ export function PlanBalance({
               ? "/account/?from=memberships"
               : "/account/?from=vpn"
         }
-        className="inline-flex min-h-11 items-center rounded-full bg-[var(--moji-text)] px-5 text-sm font-medium text-[var(--moji-rail)]"
+        className="inline-flex min-h-11 items-center rounded-full bg-[var(--lyco-sys-primary)] px-5 text-sm font-medium text-[var(--lyco-sys-on-primary)] transition hover:bg-[var(--lyco-sys-primary-hover)]"
       >
         {signedIn ? "钱包充值" : "登录 Lilyco 账号"}
       </a>

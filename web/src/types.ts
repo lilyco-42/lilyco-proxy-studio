@@ -66,8 +66,36 @@ export interface GiftCardRecord {
 
 export interface ReferralSummary {
   invite_code: string;
+  invite_url?: string;
+  commission_rate_pct?: number;
   invited_count: number;
+  paid_invited_count?: number;
   total_commission_cny: number;
+  total_commission_points?: number;
+}
+
+export interface AdminGrowthSummary {
+  revenue_7d_cny: number;
+  revenue_30d_cny: number;
+  cash_topup_30d_cny: number;
+  paid_orders_30d: number;
+  signups_7d: number;
+  signups_30d: number;
+  active_subscribers: number;
+  expiring_7d: number;
+  never_paid_users: number;
+  referrals: {
+    bindings: number;
+    commissions: number;
+    commission_cny: number;
+  };
+  email_automation: {
+    daily_cap: number;
+    sent_last_24h: number;
+    unsubscribed_total: number;
+    campaigns: { campaign_id: string; sent: number; failed: number }[];
+  };
+  daily_revenue: { day: string; orders: number; revenue_cny: number }[];
 }
 
 export interface TicketRecord {

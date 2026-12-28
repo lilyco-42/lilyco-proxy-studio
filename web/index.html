@@ -8,6 +8,23 @@
     />
     <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)" />
+    <script>
+      (function () {
+        try {
+          var m = null;
+          var parts = document.cookie.split(";");
+          for (var i = 0; i < parts.length; i++) {
+            var kv = parts[i].trim().split("=");
+            if (kv[0] === "lyco_mode" && kv.length > 1) { m = decodeURIComponent(kv.slice(1).join("=")); break; }
+          }
+          if (m !== "light" && m !== "dark" && m !== "auto") m = localStorage.getItem("lyco.mode");
+          if (m === "light" || m === "dark") {
+            document.documentElement.setAttribute("data-mode", m);
+            document.documentElement.style.colorScheme = m;
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>Lilyco · 应用与订阅</title>
 
     <style>

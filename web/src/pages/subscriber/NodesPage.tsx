@@ -39,8 +39,8 @@ export function NodesPage({ nodes, loading }: NodesPageProps) {
                 onClick={() => setRegionFilter(r)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                   regionFilter === r
-                    ? "bg-white text-[#171717]"
-                    : "border border-white/[0.08] bg-[#171717] text-[#9b9b9b] hover:text-[#d4d4d4]"
+                    ? "bg-[var(--lyco-sys-primary)] text-[var(--lyco-sys-on-primary)]"
+                    : "border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] text-[var(--lyco-sys-on-surface-variant)] hover:text-[var(--lyco-sys-on-surface)]"
                 }`}
               >
                 {r === "ALL" ? "全部地区" : r}
@@ -67,11 +67,11 @@ export function NodesPage({ nodes, loading }: NodesPageProps) {
             {filtered.map((n) => (
               <div
                 key={n.id}
-                className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#1b1b1b] p-4 transition hover:border-white/20"
+                className="flex items-center justify-between rounded-xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] p-4 transition hover:border-[var(--lyco-sys-outline-variant)]"
               >
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-bold text-[#ececec]">{n.name}</div>
-                  <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-[#9b9b9b]">
+                  <div className="truncate text-xs font-bold text-[var(--lyco-sys-on-surface)]">{n.name}</div>
+                  <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-[var(--lyco-sys-on-surface-variant)]">
                     <Badge tone="info">{n.protocol.toUpperCase()}</Badge>
                     <span>{n.multiplier}x 倍率</span>
                   </div>
@@ -83,7 +83,7 @@ export function NodesPage({ nodes, loading }: NodesPageProps) {
                   >
                     {n.latency_ms} ms
                   </Badge>
-                  <div className="mt-1.5 font-mono text-[10px] text-[#737373]">
+                  <div className="mt-1.5 font-mono text-[10px] text-[var(--lyco-sys-on-surface-muted)]">
                     负载 {n.load_pct}%
                   </div>
                 </div>

@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Sparkles, Tag, Ticket, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { API_BASE } from "../api";
+import { type WalletStatus } from "../lib/wallet";
+import { PlanDirectCheckout } from "../pages/subscriber/PlanDirectCheckout";
 
 interface StoreSku {
   id: number;
@@ -63,9 +65,13 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function StorefrontShelf({
   subToken,
+  walletStatus = null,
+  paidBalance = 0,
   onPurchased,
 }: {
   subToken: string;
+  walletStatus?: WalletStatus | null;
+  paidBalance?: number;
   onPurchased?: () => void;
 }) {
   const [products, setProducts] = useState<StoreProduct[]>([]);
@@ -76,6 +82,7 @@ export function StorefrontShelf({
   const [quote, setQuote] = useState<QuoteResult | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [buying, setBuying] = useState(false);
+  const checkoutKeyRef = useRef<{ sig: string; key: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,12 +123,16 @@ export function StorefrontShelf({
     void requestQuote(sku, couponInput);
   };
 
-  const confirmCheckout = async () => {
+  const confirmCheckout = async (rethrow = false) => {
     if (!selectedSku) return;
     if (!subToken) {
       toast.info("请先登录或注册账号后再购买");
       location.assign("/account/?from=memberships");
       return;
+    }
+    const sig = `${selectedSku.sku_code}:${couponInput.trim().toUpperCase()}`;
+    if (checkoutKeyRef.current?.sig !== sig) {
+      checkoutKeyRef.current = { sig, key: crypto.randomUUID() };
     }
     setBuying(true);
     try {
@@ -135,19 +146,21 @@ export function StorefrontShelf({
           sku_code: selectedSku.sku_code,
           quantity: 1,
           coupon_code: couponInput.trim(),
-          idempotency_key: crypto.randomUUID(),
+          idempotency_key: checkoutKeyRef.current.key,
         }),
       });
       const data = (await res.json()) as { ok?: boolean; message?: string; order?: { order_no: string; fulfillment_status: string } };
       if (!res.ok || !data?.ok) {
         throw new Error(data?.message || `下单失败 (${res.status})`);
       }
+      checkoutKeyRef.current = null;
       toast.success(`购买成功！订单号 ${data.order?.order_no}，权益已自动发放`);
       setSelectedSku(null);
       setQuote(null);
       onPurchased?.();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "下单失败");
+      if (rethrow) throw e;
     } finally {
       setBuying(false);
     }
@@ -250,7 +263,7 @@ export function StorefrontShelf({
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--lyco-sys-primary)] px-4 text-xs font-semibold text-[var(--lyco-sys-on-primary)] transition hover:opacity-90 disabled:opacity-50"
                 >
                   <Ticket className="h-3.5 w-3.5" />
-                  {sku.in_stock ? "算价 / 购买" : "已售罄"}
+                  {sku.in_stock ? "立即购买" : "已售罄"}
                 </button>
               </div>
             </div>
@@ -264,11 +277,11 @@ export function StorefrontShelf({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-dialog)] p-5 text-[var(--lyco-sys-on-surface)] shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-dialog)] p-5 text-[var(--lyco-sys-on-surface)] shadow-2xl">
             <div>
               <h4 className="text-base font-semibold">{selectedSku.name}</h4>
               <p className="mt-0.5 text-xs text-[var(--lyco-sys-on-surface-variant)]">
-                支持叠加满减与优惠码，支付后自动按 SKU 配方秒发货
+                支持叠加满减与优惠码，微信 / 支付宝扫码或余额一步购买，付款即秒发货
               </p>
             </div>
 
@@ -316,7 +329,7 @@ export function StorefrontShelf({
                   <p className="text-rose-500">{quote.coupon_error}</p>
                 )}
                 <div className="flex justify-between border-t border-[var(--lyco-sys-outline-variant)] pt-2 text-sm font-bold">
-                  <span>实付</span>
+                  <span>实付（当前余额 {paidBalance} 积分）</span>
                   <span>
                     ¥{quote.final_price_cny}（{quote.final_points} 积分）
                   </span>
@@ -324,32 +337,60 @@ export function StorefrontShelf({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <a
-                href="#/wallet"
-                onClick={() => setSelectedSku(null)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--lyco-sys-link)] underline"
-              >
-                <Wallet className="h-3.5 w-3.5" /> 余额不足？微信/支付宝充值
-              </a>
-              <div className="flex gap-2">
-                <button
-                  type="button"
+            {subToken && quote && paidBalance < quote.final_points ? (
+              <PlanDirectCheckout
+                key={`${selectedSku.sku_code}:${quote.final_points}`}
+                token={subToken}
+                walletStatus={walletStatus}
+                planCode={selectedSku.sku_code}
+                planName={selectedSku.name}
+                coupon={quote.coupon_code || couponInput.trim()}
+                purchaseReference={
+                  checkoutKeyRef.current?.key ?? selectedSku.sku_code
+                }
+                totalPoints={quote.final_points}
+                currentBalance={paidBalance}
+                actionVerb="购买发货"
+                onPaid={async () => {
+                  await confirmCheckout(true);
+                }}
+                onCancel={() => {
+                  setSelectedSku(null);
+                  setQuote(null);
+                }}
+              />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <a
+                  href="#/wallet"
                   onClick={() => setSelectedSku(null)}
-                  className="min-h-10 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-4 text-xs font-medium"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--lyco-sys-link)] underline"
                 >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  disabled={buying || quoting}
-                  onClick={() => void confirmCheckout()}
-                  className="min-h-10 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-xs font-semibold text-[var(--lyco-sys-on-primary)] disabled:opacity-50"
-                >
-                  {buying ? "支付发货中…" : `用钱包积分购买`}
-                </button>
+                  <Wallet className="h-3.5 w-3.5" /> 钱包明细
+                </a>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSku(null)}
+                    className="min-h-10 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-4 text-xs font-medium"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    disabled={buying || quoting}
+                    onClick={() => void confirmCheckout()}
+                    className="min-h-10 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-xs font-semibold text-[var(--lyco-sys-on-primary)] disabled:opacity-50"
+                  >
+                    {buying
+                      ? "支付发货中…"
+                      : !subToken
+                        ? "登录 / 注册后购买"
+                        : "确认余额购买"}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

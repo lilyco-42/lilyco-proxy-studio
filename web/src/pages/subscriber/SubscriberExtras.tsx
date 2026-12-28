@@ -14,7 +14,7 @@ interface SubscriberExtrasProps {
 }
 
 const INPUT_CLS =
-  "h-9 rounded-xl border border-white/[0.1] bg-[#171717] px-3 text-xs text-[#ececec] placeholder:text-[#737373] outline-none transition focus:border-white/30";
+  "h-9 rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] px-3 text-xs text-[var(--lyco-sys-on-surface)] placeholder:text-[var(--lyco-sys-on-surface-muted)] outline-none transition focus:border-[var(--lyco-sys-focus-ring)]";
 
 export function SubscriberExtras({
   emailEnabled,
@@ -31,6 +31,7 @@ export function SubscriberExtras({
   const [loginInput, setLoginInput] = useState("");
   const [regUser, setRegUser] = useState("");
   const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
   const [regInvite, setRegInvite] = useState("");
 
   const handleRedeem = async (e: React.FormEvent) => {
@@ -77,16 +78,21 @@ export function SubscriberExtras({
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regUser.trim()) return;
+    if (!regUser.trim() || regPassword.length < 8) {
+      toast.error("请填写用户名并设置至少 8 位密码");
+      return;
+    }
     try {
       const created = await proxyApi.registerSubscriber({
         username: regUser.trim(),
         email: regEmail.trim(),
+        password: regPassword,
         invite_code: regInvite.trim() || undefined,
       });
       toast.success(`注册成功：${created.username}（已赠 2GB/3天 体验额度）`);
       setRegUser("");
       setRegEmail("");
+      setRegPassword("");
       setRegInvite("");
       onSwitchToken(created.sub_token);
     } catch (err) {
@@ -112,7 +118,7 @@ export function SubscriberExtras({
               />
               <button
                 type="submit"
-                className="h-9 rounded-xl rounded-full bg-white px-4 text-xs font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
+                className="h-9 rounded-full bg-[var(--lyco-sys-primary)] px-4 text-xs font-medium text-[var(--lyco-sys-on-primary)] transition hover:bg-[var(--lyco-sys-primary-hover)]"
               >
                 立即兑换
               </button>
@@ -122,37 +128,58 @@ export function SubscriberExtras({
 
         <Card>
           <CardHeader
-            title="邀请好友返流量"
+            title="邀请好友赚 25% 返佣"
             icon={<Share2 className="h-4 w-4 text-emerald-400" />}
-            action={<Badge tone="success">每邀 1 人送 +10GB</Badge>}
+            action={<Badge tone="success">好友 8 折 · 你得 25% 积分</Badge>}
           />
           <CardContent>
-            <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#171717] px-3.5 py-2.5">
-              <div>
-                <div className="text-[11px] text-[#9b9b9b]">我的专属邀请码</div>
-                <div className="mt-0.5 font-mono text-sm font-bold text-[#ececec]">
-                  {referral.invite_code}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <div className="text-[11px] text-[var(--lyco-sys-on-surface-variant)]">
+                    专属带券推广链接（好友点开自动带 8 折码 WELCOME20）
+                  </div>
+                  <div className="mt-0.5 truncate font-mono text-xs font-semibold text-[var(--lyco-sys-on-surface)]">
+                    {referral.invite_url ||
+                      (referral.invite_code
+                        ? `https://lilyco42.top/?ref=${referral.invite_code}&coupon=WELCOME20#/vpn/plans`
+                        : "登录后生成专属推广链接")}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={!referral.invite_code}
+                  onClick={() =>
+                    copyText(
+                      referral.invite_url ||
+                        `https://lilyco42.top/?ref=${referral.invite_code}&coupon=WELCOME20#/vpn/plans`,
+                      "带券推广链接",
+                    )
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[var(--lyco-sys-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  复制链接
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => copyText(referral.invite_code, "专属邀请码")}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-[#d4d4d4] hover:bg-slate-700"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                复制
-              </button>
-            </div>
-            <div className="mt-3 flex justify-between text-xs text-[#9b9b9b]">
-              <span>
-                已成功邀请：<strong className="text-[#d4d4d4]">{referral.invited_count}</strong> 人
-              </span>
-              <span>
-                累计返佣：
-                <strong className="font-mono text-emerald-300">
-                  ¥{referral.total_commission_cny.toFixed(2)}
-                </strong>
-              </span>
+              <div className="flex items-center justify-between text-xs text-[var(--lyco-sys-on-surface-variant)]">
+                <span>
+                  邀请码：
+                  <strong className="font-mono text-[var(--lyco-sys-on-surface)]">
+                    {referral.invite_code || "—"}
+                  </strong>
+                </span>
+                <span>
+                  已邀{" "}
+                  <strong className="text-[var(--lyco-sys-on-surface)]">
+                    {referral.invited_count}
+                  </strong>{" "}
+                  人 · 累计返佣{" "}
+                  <strong className="font-mono text-[var(--lyco-sys-success)]">
+                    ¥{referral.total_commission_cny.toFixed(2)}
+                  </strong>
+                </span>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -162,22 +189,22 @@ export function SubscriberExtras({
             title={emailEnabled ? "切换账号" : "账号切换 / 新用户注册"}
             icon={
               authTab === "login" ? (
-                <KeyRound className="h-4 w-4 text-cyan-400" />
+                <KeyRound className="h-4 w-4 text-[var(--lyco-sys-accent)]" />
               ) : (
-                <UserPlus className="h-4 w-4 text-[#ececec]" />
+                <UserPlus className="h-4 w-4 text-[var(--lyco-sys-on-surface)]" />
               )
             }
             action={emailEnabled ? (
-              <a href="/account/" className="inline-flex min-h-11 items-center text-base text-[#75d6b2] underline">邮箱登录或注册</a>
+              <a href="/account/" className="inline-flex min-h-11 items-center text-base text-[var(--lyco-sys-link)] underline">邮箱登录或注册</a>
             ) : (
-              <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#171717] p-0.5 text-[11px]">
+              <div className="inline-flex rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setAuthTab("login")}
                   className={`rounded-lg px-2.5 py-1 font-medium transition ${
                     authTab === "login"
-                      ? "bg-white text-[#171717]"
-                      : "text-[#9b9b9b] hover:text-[#d4d4d4]"
+                      ? "bg-[var(--lyco-sys-primary)] text-[var(--lyco-sys-on-primary)]"
+                      : "text-[var(--lyco-sys-on-surface-variant)] hover:text-[var(--lyco-sys-on-surface)]"
                   }`}
                 >
                   切换登录
@@ -187,8 +214,8 @@ export function SubscriberExtras({
                   onClick={() => setAuthTab("register")}
                   className={`rounded-lg px-2.5 py-1 font-medium transition ${
                     authTab === "register"
-                      ? "bg-white text-[#171717]"
-                      : "text-[#9b9b9b] hover:text-[#d4d4d4]"
+                      ? "bg-[var(--lyco-sys-primary)] text-[var(--lyco-sys-on-primary)]"
+                      : "text-[var(--lyco-sys-on-surface-variant)] hover:text-[var(--lyco-sys-on-surface)]"
                   }`}
                 >
                   自助注册
@@ -207,23 +234,37 @@ export function SubscriberExtras({
                 />
                 <button
                   type="submit"
-                  className="h-9 rounded-xl bg-slate-800 px-4 text-xs font-semibold text-[#ececec] ring-1 ring-slate-700 hover:bg-slate-700"
+                  className="h-9 rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-container)] px-4 text-xs font-semibold text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)]"
                 >
                   切换账号
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleRegister} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <form onSubmit={handleRegister} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   value={regUser}
                   onChange={(e) => setRegUser(e.target.value)}
-                  placeholder="用户名 (英文/数字)"
+                  placeholder="用户名 (3-32 位字母/数字)"
+                  minLength={3}
+                  maxLength={32}
+                  required
+                  className={INPUT_CLS}
+                />
+                <input
+                  type="password"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="设置密码 (至少 8 位)"
+                  minLength={8}
+                  maxLength={128}
+                  required
                   className={INPUT_CLS}
                 />
                 <input
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="邮箱 (可选)"
+                  type="email"
                   className={INPUT_CLS}
                 />
                 <input
@@ -234,7 +275,7 @@ export function SubscriberExtras({
                 />
                 <button
                   type="submit"
-                  className="h-9 rounded-xl rounded-full bg-white text-xs font-medium text-[#171717] hover:bg-[#e3e3e3] sm:col-span-3"
+                  className="h-9 rounded-full bg-[var(--lyco-sys-primary)] text-xs font-medium text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] sm:col-span-2"
                 >
                   立即注册（赠 2GB 体验额度）
                 </button>
@@ -263,11 +304,11 @@ export function SubscriberExtras({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="详细描述你的问题…"
-              className="w-full rounded-xl border border-white/[0.1] bg-[#171717] p-2.5 text-xs text-[#ececec] placeholder:text-[#737373] outline-none focus:border-white/30"
+              className="w-full rounded-xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] p-2.5 text-xs text-[var(--lyco-sys-on-surface)] placeholder:text-[var(--lyco-sys-on-surface-muted)] outline-none focus:border-[var(--lyco-sys-focus-ring)]"
             />
             <button
               type="submit"
-              className="rounded-xl rounded-full bg-white px-4 py-2 text-xs font-medium text-[#171717] transition hover:bg-[#e3e3e3]"
+              className="rounded-full bg-[var(--lyco-sys-primary)] px-4 py-2 text-xs font-medium text-[var(--lyco-sys-on-primary)] transition hover:bg-[var(--lyco-sys-primary-hover)]"
             >
               提交工单
             </button>
@@ -280,10 +321,10 @@ export function SubscriberExtras({
               {tickets.slice(0, 5).map((tk) => (
                 <div
                   key={tk.id}
-                  className="rounded-xl border border-white/[0.08] bg-[#1b1b1b] p-3 text-xs"
+                  className="rounded-xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-surface-container-low)] p-3 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#ececec]">{tk.subject}</span>
+                    <span className="font-semibold text-[var(--lyco-sys-on-surface)]">{tk.subject}</span>
                     <Badge
                       tone={
                         tk.status === "open"
@@ -296,10 +337,10 @@ export function SubscriberExtras({
                       {tk.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-[#9b9b9b]">{tk.message}</p>
+                  <p className="mt-1 text-[var(--lyco-sys-on-surface-variant)]">{tk.message}</p>
                   {tk.reply && (
-                    <div className="mt-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-[#d4d4d4]">
-                      <strong className="text-[#ececec]">管理员回复：</strong>
+                    <div className="mt-2 rounded-lg border border-[var(--lyco-sys-outline-subtle)] bg-[var(--lyco-sys-surface-container)] px-2.5 py-1.5 text-[var(--lyco-sys-on-surface)]">
+                      <strong className="text-[var(--lyco-sys-on-surface)]">管理员回复：</strong>
                       {tk.reply}
                     </div>
                   )}

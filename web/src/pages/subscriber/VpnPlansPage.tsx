@@ -3,13 +3,27 @@ import {
   PlanTierGrid,
 } from "../../components/tiers/PlanTierCard";
 import { PlanBalance } from "../../components/PlanBalance";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ShoppingBag, TicketPercent } from "lucide-react";
 import { toast } from "sonner";
 import { proxyApi, type CouponRecord, type PlanRecord } from "../../api";
 import { EmptyState, SkeletonCard } from "../../components/ui";
 import { type WalletQuote, showWallet, wallet } from "../../lib/wallet";
 import { useWallet } from "../../lib/useWallet";
+import {
+  PENDING_ALIPAY_PLAN_KEY,
+  type PendingAlipayPlan,
+  PlanDirectCheckout,
+} from "./PlanDirectCheckout";
+
+function readQueryParam(name: string): string {
+  const fromSearch = new URLSearchParams(location.search).get(name);
+  if (fromSearch) return fromSearch.trim();
+  const hashQuery = location.hash.includes("?")
+    ? location.hash.slice(location.hash.indexOf("?") + 1)
+    : "";
+  return (new URLSearchParams(hashQuery).get(name) ?? "").trim();
+}
 
 interface VpnPlansPageProps {
   subToken: string;
@@ -37,9 +51,13 @@ export function VpnPlansPage({
     subToken,
     false,
   );
-  const [couponInput, setCouponInput] = useState("");
+  const [couponInput, setCouponInput] = useState(() =>
+    readQueryParam("coupon").toUpperCase(),
+  );
   const [couponCheck, setCouponCheck] = useState<CouponCheck | null>(null);
   const couponRequest = useRef(0);
+  const autoAppliedCoupon = useRef(false);
+  const resumedAlipay = useRef(false);
   const [checkingOut, setCheckingOut] = useState<number | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<{
     plan: PlanRecord;
@@ -60,35 +78,100 @@ export function VpnPlansPage({
     !walletError;
   const couponCode = couponInput.trim().toUpperCase();
 
-  const handleCheckCoupon = async () => {
-    const firstPlan = plans[0];
-    if (!couponCode || !firstPlan || (showWallet && !canQuote)) return;
-    const request = ++couponRequest.current;
-    setCouponCheck({ status: "checking" });
-    try {
-      let result: CouponCheck;
-      if (showWallet) {
-        const quotes = await Promise.all(
-          plans.map(async ({ code }) => {
-            const { data } = await wallet.price(subToken, code, couponCode);
-            return [code, data] as const;
-          }),
-        );
-        result = { status: "wallet", quotes: Object.fromEntries(quotes) };
-      } else {
-        const { coupon } = await proxyApi.checkCoupon(
-          firstPlan.code,
-          couponCode,
-        );
-        result = { status: "legacy", coupon };
+  const handleCheckCoupon = useCallback(
+    async (explicitCode?: string) => {
+      const targetCode = (explicitCode ?? couponCode).trim().toUpperCase();
+      const firstPlan = plans[0];
+      if (!targetCode || !firstPlan || (showWallet && !canQuote)) return;
+      const request = ++couponRequest.current;
+      setCouponCheck({ status: "checking" });
+      try {
+        let result: CouponCheck;
+        if (showWallet) {
+          const quotes = await Promise.all(
+            plans.map(async ({ code }) => {
+              const { data } = await wallet.price(subToken, code, targetCode);
+              return [code, data] as const;
+            }),
+          );
+          result = { status: "wallet", quotes: Object.fromEntries(quotes) };
+        } else {
+          const { coupon } = await proxyApi.checkCoupon(
+            firstPlan.code,
+            targetCode,
+          );
+          result = { status: "legacy", coupon };
+        }
+        if (couponRequest.current === request) setCouponCheck(result);
+      } catch (err) {
+        if (couponRequest.current !== request) return;
+        const message =
+          err instanceof Error ? err.message : "暂时无法验证优惠码";
+        setCouponCheck({ status: "invalid", message });
       }
-      if (couponRequest.current === request) setCouponCheck(result);
-    } catch (err) {
-      if (couponRequest.current !== request) return;
-      const message = err instanceof Error ? err.message : "暂时无法验证优惠码";
-      setCouponCheck({ status: "invalid", message });
+    },
+    [canQuote, couponCode, plans, subToken],
+  );
+
+  // Auto-apply `?coupon=BACK70` when landing from recall email or promo link.
+  useEffect(() => {
+    if (autoAppliedCoupon.current || !couponCode || !plans.length) return;
+    if (showWallet && !canQuote) return;
+    autoAppliedCoupon.current = true;
+    void handleCheckCoupon(couponCode);
+  }, [canQuote, couponCode, handleCheckCoupon, plans.length]);
+
+  // Auto-complete plan purchase if the user returned from an Alipay redirect.
+  useEffect(() => {
+    if (!subToken || resumedAlipay.current) return;
+    const outTradeNo = readQueryParam("out_trade_no");
+    let raw = "";
+    try {
+      raw = sessionStorage.getItem(PENDING_ALIPAY_PLAN_KEY) ?? "";
+    } catch {
+      return;
     }
-  };
+    if (!raw) return;
+    let saved: PendingAlipayPlan | null = null;
+    try {
+      saved = JSON.parse(raw) as PendingAlipayPlan;
+    } catch {
+      return;
+    }
+    if (!saved || Date.now() - saved.created_at > 30 * 60_000) {
+      sessionStorage.removeItem(PENDING_ALIPAY_PLAN_KEY);
+      return;
+    }
+    if (outTradeNo && outTradeNo !== saved.order_no) return;
+    if (!outTradeNo) return;
+
+    resumedAlipay.current = true;
+    void (async () => {
+      try {
+        const { status } = await wallet.alipayCheck(subToken, saved.order_no);
+        if (status !== "paid") return;
+        const order = await wallet.purchase(subToken, {
+          plan_code: saved.plan_code,
+          coupon: saved.coupon,
+          reference: saved.reference,
+          max_points: saved.max_points,
+        });
+        sessionStorage.removeItem(PENDING_ALIPAY_PLAN_KEY);
+        toast.success(
+          order.data.node_delivery === "delivered"
+            ? `支付成功，「${saved.plan_name}」已自动开通！`
+            : `「${saved.plan_name}」已支付，节点正在同步`,
+        );
+        await Promise.allSettled([onRefresh(), refreshWallet()]);
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? `自动开通失败：${err.message}`
+            : "支付宝回调自动开通失败，请查看余额",
+        );
+      }
+    })();
+  }, [onRefresh, refreshWallet, subToken]);
 
   const handleCheckout = async (plan: PlanRecord) => {
     if (!subToken) {
@@ -150,26 +233,27 @@ export function VpnPlansPage({
       setCouponCheck(null);
       toast.success(
         order.data.node_delivery === "delivered"
-          ? "套餐已开通"
-          : "套餐已支付，节点正在同步",
+          ? `「${plan.name}」已开通，订阅链接已即时生效`
+          : `「${plan.name}」已支付，节点正在同步`,
       );
       await Promise.allSettled([onRefresh(), refreshWallet()]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "发起支付失败");
+      throw err;
     } finally {
       setCheckingOut(null);
     }
   };
 
   return (
-    <div data-lilyco-theme="moji" className="space-y-6">
+    <div className="space-y-6 text-[var(--lyco-sys-on-surface)]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-[#ececec]">
+          <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-[var(--lyco-sys-on-surface)]">
             选择适合你的方案
           </h2>
-          <p className="mt-1 text-sm text-[#9b9b9b]">
-            每次购买自动生成独立订阅，单独计量和到期，已有链接继续使用。
+          <p className="mt-1 text-sm text-[var(--lyco-sys-on-surface-variant)]">
+            支持微信 / 支付宝一步扫码直购，付款即自动开通；每次购买生成独立订阅，互不覆盖。
           </p>
         </div>
         <form
@@ -181,13 +265,13 @@ export function VpnPlansPage({
         >
           <label
             htmlFor="coupon-code"
-            className="block text-sm font-medium text-[#ececec]"
+            className="block text-sm font-medium text-[var(--lyco-sys-on-surface)]"
           >
             优惠码
           </label>
-          <div className="flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#171717] p-1 pl-3.5 focus-within:border-white/40">
+          <div className="flex items-center gap-2 rounded-full border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-control)] p-1 pl-3.5 focus-within:border-[var(--lyco-sys-focus-ring)]">
             <TicketPercent
-              className="h-3.5 w-3.5 shrink-0 text-[#8e8e8e]"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--lyco-sys-on-surface-variant)]"
               aria-hidden="true"
             />
             <input
@@ -198,13 +282,13 @@ export function VpnPlansPage({
                 setCouponInput(event.target.value);
                 setCouponCheck(null);
               }}
-              placeholder="WELCOME20"
+              placeholder="WELCOME20 / BACK70"
               maxLength={64}
               autoComplete="off"
               spellCheck={false}
               disabled={checkingOut !== null}
               aria-describedby="coupon-status"
-              className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-base text-[#ececec] uppercase placeholder:text-[#737373] outline-none"
+              className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-base text-[var(--lyco-sys-on-surface)] uppercase placeholder:text-[var(--lyco-sys-on-surface-muted)] outline-none"
             />
             <button
               type="submit"
@@ -215,27 +299,42 @@ export function VpnPlansPage({
                 couponCheck?.status === "checking" ||
                 (showWallet && !canQuote)
               }
-              className="min-h-11 shrink-0 rounded-full bg-white/[0.1] px-3.5 text-sm font-medium text-[#ececec] transition hover:bg-white/[0.18] disabled:opacity-50"
+              className="min-h-11 shrink-0 rounded-full bg-[var(--lyco-sys-surface-container-high)] px-3.5 text-sm font-medium text-[var(--lyco-sys-on-surface)] transition hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50"
             >
               {couponCheck?.status === "checking" ? "验证中…" : "验证"}
             </button>
           </div>
-          <p
-            id="coupon-status"
-            role="status"
-            className={
-              couponCheck?.status === "invalid"
-                ? "text-sm text-amber-300"
-                : "text-sm text-[#b4b4b4]"
-            }
-          >
-            {couponCheck?.status === "invalid"
-              ? couponCheck.message
-              : couponCheck?.status === "wallet" ||
-                  couponCheck?.status === "legacy"
-                ? "优惠码可用，套餐已显示折后价格。"
-                : "WELCOME20 的末位是数字 0。"}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              id="coupon-status"
+              role="status"
+              className={
+                couponCheck?.status === "invalid"
+                  ? "text-sm text-[var(--lyco-sys-warning)]"
+                  : "text-sm text-[var(--lyco-sys-on-surface-variant)]"
+              }
+            >
+              {couponCheck?.status === "invalid"
+                ? couponCheck.message
+                : couponCheck?.status === "wallet" ||
+                    couponCheck?.status === "legacy"
+                  ? "优惠码可用，套餐已显示折后价格，可直接扫码直购。"
+                  : "新客 8 折码 WELCOME20，老客回归 7 折码 BACK70。"}
+            </p>
+            {couponCheck?.status !== "wallet" && couponCheck?.status !== "legacy" && (
+              <button
+                type="button"
+                disabled={!plans.length || checkingOut !== null || (showWallet && !canQuote)}
+                onClick={() => {
+                  setCouponInput("WELCOME20");
+                  void handleCheckCoupon("WELCOME20");
+                }}
+                className="rounded-full border border-[var(--lyco-sys-accent)] bg-[var(--lyco-sys-accent-container)] px-2.5 py-0.5 text-xs font-semibold text-[var(--lyco-sys-on-accent-container)] transition hover:opacity-90 disabled:opacity-50"
+              >
+                一键领 8 折 WELCOME20
+              </button>
+            )}
+          </div>
         </form>
       </div>
 
@@ -283,7 +382,7 @@ export function VpnPlansPage({
                 key={plan.id}
                 title={plan.name}
                 featured={plan.featured}
-                badge={plan.featured ? "推荐" : undefined}
+                badge={plan.featured ? "主推" : undefined}
                 description={plan.tagline}
                 price={
                   discountedPrice !== null
@@ -296,8 +395,8 @@ export function VpnPlansPage({
                 period={"/ " + plan.duration_days + " 天"}
                 note={
                   walletQuote
-                    ? "折后 " + walletQuote.points + " 实付积分"
-                    : undefined
+                    ? "折后 " + walletQuote.points + " 积分 · 支持微信/支付宝直购"
+                    : "支持微信扫码 / 支付宝一步直购"
                 }
                 features={[
                   "流量额度 " + plan.traffic_gb + " GB",
@@ -305,7 +404,7 @@ export function VpnPlansPage({
                     (plan.speed_limit_mbps === 0
                       ? "不限速"
                       : plan.speed_limit_mbps + " Mbps"),
-                  "全节点自动测速 + 游戏低延迟分流",
+                  "日本 87ms + 美国低风控节点 · AI & Steam 分流",
                 ]}
                 action={
                   showWallet && !subToken ? (
@@ -319,11 +418,7 @@ export function VpnPlansPage({
                       }
                       onClick={() => void handleCheckout(plan)}
                     >
-                      {checkingOut === plan.id
-                        ? "处理中…"
-                        : showWallet
-                          ? "用钱包开通"
-                          : "立即开通"}
+                      {checkingOut === plan.id ? "处理中…" : "立即开通"}
                     </button>
                   )
                 }
@@ -334,16 +429,16 @@ export function VpnPlansPage({
       )}
 
       {!subToken && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#75d6b2]/25 bg-[#142620] p-4 text-sm text-[#d9f3e8]">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-success-container)] p-4 text-sm text-[var(--lyco-sys-on-success-container)]">
           <div>
-            <p className="font-semibold text-white">尚未登录 Lilyco 账号</p>
-            <p className="mt-0.5 text-[#a9d5c5]">
-              请先登录或用邮箱验证码免费注册账号，充值实付积分后即可一键开通套餐。
+            <p className="font-semibold">尚未登录 Lilyco 账号</p>
+            <p className="mt-0.5 opacity-85">
+              请先登录或用邮箱验证码免费注册账号，即可微信 / 支付宝扫码一步直购套餐。
             </p>
           </div>
           <a
             href="/account/?from=vpn"
-            className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-semibold text-[#171717] hover:bg-white/90"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[var(--lyco-sys-primary)] px-4 font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)]"
           >
             登录 / 注册 →
           </a>
@@ -355,50 +450,42 @@ export function VpnPlansPage({
           role="dialog"
           aria-modal="true"
           aria-labelledby="vpn-confirm-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#242424] p-5 text-[#ececec] shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--lyco-sys-outline-variant)] bg-[var(--lyco-sys-surface-dialog)] p-5 text-[var(--lyco-sys-on-surface)] shadow-2xl">
             <h3 id="vpn-confirm-title" className="text-lg font-semibold">
-              确认开通「{pendingConfirm.plan.name}」
+              开通「{pendingConfirm.plan.name}」
             </h3>
-            <p className="text-sm text-[#b4b4b4]">
-              本次将扣除 <strong className="text-white">{pendingConfirm.points}</strong>{" "}
-              实付积分（当前实付余额：
-              <strong className="text-white">
+            <p className="text-sm text-[var(--lyco-sys-on-surface-variant)]">
+              套餐需{" "}
+              <strong className="text-[var(--lyco-sys-on-surface)]">
+                {pendingConfirm.points}
+              </strong>{" "}
+              积分（折合 ¥{(pendingConfirm.points / 10).toFixed(2)}，当前实付余额：
+              <strong className="text-[var(--lyco-sys-on-surface)]">
                 {walletBalance?.paid_balance ?? 0}
               </strong>
               ）。
             </p>
             {(walletBalance?.paid_balance ?? 0) < pendingConfirm.points ? (
-              <div className="space-y-3">
-                <p className="rounded-xl border border-[#f5c266]/30 bg-[#f5c266]/10 p-3 text-sm text-[#f5c266]">
-                  实付积分不足，还差{" "}
-                  {pendingConfirm.points - (walletBalance?.paid_balance ?? 0)}{" "}
-                  积分，请先前往钱包充值。
-                </p>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-[#ececec] hover:bg-white/10"
-                    onClick={() => setPendingConfirm(null)}
-                  >
-                    取消
-                  </button>
-                  <a
-                    href="#/wallet"
-                    onClick={() => setPendingConfirm(null)}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-white/90"
-                  >
-                    前往钱包充值 →
-                  </a>
-                </div>
-              </div>
+              <PlanDirectCheckout
+                token={subToken}
+                walletStatus={walletStatus}
+                planCode={pendingConfirm.plan.code}
+                planName={pendingConfirm.plan.name}
+                coupon={pendingConfirm.coupon}
+                purchaseReference={pendingConfirm.reference}
+                totalPoints={pendingConfirm.points}
+                currentBalance={walletBalance?.paid_balance ?? 0}
+                onPaid={confirmPurchase}
+                onCancel={() => setPendingConfirm(null)}
+              />
             ) : (
               <div className="flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   disabled={checkingOut !== null}
-                  className="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-[#ececec] hover:bg-white/10 disabled:opacity-50"
+                  className="min-h-11 rounded-xl border border-[var(--lyco-sys-outline-variant)] px-4 text-sm text-[var(--lyco-sys-on-surface)] hover:bg-[var(--lyco-sys-hover)] disabled:opacity-50"
                   onClick={() => setPendingConfirm(null)}
                 >
                   取消
@@ -406,10 +493,10 @@ export function VpnPlansPage({
                 <button
                   type="button"
                   disabled={checkingOut !== null}
-                  className="min-h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#171717] hover:bg-white/90 disabled:opacity-50"
-                  onClick={() => void confirmPurchase()}
+                  className="min-h-11 rounded-xl bg-[var(--lyco-sys-primary)] px-4 text-sm font-semibold text-[var(--lyco-sys-on-primary)] hover:bg-[var(--lyco-sys-primary-hover)] disabled:opacity-50"
+                  onClick={() => void confirmPurchase().catch(() => {})}
                 >
-                  {checkingOut !== null ? "正在开通…" : "确认兑换"}
+                  {checkingOut !== null ? "正在开通…" : "确认余额开通"}
                 </button>
               </div>
             )}

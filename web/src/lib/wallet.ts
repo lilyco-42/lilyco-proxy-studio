@@ -62,10 +62,25 @@ export const wallet = {
   stripeCheck: (token: string, order: string) =>
     call<{ status: string }>(`${stripe}/orders/${encodeURIComponent(order)}/check`, token, {}),
   alipayTiers: () => call<{ topup_tiers_cny: number[] }>(alipay).then((r) => r.topup_tiers_cny),
-  alipayCheckout: (token: string, amount: number, reference: string) =>
-    call<{ order_no: string; payment_url: string }>(`${alipay}/intents`, token, {
-      product: "points_topup", amount_cny: amount, reference,
-    }),
+  alipayCheckout: (
+    token: string,
+    amount: number,
+    reference: string,
+    opts?: { mode?: "exact"; planName?: string; returnTo?: "plans" },
+  ) =>
+    call<{ order_no: string; payment_url: string; amount_fen?: number; points_credit?: number }>(
+      `${alipay}/intents`,
+      token,
+      {
+        product: "points_topup",
+        amount_cny: amount,
+        amount_fen: Math.round(amount * 100),
+        reference,
+        ...(opts?.mode ? { mode: opts.mode } : {}),
+        ...(opts?.planName ? { plan_name: opts.planName } : {}),
+        ...(opts?.returnTo ? { return_to: opts.returnTo } : {}),
+      },
+    ),
   alipayCheck: (token: string, order: string) =>
     call<{ status: string }>(`${alipay}/orders/${encodeURIComponent(order)}/check`, token, {}),
   afdianPacks: () => call<{ products: StripePack[] }>(afdian).then((r) => r.products),
@@ -76,9 +91,18 @@ export const wallet = {
   afdianCheck: (token: string, intent: string) =>
     call<{ status: string }>(`${afdian}/intents/${encodeURIComponent(intent)}/check`, token, {}),
   wechatInfo: () => call<{ configured: boolean; mode: string; points_per_cny: number; topup_tiers_fen: number[] }>(wechat),
-  wechatCheckout: (token: string, amountFen: number, reference: string) =>
+  wechatCheckout: (
+    token: string,
+    amountFen: number,
+    reference: string,
+    opts?: { mode?: "exact"; planName?: string },
+  ) =>
     call<WechatIntent>(`${wechat}/intents`, token, {
-      product: "points_topup", amount_fen: amountFen, reference,
+      product: "points_topup",
+      amount_fen: amountFen,
+      reference,
+      ...(opts?.mode ? { mode: opts.mode } : {}),
+      ...(opts?.planName ? { plan_name: opts.planName } : {}),
     }),
   wechatCheck: (token: string, order: string) =>
     call<{ status: string }>(`${wechat}/orders/${encodeURIComponent(order)}/check`, token, {}),
