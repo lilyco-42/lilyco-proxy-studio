@@ -6,12 +6,19 @@ import catalog from "./downloads-catalog.json" with { type: "json" };
 // Pre-compressed zstd/gzip streams are only attached when empirical savings >= 10%
 // (already-compressed binaries like ZIP/APK-deflate/DMG/EXE serve raw + HTTP Range resume).
 export const releases = new Map([
-  // Lilyco Link v0.9.9 (core R2-hosted binaries; legacy v0.9.8 route preserved)
+  // Lilyco Link v0.9.10 (core R2-hosted binaries; legacy v0.9.9 / v0.9.8 routes preserved)
   [
     "/downloads/lilyco-link-android.apk",
     {
-      key: "link/lilyco-link-0.9.9-android-arm64.apk",
-      filename: "lilyco-link-0.9.9-android-arm64.apk",
+      key: "link/lilyco-link-0.9.10-android-arm64.apk",
+      filename: "lilyco-link-0.9.10-android-arm64.apk",
+    },
+  ],
+  [
+    "/downloads/lilyco-link-0.9.10-android-arm64.apk",
+    {
+      key: "link/lilyco-link-0.9.10-android-arm64.apk",
+      filename: "lilyco-link-0.9.10-android-arm64.apk",
     },
   ],
   [
@@ -31,8 +38,8 @@ export const releases = new Map([
   [
     "/downloads/lilyco-link-windows-setup.exe",
     {
-      key: "link/lilyco-link-0.9.9-windows-amd64-setup.exe",
-      filename: "lilyco-link-0.9.9-windows-amd64-setup.exe",
+      key: "link/lilyco-link-0.9.10-windows-amd64-setup.exe",
+      filename: "lilyco-link-0.9.10-windows-amd64-setup.exe",
     },
   ],
   [
@@ -45,15 +52,15 @@ export const releases = new Map([
   [
     "/downloads/lilyco-link-linux.deb",
     {
-      key: "link/lilyco-link-0.9.9-linux-amd64.deb",
-      filename: "lilyco-link-0.9.9-linux-amd64.deb",
+      key: "link/lilyco-link-0.9.10-linux-amd64.deb",
+      filename: "lilyco-link-0.9.10-linux-amd64.deb",
     },
   ],
   [
     "/downloads/lilyco-link-SHA256SUMS.txt",
     {
-      key: "link/Lilyco-Link-0.9.9-SHA256SUMS.txt",
-      filename: "Lilyco-Link-0.9.9-SHA256SUMS.txt",
+      key: "link/Lilyco-Link-0.9.10-SHA256SUMS.txt",
+      filename: "Lilyco-Link-0.9.10-SHA256SUMS.txt",
     },
   ],
   // Lilyco App v0.5.2 (core R2-hosted binaries; legacy v0.5.0 route preserved)

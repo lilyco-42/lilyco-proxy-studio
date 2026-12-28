@@ -145,7 +145,7 @@ export default {
           .replace(/<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="https://lilyco42.top/setup/">');
       } else if (downloadsPage) {
         const t = "Lilyco 官方资源下载中心 · Android / Windows / macOS / Linux 客户端与 Lilyco Link 一键代理";
-        const d = "官方下载 Lilyco App v0.5.2（手机/桌面端悬浮歌词）与 Lilyco Link v0.9.9 一键代理客户端，国内自动分流夸克网盘满速下载，海外提供 R2 与 GitHub 直链。";
+        const d = "官方下载 Lilyco App v0.5.2（手机/桌面端悬浮歌词）与 Lilyco Link v0.9.10 一键代理客户端，国内自动分流夸克网盘满速下载，海外提供 R2 与 GitHub 直链。";
         body = body
           .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
           .replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://lilyco42.top/downloads/">')

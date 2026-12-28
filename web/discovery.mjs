@@ -118,7 +118,7 @@ const GUIDES = [
       "土耳其、尼日利亚的“白菜价”时代已经结束，Steam 土区与阿区也已全面美元化。本文基于 2026 年 12 月实时汇率（1 USD ≈ ¥6.69，1 USD ≈ 161.9 JPY，1 USD ≈ 64.1 PHP）与 Steam 官方 API 实测价格，帮你一眼看清 ChatGPT、Claude、Gemini 与 Steam 真正最省钱的地区（如菲律宾 Plus ¥104/月、日区全线省 7-10%）和对应低风控节点选法。",
     ctas: [
       { label: "¥14.9 尝鲜日本 87ms 低风控节点（8 折码 WELCOME20）→", href: "/#/vpn/plans?coupon=WELCOME20", primary: true },
-      { label: "下载 Lilyco Link v0.9.9 一键客户端", href: "/downloads/" },
+      { label: "下载 Lilyco Link v0.9.10 一键客户端", href: "/downloads/" },
       { label: "查看 AI 专线 1 分钟使用教程", href: "/guides/ai-proxy/" },
     ],
     sections: [
@@ -265,7 +265,7 @@ const GUIDES = [
     slug: "lilyco-app",
     title: "Lilyco App & Lilyco Link 官方客户端下载指南（Android / Windows / macOS / Linux）",
     description:
-      "Lilyco 官方全平台客户端下载与安装指南：含 Lilyco App v0.5.2（Android 手机端与全平台桌面端，内置悬浮歌词与自动更新）及 Lilyco Link v0.9.9 一键代理客户端，提供国内夸克网盘满速与海外直链双通道。",
+      "Lilyco 官方全平台客户端下载与安装指南：含 Lilyco App v0.5.2（Android 手机端与全平台桌面端，内置悬浮歌词与自动更新）及 Lilyco Link v0.9.10 一键代理客户端，提供国内夸克网盘满速与海外直链双通道。",
     keywords:
       "Lilyco App 下载,Lilyco Android APK,Lilyco 桌面端,Lilyco Link 下载,Windows MSI,Linux AppImage,夸克网盘满速下载",
     h1: "Lilyco App & Lilyco Link 全平台官方客户端下载与安装指南",
@@ -281,7 +281,7 @@ const GUIDES = [
         h2: "两款客户端该怎么选？",
         items: [
           "Lilyco App（v0.5.2）：适合日常看漫画、听音乐、用 AI 绘图与管理账号。内置 Android 5 Tab 原生导航、手机/桌面悬浮歌词、原图直存相册、系统托盘与应用内自动更新。",
-          "Lilyco Link（v0.9.9）：专门用于 AI 加速与海外网络访问的一键代理客户端（基于 FlClash）。登录 Lilyco 账号即自动同步订阅节点，一键开启加速，新手无需折腾任何配置。",
+          "Lilyco Link（v0.9.10）：专门用于 AI 加速与海外网络访问的一键代理客户端（基于 FlClash）。登录 Lilyco 账号即自动同步订阅节点，一键开启加速，新手无需折腾任何配置。",
         ],
       },
     ],
@@ -523,7 +523,7 @@ const GUIDES = [
       },
       {
         q: "不会手动改 Clash 规则怎么办？",
-        a: "使用 Lilyco 订阅或直接下载 Lilyco Link v0.9.9 客户端登录，AI 与商店支付分流规则已默认配置完毕，无需手动写一行 YAML。",
+        a: "使用 Lilyco 订阅或直接下载 Lilyco Link v0.9.10 客户端登录，AI 与商店支付分流规则已默认配置完毕，无需手动写一行 YAML。",
       },
     ],
   },
@@ -563,7 +563,7 @@ const GUIDES = [
     faqs: [
       {
         q: "这套分流规则支持哪些客户端？",
-        a: "全面兼容 Clash Verge Rev、FlClash、Mihomo Party、Lilyco Link v0.9.9、Shadowrocket 与 sing-box。",
+        a: "全面兼容 Clash Verge Rev、FlClash、Mihomo Party、Lilyco Link v0.9.10、Shadowrocket 与 sing-box。",
       },
       {
         q: "开启后访问百度、B 站或下载国内镜像会走代理流量吗？",
