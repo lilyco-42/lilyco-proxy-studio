@@ -173,6 +173,22 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
         </p>
       </div>
       <PlanBalance signedIn={!!subToken} membership balance={ecoPoints} />
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--lyco-sys-accent)] bg-[var(--lyco-sys-accent-container)] px-4 py-3.5 text-sm text-[var(--lyco-sys-on-accent-container)]">
+        <div>
+          <p className="font-semibold">
+            同时需要 ChatGPT / Claude / 海外漫画图床加速？
+          </p>
+          <p className="mt-0.5 text-xs opacity-90">
+            新客专享 ¥1.9 体验 3 天日本 87ms 真 AI 专线（10GB），微信 / 支付宝扫码 10 秒开通，满意再买月卡自动享 8 折。
+          </p>
+        </div>
+        <a
+          href="#/vpn/plans?plan=trial_3d"
+          className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-[var(--lyco-sys-primary)] px-4 text-xs font-semibold text-[var(--lyco-sys-on-primary)] no-underline"
+        >
+          ¥1.9 体验 AI 专线 →
+        </a>
+      </section>
       <StorefrontShelf
         subToken={subToken}
         walletStatus={walletStatus}

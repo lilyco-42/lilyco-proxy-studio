@@ -231,10 +231,25 @@ export function EmailAccountAccess({
             ? "请填写原账号绑定的邮箱。验证后在账号中心设置新密码。使用其他邮箱可能会创建新账号。"
             : "验证邮箱即可登录 Lilyco 账号，首次使用此邮箱会创建账户。";
 
+  const intendedPlan = params.get("plan") ?? "";
+  const intendedPlanBanner =
+    intendedPlan === "trial_3d"
+      ? "登录或 10 秒免费注册后，将自动弹出「AI 专线 3 天体验卡 · ¥1.9」微信/支付宝扫码支付，付款即自动开通。"
+      : intendedPlan
+        ? "登录或免费注册后，将自动回到已选套餐并享新客首单 8 折（WELCOME20），微信/支付宝一步扫码即刻开通。"
+        : params.get("from") === "vpn"
+          ? "登录或免费注册后，即可 ¥1.9 体验 3 天真 AI 专线或首单 8 折扫码直购套餐。"
+          : "";
+
   return (
     <Card className="mx-auto max-w-xl">
       <CardHeader title={title} description={description} />
       <CardContent>
+        {intendedPlanBanner && (
+          <div className="mb-4 rounded-xl border border-[var(--lyco-sys-accent)] bg-[var(--lyco-sys-accent-container)] px-3.5 py-2.5 text-xs font-medium text-[var(--lyco-sys-on-accent-container)]">
+            {intendedPlanBanner}
+          </div>
+        )}
         <div className={tabListClass} role="tablist" aria-label="账号访问方式">
           {([
             ["password", "密码登录"],

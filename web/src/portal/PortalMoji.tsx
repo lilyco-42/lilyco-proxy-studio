@@ -9,7 +9,6 @@ import {
   Moon,
   PanelsTopLeft,
   Search,
-  ShieldAlert,
   Smartphone,
   Sparkle,
   Sparkles,
@@ -339,19 +338,23 @@ export function PortalMoji({
       <section
         className="lm-cn-bar"
         role="region"
-        aria-label={t.cn_warn_badge}
+        aria-label={state.language === "zh" ? "新客体验优惠" : "New user trial offer"}
       >
         <div className="lm-cn-bar-text">
-          <ShieldAlert size={14} aria-hidden className="lm-cn-bar-icon" />
-          <span>{t.cn_warn_bar}</span>
+          <Zap size={14} aria-hidden className="lm-cn-bar-icon" />
+          <span>
+            {state.language === "zh"
+              ? "新客破冰专享：¥1.9 体验 3 天真 AI 专线（日本 87ms + 美国 · 10GB），满意再买月卡自动享 8 折，微信 / 支付宝扫码 10 秒开通。"
+              : "New-user offer: try 3 days of real AI Proxy (Japan 87ms + US · 10GB) for ¥1.9, then get 20% off your first monthly plan automatically."}
+          </span>
         </div>
-        <button
-          type="button"
+        <a
+          href="/#/vpn/plans?plan=trial_3d"
+          data-ly-journey=""
           className="lm-cn-bar-btn"
-          onClick={() => setCnWarnOpen(true)}
         >
-          {t.cn_warn_bar_btn}
-        </button>
+          {state.language === "zh" ? "¥1.9 立即体验 →" : "Try for ¥1.9 →"}
+        </a>
       </section>
 
       <section className="lyco-studio-hero lm-hero">
@@ -362,8 +365,15 @@ export function PortalMoji({
         <h1 className="lyco-studio-headline">{t.lead}</h1>
         <p className="lyco-studio-lead">{t.intro}</p>
         <div className="lm-hero-actions">
-          <StudioButton href="/#/vpn/plans" data-ly-journey="">
+          <StudioButton href="/#/vpn/plans?plan=trial_3d" data-ly-journey="">
             {t.hero_ai_cta}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="/#/vpn/plans"
+            data-ly-journey=""
+          >
+            {state.language === "zh" ? "查看 8 折套餐" : "All Plans (20% Off)"}
           </StudioButton>
           <StudioButton
             variant="tonal"
@@ -418,8 +428,8 @@ export function PortalMoji({
           {(
             [
               {
-                primaryHref: "/#/vpn/plans",
-                secondaryHref: "/setup/",
+                primaryHref: "/#/vpn/plans?plan=trial_3d",
+                secondaryHref: "/#/vpn/plans",
                 guideHref: "/guides/ai-proxy/",
                 external: false,
               },

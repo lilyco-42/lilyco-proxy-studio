@@ -16,8 +16,19 @@ export type WalletStatus = {
   wechat?: boolean;
 };
 
-export type WalletQuote = { amount_fen: number; points: number };
-export type WalletBalance = { balance: number; paid_balance: number; bonus_balance: number };
+export type WalletQuote = {
+  amount_fen: number;
+  points: number;
+  trial_used?: boolean;
+  coupon_skipped?: boolean;
+};
+export type WalletBalance = {
+  balance: number;
+  paid_balance: number;
+  bonus_balance: number;
+  paid_vpn_orders?: number;
+  trial_used?: boolean;
+};
 export type StripePack = { product: string; price_cny: number; points_credit: number };
 export type WechatTier = { product: string; name: string; price_fen: number; points_credit: number };
 export type WechatIntent = { order_no: string; code_url: string; amount_fen: number; points_credit: number };

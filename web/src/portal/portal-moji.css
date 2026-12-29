@@ -100,45 +100,49 @@
   padding-block-start: clamp(4px, 1.5vw, 12px);
 }
 
-/* Mainland China compliance warning bar & modal */
+/* Top trial offer strip & footer-triggered compliance modal */
 .lm-cn-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
-  padding: 7px 12px;
+  gap: 8px 12px;
+  padding: 9px 14px;
   border-radius: var(--lyco-sys-corner-md, 12px);
-  border: 1px solid var(--lyco-sys-outline-card);
-  background: var(--lyco-sys-surface-elevated);
-  color: var(--lyco-sys-on-surface-variant);
-  font-size: 12px;
+  border: 1px solid var(--lyco-sys-accent, var(--lyco-sys-outline-card));
+  background: var(--lyco-sys-accent-container, var(--lyco-sys-surface-elevated));
+  color: var(--lyco-sys-on-accent-container, var(--lyco-sys-on-surface));
+  font-size: 13px;
   line-height: 1.45;
 }
 
 .lm-cn-bar-text {
   display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  flex: 1 1 220px;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
   min-inline-size: 0;
+  font-weight: 500;
 }
 
 .lm-cn-bar-icon {
   flex-shrink: 0;
-  margin-block-start: 1px;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 .lm-cn-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  min-block-size: 28px;
-  padding: 3px 10px;
+  min-block-size: 32px;
+  padding: 4px 14px;
   border-radius: 999px;
-  border: 1px solid var(--lyco-sys-outline-card);
-  background: transparent;
-  color: var(--lyco-sys-on-surface);
-  font: 500 12px / 1.2 var(--lyco-sys-font-sans);
+  border: none;
+  background: var(--lyco-sys-primary);
+  color: var(--lyco-sys-on-primary);
+  font: 600 12px / 1.2 var(--lyco-sys-font-sans);
+  text-decoration: none;
   cursor: pointer;
 }
 

@@ -151,9 +151,17 @@ export function HomePage({
             return;
           }
           const from = params.get("from");
+          const intendedPlan = params.get("plan");
+          if (intendedPlan) {
+            try {
+              sessionStorage.setItem("lilyco_intent_plan_v1", intendedPlan);
+            } catch {
+              /* ignore */
+            }
+          }
           const target = from === "wallet" ? "/wallet" : from === "memberships" ? "/memberships"
             : from === "vpn" ? "/vpn/plans" : (from === "resources" || from === "password") ? "/resources" : "/home";
-          window.history.replaceState(null, "", "/#/home");
+          window.history.replaceState(null, "", target === "/vpn/plans" && intendedPlan ? `/#/vpn/plans?plan=${encodeURIComponent(intendedPlan)}` : "/#/home");
           if (target !== "/home") onNavigate(target);
           setAccountPage(false);
         }}
@@ -306,11 +314,41 @@ export function HomePage({
         >
           <span className="font-medium">{alertMessage}</span>
           <a
-            href="#/vpn/plans"
+            href={isExpiredOrExhausted ? "#/vpn/plans?coupon=BACK70" : "#/vpn/plans?coupon=RENEW85"}
             className="inline-flex min-h-9 items-center rounded-full bg-[var(--lyco-sys-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--lyco-sys-on-primary)] no-underline"
           >
-            立即续费 →
+            {isExpiredOrExhausted ? "老客 7 折立即续费 →" : "提前 85 折续费 →"}
           </a>
+        </div>
+      )}
+      {!isRunning && !isExpiredOrExhausted && (
+        <div
+          role="region"
+          aria-label="新客 AI 专线体验优惠"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--lyco-sys-accent)] bg-[var(--lyco-sys-accent-container)] px-5 py-4 text-sm text-[var(--lyco-sys-on-accent-container)]"
+        >
+          <div>
+            <p className="font-semibold">
+              新客专享：¥1.9 体验 3 天真 AI 专线（10GB · 日本 87ms + 美国）
+            </p>
+            <p className="mt-0.5 text-xs opacity-90">
+              先用一杯矿泉水价实测 ChatGPT / Claude / Gemini / Cursor 秒连速度，微信/支付宝一步扫码 10 秒开通；满意再买月卡自动享 8 折！
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="#/vpn/plans?plan=trial_3d"
+              className="inline-flex min-h-10 items-center rounded-full bg-[var(--lyco-sys-primary)] px-4 text-xs font-semibold text-[var(--lyco-sys-on-primary)] no-underline"
+            >
+              ¥1.9 立即体验 →
+            </a>
+            <a
+              href="#/vpn/plans"
+              className="inline-flex min-h-10 items-center rounded-full border border-current/25 px-3.5 text-xs font-medium text-current no-underline"
+            >
+              查看 8 折月卡
+            </a>
+          </div>
         </div>
       )}
       {/* Studio Hero Card */}

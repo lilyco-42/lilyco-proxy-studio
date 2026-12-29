@@ -25,6 +25,31 @@ function readQueryParam(name: string): string {
   return (new URLSearchParams(hashQuery).get(name) ?? "").trim();
 }
 
+export const INTENT_PLAN_STORAGE_KEY = "lilyco_intent_plan_v1";
+
+function consumeIntendedPlan(): string {
+  const fromUrl = readQueryParam("plan");
+  if (fromUrl) return fromUrl;
+  try {
+    const saved = sessionStorage.getItem(INTENT_PLAN_STORAGE_KEY) ?? "";
+    if (saved) {
+      sessionStorage.removeItem(INTENT_PLAN_STORAGE_KEY);
+      return saved.trim();
+    }
+  } catch {
+    /* ignore */
+  }
+  return "";
+}
+
+function saveIntendedPlan(code: string) {
+  try {
+    sessionStorage.setItem(INTENT_PLAN_STORAGE_KEY, code);
+  } catch {
+    /* ignore */
+  }
+}
+
 interface VpnPlansPageProps {
   subToken: string;
   plans: PlanRecord[];
@@ -57,6 +82,7 @@ export function VpnPlansPage({
   const [couponCheck, setCouponCheck] = useState<CouponCheck | null>(null);
   const couponRequest = useRef(0);
   const autoAppliedCoupon = useRef(false);
+  const autoOpenedPlan = useRef(false);
   const resumedAlipay = useRef(false);
   const [checkingOut, setCheckingOut] = useState<number | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<{
@@ -113,13 +139,21 @@ export function VpnPlansPage({
     [canQuote, couponCode, plans, subToken],
   );
 
-  // Auto-apply `?coupon=BACK70` when landing from recall email or promo link.
+  // Auto-apply explicit `?coupon=...` OR default `WELCOME20` for first-time buyers.
   useEffect(() => {
-    if (autoAppliedCoupon.current || !couponCode || !plans.length) return;
+    if (autoAppliedCoupon.current || !plans.length) return;
     if (showWallet && !canQuote) return;
-    autoAppliedCoupon.current = true;
-    void handleCheckCoupon(couponCode);
-  }, [canQuote, couponCode, handleCheckCoupon, plans.length]);
+    if (couponCode) {
+      autoAppliedCoupon.current = true;
+      void handleCheckCoupon(couponCode);
+      return;
+    }
+    if (subToken && walletBalance && walletBalance.paid_vpn_orders === 0) {
+      autoAppliedCoupon.current = true;
+      setCouponInput("WELCOME20");
+      void handleCheckCoupon("WELCOME20");
+    }
+  }, [canQuote, couponCode, handleCheckCoupon, plans.length, subToken, walletBalance]);
 
   // Auto-complete plan purchase if the user returned from an Alipay redirect.
   useEffect(() => {
@@ -173,10 +207,15 @@ export function VpnPlansPage({
     })();
   }, [onRefresh, refreshWallet, subToken]);
 
-  const handleCheckout = async (plan: PlanRecord) => {
+  const handleCheckout = useCallback(async (plan: PlanRecord) => {
     if (!subToken) {
-      toast.info("请先登录或注册 Lilyco 账号后再开通套餐");
-      location.assign("/account/?from=vpn");
+      saveIntendedPlan(plan.code);
+      toast.info("登录或 10 秒免费注册后，将自动弹出扫码支付");
+      location.assign(`/account/?from=vpn&plan=${encodeURIComponent(plan.code)}`);
+      return;
+    }
+    if (plan.code === "trial_3d" && walletBalance?.trial_used) {
+      toast.info("每个账号限体验 1 次 3 天体验卡，请直接选用下方 8 折月卡或季卡");
       return;
     }
     if (showWallet && !canQuote) {
@@ -190,7 +229,7 @@ export function VpnPlansPage({
     setCheckingOut(plan.id);
     try {
       if (showWallet) {
-        const coupon = couponCode;
+        const coupon = plan.code === "trial_3d" ? "" : couponCode;
         const key = `${plan.code}:${coupon}`;
         if (checkoutAttempt.current?.key !== key) {
           const quote = await wallet.price(subToken, plan.code, coupon);
@@ -214,7 +253,21 @@ export function VpnPlansPage({
     } finally {
       setCheckingOut(null);
     }
-  };
+  }, [canQuote, couponCode, subToken, walletBalance?.trial_used, walletError]);
+
+  // If user arrived with `?plan=trial_3d` (or returned from `/account/?from=vpn&plan=...`),
+  // automatically open checkout modal once signed in & wallet balance is ready.
+  useEffect(() => {
+    if (autoOpenedPlan.current || !subToken || !plans.length || !canQuote) return;
+    if (pendingConfirm || checkingOut !== null) return;
+    const targetCode = consumeIntendedPlan();
+    if (!targetCode) return;
+    const match = plans.find((p) => p.code === targetCode);
+    if (!match) return;
+    if (match.code === "trial_3d" && walletBalance?.trial_used) return;
+    autoOpenedPlan.current = true;
+    void handleCheckout(match);
+  }, [canQuote, checkingOut, handleCheckout, pendingConfirm, plans, subToken, walletBalance?.trial_used]);
 
   const confirmPurchase = async () => {
     if (!pendingConfirm) return;
@@ -250,10 +303,10 @@ export function VpnPlansPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-[var(--lyco-sys-on-surface)]">
-            选择适合你的方案
+            选择适合你的 AI 专线方案
           </h2>
           <p className="mt-1 text-sm text-[var(--lyco-sys-on-surface-variant)]">
-            支持微信 / 支付宝一步扫码直购，付款即自动开通；每次购买生成独立订阅，互不覆盖。
+            新客可先 ¥1.9 体验 3 天真 AI 专线（日本 87ms + 美国），满意再买月卡立享首单 8 折；微信 / 支付宝一步扫码，10 秒自动开通。
           </p>
         </div>
         <form
@@ -357,12 +410,19 @@ export function VpnPlansPage({
       ) : (
         <PlanTierGrid>
           {plans.map((plan) => {
+            const isTrial = plan.code === "trial_3d";
+            const trialUsed = isTrial && Boolean(walletBalance?.trial_used);
             const walletQuote =
-              couponCheck?.status === "wallet"
+              !isTrial && couponCheck?.status === "wallet"
                 ? couponCheck.quotes[plan.code]
                 : undefined;
             const couponPreview =
-              couponCheck?.status === "legacy" ? couponCheck.coupon : null;
+              !isTrial && couponCheck?.status === "legacy"
+                ? couponCheck.coupon
+                : null;
+            // Show first-order 20% off preview for logged-out visitors too (except ¥1.9 trial).
+            const guestWelcomePrice =
+              !subToken && !isTrial ? Number((plan.price_cny * 0.8).toFixed(2)) : null;
             const discountedPrice = walletQuote
               ? walletQuote.amount_fen / 100
               : couponPreview
@@ -375,14 +435,24 @@ export function VpnPlansPage({
                       0.01,
                       plan.price_cny * (1 - couponPreview.discount_value / 100),
                     )
-                : null;
+                : guestWelcomePrice;
 
             return (
               <PlanTierCard
                 key={plan.id}
                 title={plan.name}
-                featured={plan.featured}
-                badge={plan.featured ? "主推" : undefined}
+                featured={plan.featured || (isTrial && !trialUsed && (!subToken || walletBalance?.paid_vpn_orders === 0))}
+                badge={
+                  isTrial
+                    ? trialUsed
+                      ? "已体验"
+                      : "新客破冰 · 限 1 次"
+                    : plan.featured
+                      ? "主推爆款"
+                      : guestWelcomePrice !== null
+                        ? "新客首单 8 折"
+                        : undefined
+                }
                 description={plan.tagline}
                 price={
                   discountedPrice !== null
@@ -394,9 +464,13 @@ export function VpnPlansPage({
                 }
                 period={"/ " + plan.duration_days + " 天"}
                 note={
-                  walletQuote
-                    ? "折后 " + walletQuote.points + " 积分 · 支持微信/支付宝直购"
-                    : "支持微信扫码 / 支付宝一步直购"
+                  isTrial
+                    ? "19 积分 · 微信/支付宝扫码 10 秒开通（不含续费扣款）"
+                    : walletQuote
+                      ? "已自动享 8 折（" + walletQuote.points + " 积分）· 扫码一步直购"
+                      : guestWelcomePrice !== null
+                        ? "登录自动享新客 8 折 WELCOME20 · 扫码一步直购"
+                        : "支持微信扫码 / 支付宝一步直购"
                 }
                 features={[
                   "流量额度 " + plan.traffic_gb + " GB",
@@ -404,21 +478,35 @@ export function VpnPlansPage({
                     (plan.speed_limit_mbps === 0
                       ? "不限速"
                       : plan.speed_limit_mbps + " Mbps"),
-                  "日本 87ms + 美国低风控节点 · AI & Steam 分流",
+                  isTrial
+                    ? "全量解锁日本 87ms + 美国 AI 专线 · 实测 ChatGPT / Claude / Gemini"
+                    : "日本 87ms + 美国低风控节点 · AI & Steam 分流",
                 ]}
                 action={
                   showWallet && !subToken ? (
-                    <a href="/account/?from=vpn">登录 / 注册后开通</a>
+                    <a
+                      href={`/account/?from=vpn&plan=${encodeURIComponent(plan.code)}`}
+                      onClick={() => saveIntendedPlan(plan.code)}
+                    >
+                      {isTrial ? "¥1.9 立即体验 →" : "登录享 8 折直购 →"}
+                    </a>
                   ) : (
                     <button
                       type="button"
                       disabled={
+                        trialUsed ||
                         checkingOut !== null ||
                         couponCheck?.status === "checking"
                       }
                       onClick={() => void handleCheckout(plan)}
                     >
-                      {checkingOut === plan.id ? "处理中…" : "立即开通"}
+                      {trialUsed
+                        ? "已体验过（限 1 次）"
+                        : checkingOut === plan.id
+                          ? "处理中…"
+                          : isTrial
+                            ? "¥1.9 微信/支付宝体验"
+                            : "立即开通"}
                     </button>
                   )
                 }
