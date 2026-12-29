@@ -48,7 +48,15 @@ pub(super) fn identity(store: &Store, raw: &str, now: i64) -> Result<Option<Iden
             "SELECT i.subject FROM resource_sessions s JOIN resource_identities i USING(user_id)
              JOIN users u ON u.id=s.user_id WHERE u.enabled=1 AND s.token_hash=?1 AND s.expires_at>?2",
             params![digest(raw), now],
-            |r| Ok(Identity { id: r.get(0)?, owner_id: None }),
+            |r| {
+                Ok(Identity {
+                    id: r.get(0)?,
+                    owner_id: None,
+                    sub_token: None,
+                    username: None,
+                    email: None,
+                })
+            },
         )
         .optional()?)
 }
@@ -93,7 +101,7 @@ pub(super) fn code(
         "INSERT INTO resource_codes(code_hash,session_hash,client_id,challenge,expires_at)
          SELECT ?1,s.token_hash,?2,?3,?4 FROM resource_sessions s JOIN users u ON u.id=s.user_id
          WHERE s.token_hash=?5 AND s.expires_at>?6 AND u.enabled=1
-         AND (?2!='issuer' OR NOT (u.username='demo' AND u.email='demo@lilyco.dev'))",
+         AND ((?2!='issuer' AND ?2!='cursor-desktop') OR NOT (u.username='demo' AND u.email='demo@lilyco.dev'))",
         params![
             digest(&raw),
             client_id,
@@ -119,7 +127,8 @@ pub(super) fn exchange(
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let identity = tx
         .query_row(
-            "SELECT i.subject,s.user_id FROM resource_codes c
+            "SELECT i.subject,s.user_id,u.sub_token,COALESCE(u.username,''),COALESCE(u.email,'')
+             FROM resource_codes c
              JOIN resource_sessions s ON s.token_hash=c.session_hash
              JOIN resource_identities i ON i.user_id=s.user_id
              JOIN users u ON u.id=s.user_id
@@ -127,6 +136,9 @@ pub(super) fn exchange(
                AND c.expires_at>?4 AND s.expires_at>?4",
             params![hash, client_id, challenge, now],
             |r| {
+                let is_desktop = client_id == "cursor-desktop";
+                let username: String = r.get(3)?;
+                let email: String = r.get(4)?;
                 Ok(Identity {
                     id: r.get(0)?,
                     owner_id: if client_id == "issuer" {
@@ -134,6 +146,9 @@ pub(super) fn exchange(
                     } else {
                         None
                     },
+                    sub_token: is_desktop.then(|| r.get(2)).transpose()?,
+                    username: (is_desktop && !username.trim().is_empty()).then_some(username),
+                    email: (is_desktop && !email.trim().is_empty()).then_some(email),
                 })
             },
         )

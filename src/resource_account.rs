@@ -26,6 +26,8 @@ struct Policy {
     origin: String,
     session_seconds: i64,
     code_seconds: i64,
+    #[serde(default)]
+    desktop_clients: Vec<String>,
     callbacks: BTreeMap<String, String>,
 }
 
@@ -77,6 +79,13 @@ pub(crate) struct Identity {
     // Only the issuer uses this key to recover its established D1/R2 subject.
     #[serde(skip_serializing_if = "Option::is_none")]
     owner_id: Option<i64>,
+    // Only RFC 8252 loopback native desktop clients (PKCE S256) receive subscriber credentials.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sub_token: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    username: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    email: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -85,6 +94,8 @@ pub(crate) struct AuthorizeRequest {
     client_id: String,
     state: String,
     code_challenge: String,
+    #[serde(default)]
+    redirect_uri: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -206,8 +217,40 @@ pub(crate) async fn logout(
         .into_response())
 }
 
+fn resolve_callback(
+    policy: &Policy,
+    client_id: &str,
+    redirect_uri: Option<&str>,
+) -> Option<String> {
+    if let Some(fixed) = policy.callbacks.get(client_id) {
+        return redirect_uri.is_none().then(|| fixed.clone());
+    }
+    if !policy.desktop_clients.iter().any(|c| c == client_id) {
+        return None;
+    }
+    let parsed = reqwest::Url::parse(redirect_uri?).ok()?;
+    if parsed.scheme() != "http"
+        || parsed.host_str() != Some("127.0.0.1")
+        || parsed.path() != "/api/v1/cloud/oauth/callback"
+        || parsed.query().is_some()
+        || parsed.fragment().is_some()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return None;
+    }
+    let port = parsed.port()?;
+    if port < 1024 {
+        return None;
+    }
+    Some(format!(
+        "http://127.0.0.1:{port}/api/v1/cloud/oauth/callback"
+    ))
+}
+
 #[utoipa::path(get, path = "/api/v1/account/authorize", params(
-    ("client_id" = String, Query), ("state" = String, Query), ("code_challenge" = String, Query)
+    ("client_id" = String, Query), ("state" = String, Query), ("code_challenge" = String, Query),
+    ("redirect_uri" = Option<String>, Query)
 ), responses((status = 303), (status = 400)))]
 pub(crate) async fn authorize(
     State(st): State<AppState>,
@@ -215,9 +258,7 @@ pub(crate) async fn authorize(
     Query(body): Query<AuthorizeRequest>,
 ) -> Result<Redirect, AccountError> {
     let policy = policy()?;
-    let callback = policy
-        .callbacks
-        .get(&body.client_id)
+    let callback = resolve_callback(policy, &body.client_id, body.redirect_uri.as_deref())
         .ok_or(AccountError::InvalidRequest)?;
     if !urlsafe(&body.state, 32) || !secret(&body.code_challenge) {
         return Err(AccountError::InvalidRequest);
@@ -238,11 +279,15 @@ pub(crate) async fn authorize(
     }
     let mut login = reqwest::Url::parse(&policy.origin).map_err(|_| AccountError::Unavailable)?;
     login.set_path("/account/");
-    login
-        .query_pairs_mut()
-        .append_pair("client_id", &body.client_id)
-        .append_pair("state", &body.state)
-        .append_pair("code_challenge", &body.code_challenge);
+    {
+        let mut qp = login.query_pairs_mut();
+        qp.append_pair("client_id", &body.client_id)
+            .append_pair("state", &body.state)
+            .append_pair("code_challenge", &body.code_challenge);
+        if policy.desktop_clients.iter().any(|c| c == &body.client_id) {
+            qp.append_pair("redirect_uri", &callback);
+        }
+    }
     Ok(Redirect::to(login.as_str()))
 }
 
@@ -252,10 +297,10 @@ pub(crate) async fn exchange(
     State(st): State<AppState>,
     Json(body): Json<ExchangeRequest>,
 ) -> Result<Json<Identity>, AccountError> {
-    if !policy()?.callbacks.contains_key(&body.client_id)
-        || !secret(&body.code)
-        || !urlsafe(&body.code_verifier, 43)
-    {
+    let policy = policy()?;
+    let known_client = policy.callbacks.contains_key(&body.client_id)
+        || policy.desktop_clients.iter().any(|c| c == &body.client_id);
+    if !known_client || !secret(&body.code) || !urlsafe(&body.code_verifier, 43) {
         return Err(AccountError::InvalidRequest);
     }
     let challenge = URL_SAFE_NO_PAD.encode(digest(&body.code_verifier));
