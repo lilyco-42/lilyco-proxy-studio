@@ -109,7 +109,7 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-theme-card:hover,.cur-theme-card.active{border-color:var(--acc);background:var(--surface)}
 .cur-theme-card.active{box-shadow:0 0 0 2px rgba(234,88,12,.22)}
 .cur-theme-card canvas{width:40px;height:40px;border-radius:9px;border:1px solid var(--bd);background:#fff;flex-shrink:0;image-rendering:pixelated}
-.cur-theme-card b{display:block;font-size:12.5px;line-height:1.25}
+.cur-theme-card b{display:block;font-size:12.5px;line-height:1.25;padding-right:46px}
 .cur-theme-card span{display:block;font-size:11px;color:var(--sub);line-height:1.3}
 .cur-tier-tag{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,.16);color:#047857}
 .cur-tier-tag.pro{background:var(--acc-bg);color:var(--acc-fg)}
@@ -135,8 +135,8 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-guide-pane.active{display:block}
 .cur-step-list{margin:8px 0 10px;padding-left:20px}
 .cur-step-list li{margin-bottom:6px}
-.cur-cmd-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:var(--muted);border:1px solid var(--bd);margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;overflow-x:auto}
-.cur-cmd-box code{white-space:pre;color:var(--fg)}
+.cur-cmd-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:var(--muted);border:1px solid var(--bd);margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.cur-cmd-box code{white-space:pre;overflow-x:auto;min-width:0;flex:1;color:var(--fg)}
 .cur-copy-btn{flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);font-size:11.5px;font-weight:700;cursor:pointer}
 .cur-copy-btn:hover{border-color:var(--acc);color:var(--acc)}
 @media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.cur-guide-card{padding:12px}}
