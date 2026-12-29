@@ -2,11 +2,13 @@
 // Wrapped in the unified 2x.nz-inspired hub shell. Zero proxy mentions, 100% local processing.
 
 import { renderHubShell } from "./hub-shell.mjs";
-import { getCursorCodecInlineJs } from "./cursor-codec.mjs";
+import { CURSOR_STUDIO_CONFIG, getCursorCodecInlineJs } from "./cursor-codec.mjs";
 import { getCursorThemesInlineJs } from "./cursor-themes.mjs";
 
+const DESKTOP_REL = CURSOR_STUDIO_CONFIG.desktop;
+
 const TOOL_CARDS = [
-  { id: "cursor", cat: "image", ic: "🐾", name: "宠物/OC 鼠标指针制作", desc: "上传宠物或原创透明图，精准设点击热区、网页实时试滑，一键导出 Windows (.cur/.ani+Install.inf) 与 Linux Xcursor (.tar.gz) 双端主题包。" },
+  { id: "cursor", cat: "image", ic: "🐾", name: "宠物/OC 鼠标主题商店 & 制作器", desc: "内置 10 套原创动态皮肤商店（含 Google AI 96px 超清萌宠），支持自定义传图、双端导出，并附 Windows MSI / Linux AppImage 一键切换桌面端与教程。" },
   { id: "cover", cat: "image", ic: "🎨", name: "封面生成器", desc: "自由组合文字、角标与配色/底图，实时导出 3:4 小红书、16:9 B站与 1:1 封面。" },
   { id: "bili", cat: "rankvideo", ic: "📺", name: "B站封面提取", desc: "输入 B 站视频链接或 BV 号，一键获取超高清未裁剪原图封面与四维数据。" },
   { id: "tier", cat: "rankvideo", ic: "🏆", name: "从夯到拉", desc: "上传图片或文字卡拖入不同梯队，按自己的标准排出一张可保存的高清分级长图。" },
@@ -120,7 +122,24 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .pay-tier.active{border-color:var(--acc);background:var(--surface);box-shadow:0 0 0 2px rgba(234,88,12,.2)}
 .pay-tier b{display:block;font-size:16px;color:var(--acc)}
 .pay-tier span{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
-@media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cur-cat-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cur-cat-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--bd);background:var(--surface);color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;transition:.14s}
+.cur-cat-btn.active{background:var(--fg);color:var(--bg);border-color:transparent}
+.cur-theme-card img.cur-ai-thumb{width:40px;height:40px;border-radius:9px;border:1px solid var(--bd);background:#fff;flex-shrink:0;object-fit:contain}
+.cur-guide-card{margin-top:18px;padding:16px 18px;border-radius:16px;border:1px solid var(--bd);background:var(--muted)}
+.cur-guide-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cur-guide-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cur-guide-tab{padding:7px 13px;border-radius:11px;border:1px solid var(--bd);background:var(--surface);color:var(--sub);font-size:12.5px;font-weight:700;cursor:pointer;transition:.14s}
+.cur-guide-tab.active{border-color:var(--acc);background:var(--acc-bg);color:var(--acc-fg)}
+.cur-guide-pane{display:none;background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7}
+.cur-guide-pane.active{display:block}
+.cur-step-list{margin:8px 0 10px;padding-left:20px}
+.cur-step-list li{margin-bottom:6px}
+.cur-cmd-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:var(--muted);border:1px solid var(--bd);margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;overflow-x:auto}
+.cur-cmd-box code{white-space:pre;color:var(--fg)}
+.cur-copy-btn{flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);font-size:11.5px;font-weight:700;cursor:pointer}
+.cur-copy-btn:hover{border-color:var(--acc);color:var(--acc)}
+@media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.cur-guide-card{padding:12px}}
 </style>`;
 
   const mainHtml = `
@@ -447,21 +466,28 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a id="curAiDrawLink" class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
         <a id="curCutoutLink" class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
-        <a class="btn" href="https://github.com/lilyco-42/lilyco-cursor-studio/releases" target="_blank" rel="noreferrer">🖥️ 下载桌面一键切换器 (AppImage/MSI) ↗</a>
+        <a class="btn" href="#curDesktopGuide">🖥️ 一键切换客户端 (AppImage / MSI) ↓</a>
       </div>
     </div>
 
     <div class="cur-pay-strip">
       <div>
-        <strong>🛍️ 8 套原创动态鼠标皮肤库（点卡片免费实时试滑 · 2 套免费导出 + 6 套 Pro 含 8 合 1 打包）</strong>
-        <div id="curProBadgeLine" style="font-size:12px;color:var(--sub);margin-top:2px">¥1 尝鲜赞助即可永久解锁全套 8 款导出 + 10 AI 绘图积分；¥5 套餐直接送 50 积分（够用 AI 把自家宠物画成全套 4 动作指针）！</div>
+        <strong>🛍️ 鼠标主题商店 · 10 套原创动态皮肤（含 Google AI 96px 超清萌宠 · 3 套免费导出 + 7 套 Pro 含 10 合 1 打包）</strong>
+        <div id="curProBadgeLine" style="font-size:12px;color:var(--sub);margin-top:2px">AI 软萌布偶猫 / 摸鱼胖橘 / 像素恐龙直接免费导！¥1 尝鲜赞助永久解锁全套 10 款（含 AI 奶油柯基等）+ 10 AI 绘图积分；¥5 送 50 积分可定制自家宠物！</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-acc" id="curOpenPayBtn" type="button">⚡ ¥1 / ¥5 解锁全套 8 款 + 领 AI 积分</button>
-        <button class="btn" id="curExportAll8Btn" type="button">🎁 一键打包 8 合 1 豪华合集 (.zip)</button>
+        <button class="btn btn-acc" id="curOpenPayBtn" type="button">⚡ ¥1 / ¥5 解锁全套 10 款 + 领 AI 积分</button>
+        <button class="btn" id="curExportAll8Btn" type="button">🎁 一键打包 10 合 1 豪华合集 (.zip)</button>
       </div>
     </div>
 
+    <div class="cur-cat-bar" id="curStoreCatBar">
+      <button class="cur-cat-btn active" type="button" data-cur-cat="all">全部商店 (10)</button>
+      <button class="cur-cat-btn" type="button" data-cur-cat="ai">✨ AI 精绘超清 (2)</button>
+      <button class="cur-cat-btn" type="button" data-cur-cat="cat">🐱 猫猫党 (3)</button>
+      <button class="cur-cat-btn" type="button" data-cur-cat="dog">🐶 汪星人 (1)</button>
+      <button class="cur-cat-btn" type="button" data-cur-cat="fun">🎮 极客 & 梗图 (4)</button>
+    </div>
     <div class="cur-gallery" id="curThemeGallery"></div>
 
     <div class="row">
@@ -532,20 +558,78 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
         </div>
       </div>
     </div>
+
+    <!-- Desktop App Download & One-Click Install Tutorial (Windows MSI + Linux AppImage + Manual ZIP/TAR.GZ) -->
+    <div id="curDesktopGuide" class="cur-guide-card">
+      <div class="cur-guide-head">
+        <div>
+          <strong style="font-size:15px">🖥️ Lilyco Cursor Studio 桌面应用（${escape(DESKTOP_REL.version)}）· 一键安装与使用教程</strong>
+          <div style="font-size:12.5px;color:var(--sub);margin-top:2px">不想折腾 <code>Install.inf</code> 或命令行？直接装桌面端，选好主题点一下「一键安装并切换本机鼠标」即刻生效，也支持随时一键还原系统默认指针！</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-acc" href="${escape(DESKTOP_REL.win_msi_url)}" target="_blank" rel="noreferrer">🪟 下载 Windows 安装包 (.msi · 1.2 MB)</a>
+          <a class="btn btn-acc" href="${escape(DESKTOP_REL.linux_appimage_url)}" target="_blank" rel="noreferrer">🐧 下载 Linux AppImage (.AppImage · 2.6 MB)</a>
+          <a class="btn" href="${escape(DESKTOP_REL.releases_url)}" target="_blank" rel="noreferrer">📦 全部版本 & SHA-256 ↗</a>
+        </div>
+      </div>
+
+      <div class="cur-guide-tabs" id="curGuideTabs">
+        <button class="cur-guide-tab active" type="button" data-guide-tab="win-msi">🪟 Windows 10/11（MSI 一键安装）</button>
+        <button class="cur-guide-tab" type="button" data-guide-tab="linux-appimage">🐧 Linux（AppImage · KDE / GNOME）</button>
+        <button class="cur-guide-tab" type="button" data-guide-tab="manual-pack">📦 纯网页导出包手动安装（ZIP / TAR.GZ）</button>
+      </div>
+
+      <div class="cur-guide-pane active" data-guide-pane="win-msi">
+        <strong>🪟 Windows 10 / 11 使用 MSI 安装器一键换鼠标（约 30 秒）</strong>
+        <ol class="cur-step-list">
+          <li>点击上方 <b>「下载 Windows 安装包 (.msi)」</b>，下载 <code>${escape(DESKTOP_REL.win_msi_name)}</code>（体积仅 1.2 MB，原生 Rust + WebView2 无需额外运行库）。</li>
+          <li>双击 <code>.msi</code> 按向导完成安装。若 Windows Defender SmartScreen 弹出「已保护你的电脑」，点击 <b>「更多信息」→「仍要运行」</b> 即可（开源项目未购商业签名属正常现象，可在 Releases 核对 SHA-256）。</li>
+          <li>从开始菜单打开 <b>Lilyco Cursor Studio</b> → 点击任意内置萌宠皮肤（或上传你自己的宠物透明图）→ 点击顶部橙色按钮 <b>「⚡ 一键安装并切换本机鼠标」</b>，系统会通过 Win32 <code>SystemParametersInfoW</code> 实时切换，无需重启电脑！</li>
+          <li><b>随时恢复默认鼠标</b>：在软件顶部点 <b>「↩️ 恢复系统默认」</b>，或打开 <code>控制面板 → 鼠标 → 指针 → 方案</code> 选回「Windows 默认（系统方案）」。</li>
+        </ol>
+        <div class="cur-cmd-box"><code>winget / MSI 静默安装可选命令：msiexec /i "${escape(DESKTOP_REL.win_msi_name)}" /qb</code><button class="cur-copy-btn" type="button" data-copy-cmd='msiexec /i "${escape(DESKTOP_REL.win_msi_name)}" /qb'>复制</button></div>
+      </div>
+
+      <div class="cur-guide-pane" data-guide-pane="linux-appimage">
+        <strong>🐧 Linux（Arch / Ubuntu / Fedora · KDE Plasma 6 / GNOME / Hyprland）运行 AppImage 教程</strong>
+        <ol class="cur-step-list">
+          <li>点击上方 <b>「下载 Linux AppImage」</b>，获取免安装单文件 <code>${escape(DESKTOP_REL.linux_appimage_name)}</code>（无需 root 权限、不污染系统目录）。</li>
+          <li>赋予可执行权限并启动（也可右键文件 → 属性 → 权限 → 勾选「允许作为程序执行」后双击打开）：
+            <div class="cur-cmd-box"><code>chmod +x ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)} &amp;&amp; ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)}</code><button class="cur-copy-btn" type="button" data-copy-cmd="chmod +x ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)} && ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)}">复制</button></div>
+          </li>
+          <li>打开软件后：下方选主题点 <b>「⚡ 一键安装并切换本机鼠标」</b> 会自动写入 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接，同时调用 <code>plasma-apply-cursortheme</code> / <code>gsettings</code> 秒切换！顶部「已安装主题」一排胶囊也可一键切换本机已装的所有光标（刚装的新主题点「刷新主题」即可看到）。</li>
+          <li><b>让二次元/萌宠大图更清晰（推荐 36–48px）</b>：在 KDE <code>系统设置 → 颜色和主题 → 鼠标指针</code> 中将大小设为 <b>36 或 48</b>（内置 32/48/64/96px 四档高清不模糊）。</li>
+          <li><b>一键还原系统默认光标</b>：在软件里点「恢复系统默认」，或终端执行：
+            <div class="cur-cmd-box"><code>plasma-apply-cursortheme breeze_cursors</code><button class="cur-copy-btn" type="button" data-copy-cmd="plasma-apply-cursortheme breeze_cursors">复制</button></div>
+          </li>
+        </ol>
+        <div style="font-size:12px;color:var(--sub)">💡 提示：若 Ubuntu 22.04/24.04 首次运行 AppImage 提示缺少 FUSE，运行 <code>sudo apt install libfuse2</code> 或加上 <code>--appimage-extract-and-run</code> 即可免 FUSE 直接运行。</div>
+      </div>
+
+      <div class="cur-guide-pane" data-guide-pane="manual-pack">
+        <strong>📦 不装桌面端：直接用网页导出的 .zip / .tar.gz 手动安装</strong>
+        <ol class="cur-step-list">
+          <li><b>Windows 手动安装 (.zip)</b>：务必先右键压缩包选择 <b>「全部解压缩」</b>（切勿在压缩包预览窗口里点安装）→ 右键 <code>Install.inf</code>（Win11 先点「显示更多选项」）→ 点 <b>「安装」</b> → 打开 <code>设置 → 蓝牙和其他设备 → 鼠标 → 其他鼠标设置 → 指针</code>，在「方案」下拉选中主题并点「确定」。</li>
+          <li><b>Linux 手动安装 (.tar.gz)</b>：解压到 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接（KDE Plasma 6 识别必需）：
+            <div class="cur-cmd-box"><code>mkdir -p ~/.local/share/icons ~/.icons &amp;&amp; tar -xzf 主题包.tar.gz -C ~/.local/share/icons/ &amp;&amp; ln -sfn ~/.local/share/icons/主题名 ~/.icons/主题名 &amp;&amp; plasma-apply-cursortheme 主题名</code><button class="cur-copy-btn" type="button" data-copy-cmd="mkdir -p ~/.local/share/icons ~/.icons && tar -xzf 主题包.tar.gz -C ~/.local/share/icons/ && ln -sfn ~/.local/share/icons/主题名 ~/.icons/主题名 && plasma-apply-cursortheme 主题名">复制</button></div>
+          </li>
+        </ol>
+      </div>
+    </div>
   </section>
 
   <!-- In-Page 1-Click WeChat QR + Alipay Instant Checkout Modal -->
   <div class="pay-bg" id="curPayModal" role="dialog" aria-modal="true" aria-label="解锁全套宠物鼠标皮肤与AI定制积分">
     <div class="pay-box">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-        <h3 style="margin:0;font-size:17px;font-weight:900">⚡ 一键解锁全部 8 套动态皮肤 + AI 宠物定制积分</h3>
+        <h3 style="margin:0;font-size:17px;font-weight:900">⚡ 一键解锁全部 10 套动态皮肤 + AI 宠物定制积分</h3>
         <button class="pill-btn" id="curPayCloseBtn" type="button" aria-label="Close">✕</button>
       </div>
-      <div style="font-size:12.5px;color:var(--sub)">实付积分永不过期（1 元 = 10 积分，全站 AI 绘图/交互小说通用），支付成功 5 秒内自动解锁全部 8 套与 8 合 1 打包！</div>
+      <div style="font-size:12.5px;color:var(--sub)">实付积分永不过期（1 元 = 10 积分，全站 AI 绘图/交互小说通用），支付成功 5 秒内自动解锁全部 10 套（含 AI 精绘）与 10 合 1 打包！</div>
       <div class="pay-grid" id="curPayTiers">
-        <button class="pay-tier" type="button" data-fen="100" data-cny="1" data-pts="10"><b>¥1.00</b><span>尝鲜赞助 · 解锁 8 套 + 10 积分</span></button>
-        <button class="pay-tier active" type="button" data-fen="500" data-cny="5" data-pts="50"><b>¥5.00 🔥</b><span>宠物定制主力 · 解锁 8 套 + 50 积分（4张AI宠物图）</span></button>
-        <button class="pay-tier" type="button" data-fen="1000" data-cny="10" data-pts="100"><b>¥10.00</b><span>深度玩家 · 解锁 8 套 + 100 积分</span></button>
+        <button class="pay-tier" type="button" data-fen="100" data-cny="1" data-pts="10"><b>¥1.00</b><span>尝鲜赞助 · 解锁 10 套 + 10 积分</span></button>
+        <button class="pay-tier active" type="button" data-fen="500" data-cny="5" data-pts="50"><b>¥5.00 🔥</b><span>宠物定制主力 · 解锁 10 套 + 50 积分（4张AI宠物图）</span></button>
+        <button class="pay-tier" type="button" data-fen="1000" data-cny="10" data-pts="100"><b>¥10.00</b><span>深度玩家 · 解锁 10 套 + 100 积分</span></button>
         <button class="pay-tier" type="button" data-fen="5000" data-cny="50" data-pts="500"><b>¥50.00</b><span>小红书接单工作室 · 500 积分（接1单回本）</span></button>
       </div>
       <div class="row" style="margin-bottom:8px">
@@ -1816,40 +1900,86 @@ function initCursorTool(){
     }
   };
 
-  // === 8-Theme Live Gallery + Live In-Page WeChat/Alipay Monetization ===
-  let curActiveThemeId = 'OrangeCat';
+  // === 10-Theme Store (with AI HD Pets + Category Filter) & Interactive Desktop Tutorial ===
+  let curActiveThemeId = 'NanoRagdollCat';
+  let curStoreCat = 'all';
   let curUserUploaded = false;
   let curProUnlocked = (function(){ try { return localStorage.getItem('lyco.cursor.pro') === '1'; } catch { return false; } })();
   let curPaySel = { fen: 500, cny: 5, pts: 50 };
   let curWxPollTimer = null;
   let curWxOrderNo = null;
 
+  // Store category pills
+  document.querySelectorAll('#curStoreCatBar .cur-cat-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('#curStoreCatBar .cur-cat-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      curStoreCat = btn.dataset.curCat || 'all';
+      curRenderThemeGallery();
+    };
+  });
+
+  // Desktop App Install Tutorial tabs (auto-detect Linux vs Windows) + copy buttons
+  function curSelectGuideTab(tabId){
+    document.querySelectorAll('#curGuideTabs .cur-guide-tab').forEach(b=>{
+      b.classList.toggle('active', b.dataset.guideTab === tabId);
+    });
+    document.querySelectorAll('#curDesktopGuide .cur-guide-pane').forEach(p=>{
+      p.classList.toggle('active', p.dataset.guidePane === tabId);
+    });
+  }
+  document.querySelectorAll('#curGuideTabs .cur-guide-tab').forEach(btn=>{
+    btn.onclick = ()=>curSelectGuideTab(btn.dataset.guideTab);
+  });
+  if(/linux/i.test(navigator.userAgent || '') && !/android/i.test(navigator.userAgent || '')){
+    curSelectGuideTab('linux-appimage');
+  }
+  document.querySelectorAll('#curDesktopGuide .cur-copy-btn').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const cmd = btn.dataset.copyCmd || '';
+      try {
+        await navigator.clipboard.writeText(cmd);
+        const orig = btn.textContent;
+        btn.textContent = '✅ 已复制';
+        setTimeout(()=>{ btn.textContent = orig; }, 1600);
+      } catch {
+        btn.textContent = '请手动复制';
+      }
+    };
+  });
+
   function curMarkProUnlocked(reason){
     curProUnlocked = true;
     try { localStorage.setItem('lyco.cursor.pro', '1'); } catch {}
     const line = document.getElementById('curProBadgeLine');
-    if(line) line.textContent = '🎉 ' + (reason || '已解锁全部 8 套原创动态皮肤 + 8 合 1 豪华打包导出权限！');
+    if(line) line.textContent = '🎉 ' + (reason || '已解锁全部 10 套原创动态皮肤（含 AI 精绘）+ 10 合 1 豪华打包导出权限！');
     curRenderThemeGallery();
   }
 
   // Silently check if logged-in Lilyco user already has paid wallet balance
   fetch('/api/v1/ecosystem/wallet', { credentials: 'include' })
     .then(r=>r.ok ? r.json() : null)
-    .then(d=>{ if(d && (Number(d.paid_points) > 0 || Number(d.total_points) >= 10)) curMarkProUnlocked('检测到已登录付费/积分会员，已自动解锁全部 8 套原创动态皮肤导出！'); })
+    .then(d=>{ if(d && (Number(d.paid_points) > 0 || Number(d.total_points) >= 10)) curMarkProUnlocked('检测到已登录付费/积分会员，已自动解锁全部 10 套原创动态皮肤导出！'); })
     .catch(()=>{});
 
   function curCanExportCurrent(){
     if(curUserUploaded || curProUnlocked) return true;
     const meta = CURSOR_THEME_CATALOG.find(t=>t.id === curActiveThemeId);
     if(!meta || meta.tier === 'free') return true;
-    curOpenPayModal('「' + meta.nameZh + '」为 Pro 主题包：¥1 尝鲜赞助即可永久解锁全部 8 套导出 + 送 10 AI 绘图积分！');
+    curOpenPayModal('「' + meta.nameZh + '」为 Pro 主题包：¥1 尝鲜赞助即可永久解锁全部 10 套（含 AI 奶油柯基）导出 + 送 10 AI 绘图积分！');
     return false;
   }
 
-  function curLoadThemeById(themeId){
-    const pack = curBuildThemePackById(themeId);
+  async function curLoadThemeById(themeId){
+    const tMeta = CURSOR_THEME_CATALOG.find(t=>t.id === themeId);
     curActiveThemeId = themeId;
     curUserUploaded = false;
+    curRenderThemeGallery();
+    if(tMeta && tMeta.imageTheme){
+      document.getElementById('curStatusMsg').textContent = '⏳ 正在加载 Google AI 96px 超清素材「' + tMeta.nameZh + '」…';
+    }
+    const pack = await curEnsureThemePack(themeId);
+    if(curActiveThemeId !== themeId) return;
     for(const meta of CUR_SLOTS){
       const src = pack[meta.role];
       curState.slots[meta.role] = src
@@ -1857,10 +1987,8 @@ function initCursorTool(){
         : { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 260, activeFrame: 0 };
     }
     curState.activeRole = 'Arrow';
-    document.getElementById('curThemeName').value = 'Lilyco' + themeId;
-    const tMeta = CURSOR_THEME_CATALOG.find(t=>t.id === themeId);
-    document.getElementById('curStatusMsg').textContent = '✅ 已切换到「' + (tMeta ? (tMeta.icon + ' ' + tMeta.nameZh) : themeId) + '」（含 6 槽位与 2 帧动图）！快移入右侧试滑区体验';
-    curRenderThemeGallery();
+    document.getElementById('curThemeName').value = themeId.startsWith('Nano') ? themeId : ('Lilyco' + themeId);
+    document.getElementById('curStatusMsg').textContent = '✅ 已切换到「' + (tMeta ? (tMeta.icon + ' ' + tMeta.nameZh) : themeId) + '」（含多槽位与 2 帧动图）！快移入右侧试滑区体验';
     curApplyI18n();
     curRenderAll();
     curRestartAnimLoop();
@@ -1871,22 +1999,34 @@ function initCursorTool(){
     if(!g) return;
     g.innerHTML = '';
     const isEn = curLang() === 'en';
-    for(const item of CURSOR_THEME_CATALOG){
+    const visible = curStoreCat === 'all'
+      ? CURSOR_THEME_CATALOG
+      : CURSOR_THEME_CATALOG.filter(item => item.cat === curStoreCat);
+    for(const item of visible){
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'cur-theme-card' + (curActiveThemeId === item.id ? ' active' : '');
-      const pack = curBuildThemePackById(item.id);
-      const thumb = document.createElement('canvas');
-      thumb.width = 40; thumb.height = 40;
-      thumb.getContext('2d').drawImage(pack.Arrow.frames[0], 0, 0, 40, 40);
+      if(item.imageTheme && item.sprites && item.sprites.Arrow){
+        const img = document.createElement('img');
+        img.className = 'cur-ai-thumb';
+        img.src = item.sprites.Arrow.urls[0];
+        img.alt = isEn ? item.nameEn : item.nameZh;
+        card.appendChild(img);
+      } else {
+        const pack = curBuildThemePackById(item.id);
+        const thumb = document.createElement('canvas');
+        thumb.width = 40; thumb.height = 40;
+        thumb.getContext('2d').drawImage(pack.Arrow.frames[0], 0, 0, 40, 40);
+        card.appendChild(thumb);
+      }
       const txt = document.createElement('div');
       txt.innerHTML = '<b>' + item.icon + ' ' + (isEn ? item.nameEn : item.nameZh) + '</b><span>' + (isEn ? item.descEn : item.descZh) + '</span>';
       const badge = document.createElement('span');
       const unlocked = item.tier === 'free' || curProUnlocked;
       badge.className = 'cur-tier-tag' + (unlocked ? '' : ' pro');
-      badge.textContent = unlocked ? (isEn ? 'Free' : '已解锁') : (isEn ? 'Pro' : item.tagZh);
-      card.appendChild(thumb); card.appendChild(txt); card.appendChild(badge);
-      card.onclick = ()=>curLoadThemeById(item.id);
+      badge.textContent = unlocked ? (item.imageTheme ? (isEn ? 'AI Free' : 'AI免费') : (isEn ? 'Free' : '已解锁')) : (isEn ? item.tagEn : item.tagZh);
+      card.appendChild(txt); card.appendChild(badge);
+      card.onclick = ()=>{ void curLoadThemeById(item.id); };
       g.appendChild(card);
     }
   }
@@ -2012,18 +2152,19 @@ function initCursorTool(){
     }
   };
 
-  // Export ALL 8 themes in one mega ZIP (Windows Install.inf per theme + Linux Xcursor tar per theme!)
-  document.getElementById('curExportAll8Btn').onclick = ()=>{
+  // Export ALL 10 themes (including 2 AI HD pets + 8 animated themes) in one mega ZIP!
+  document.getElementById('curExportAll8Btn').onclick = async ()=>{
     if(!curProUnlocked){
-      curOpenPayModal('「8 合 1 豪华全套打包（含 8 套 Win + Linux 双端主题）」：¥1 尝鲜赞助即可永久解锁！');
+      curOpenPayModal('「10 合 1 豪华全套打包（含 2 套 AI 精绘 + 8 套原创 Win + Linux 双端主题）」：¥1 尝鲜赞助即可永久解锁！');
       return;
     }
+    document.getElementById('curStatusMsg').textContent = '⏳ 正在打包 10 套 Win + Linux 双端豪华合集（含 AI 96px 超清萌宠）…';
     const te = new TextEncoder();
     const entries = [];
     const sizes = curGetSizes();
     for(const item of CURSOR_THEME_CATALOG){
-      const safe = 'Lilyco' + item.id;
-      const pack = curBuildThemePackById(item.id);
+      const safe = item.id.startsWith('Nano') ? item.id : ('Lilyco' + item.id);
+      const pack = await curEnsureThemePack(item.id);
       const roleMap = {};
       const roleToXcur = {};
       for(const meta of CUR_SLOTS){
@@ -2039,7 +2180,7 @@ function initCursorTool(){
           ? encodeAni(st.frames.map(cv=>({ delayMs: st.delayMs, sizeFrames: buildSizeFrames(cv) })))
           : encodeCur(buildSizeFrames(st.frames[0]));
         entries.push({ name: 'Windows/' + safe + '/' + fname, data: bin });
-        roleMap[meta.role] = fname;
+        roleMap[meta.role === 'Unavailable' ? 'No' : meta.role] = fname;
         const xChunks = [];
         for(const sz of sizes) for(const cv of st.frames){
           const rcv = curRenderSourceToCanvas(cv, sz, 0);
@@ -2050,14 +2191,14 @@ function initCursorTool(){
       entries.push({ name: 'Windows/' + safe + '/Install.inf', data: te.encode(buildInstallInf(safe, roleMap)) });
       entries.push({ name: 'Linux/' + safe + '_Linux_Xcursor.tar', data: buildLinuxXcursorTar(safe, roleToXcur) });
     }
-    entries.push({ name: 'README_使用说明.txt', data: te.encode('=== Lilyco 8合1 原创动态鼠标皮肤豪华合集 ===\r\nWindows：进入 Windows/<主题名>/ 右键 Install.inf 点安装，再到鼠标属性切换。\r\nLinux：解压 Linux/<主题名>_Linux_Xcursor.tar 到 ~/.local/share/icons/ 并软链至 ~/.icons/ 即可。\r\nAI 来图定制：https://draw.lilyco42.top/?template=pet-cursor-normal\r\n') });
+    entries.push({ name: 'README_使用说明.txt', data: te.encode('=== Lilyco 10合1 原创动态鼠标皮肤豪华合集（含 Google AI 精绘） ===\r\nWindows：进入 Windows/<主题名>/ 右键 Install.inf 点安装，再到鼠标属性切换；或下载 Lilyco Cursor Studio (.msi) 一键切换。\r\nLinux：解压 Linux/<主题名>_Linux_Xcursor.tar 到 ~/.local/share/icons/ 并软链至 ~/.icons/ 即可；或用 AppImage 一键切换。\r\n桌面端下载：https://github.com/lilyco-42/lilyco-cursor-studio/releases/latest\r\nAI 来图定制：https://draw.lilyco42.top/?template=pet-cursor-normal\r\n') });
     const megaZip = buildStoreZip(entries);
-    curDownloadBytes(megaZip, 'Lilyco_8in1_All_Pet_Cursors_Win_Linux.zip', 'application/zip');
-    document.getElementById('curStatusMsg').textContent = '🎉 已导出 8 合 1 豪华双端合集（' + (megaZip.length/1024/1024).toFixed(2) + ' MB，含 8 套 Win + 8 套 Linux）！';
+    curDownloadBytes(megaZip, 'Lilyco_10in1_All_Pet_Cursors_Win_Linux.zip', 'application/zip');
+    document.getElementById('curStatusMsg').textContent = '🎉 已导出 10 合 1 豪华双端合集（' + (megaZip.length/1024/1024).toFixed(2) + ' MB，含 10 套 Win + 10 套 Linux）！';
   };
 
-  document.getElementById('curLoadDemoBtn').onclick = ()=>curLoadThemeById('OrangeCat');
-  curLoadThemeById('OrangeCat');
+  document.getElementById('curLoadDemoBtn').onclick = ()=>{ void curLoadThemeById('OrangeCat'); };
+  void curLoadThemeById('NanoRagdollCat');
 }
 
 // Deep link ?tool=...

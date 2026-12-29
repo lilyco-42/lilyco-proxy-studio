@@ -39,6 +39,7 @@ const pages = new Set([
   "/market/",
 ]);
 const asset = /^\/(?:market\/)?assets\/[\w-]+-[\w-]{8,}\.(js|css|png)$/;
+const cursorAsset = /^\/cursors\/[a-z0-9_]+\.png$/;
 // Tencent CloudBase static hosting (ap-shanghai, Tencent CDN domestic) mirrors
 // the hashed Vite chunks; sync-cloudbase.mjs uploads them before each deploy.
 const CDN_ASSETS = "https://lilyco-d3gxcay0md44930a2-1542625266.tcloudbaseapp.com/account/assets/";
@@ -221,6 +222,7 @@ export default {
         return download(request, env.DOWNLOADS, releases.get(pathname));
     }
     const immutable = asset.test(pathname);
+    const isCursorSprite = cursorAsset.test(pathname);
     // The account SPA reads ?from= and its route from the URL, so its page
     // paths are served the index; its asset paths are served from /assets,
     // where the build places them (the index references ./assets/...).
@@ -346,7 +348,7 @@ export default {
     if (
       !["GET", "HEAD"].includes(request.method) ||
       (search && !campusPageWithQuery && !toolsPageWithQuery) ||
-      (!pages.has(pathname) && !immutable)
+      (!pages.has(pathname) && !immutable && !isCursorSprite)
     )
       return fetch(request);
 
@@ -386,9 +388,11 @@ export default {
       "Cache-Control",
       immutable && response.ok
         ? "public, max-age=31536000, immutable"
-        : market
-          ? "no-cache, no-transform"
-          : "no-cache",
+        : isCursorSprite && response.ok
+          ? "public, max-age=86400"
+          : market
+            ? "no-cache, no-transform"
+            : "no-cache",
     );
     return output;
   },
