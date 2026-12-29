@@ -1,0 +1,269 @@
+# Externalized configuration & bilingual i18n for Lilyco Pet/OC Cursor Studio & Hub Shell.
+# Zero hardcoded business constants or UI copy in source code (/lyco_dev TOML standard).
+
+[meta]
+default_theme_name = "LilycoPetCat"
+fallback_theme_name = "LilycoPetCursor"
+max_theme_len = 36
+default_delay_ms = 260
+min_delay_ms = 50
+max_delay_ms = 2000
+auto_bg_tolerance = 32
+max_bg_tolerance = 90
+site_url = "https://lilyco42.top/tools/?tool=cursor"
+draw_template_url = "https://draw.lilyco42.top/?template=pet-cursor-normal"
+cutout_url = "https://cutout.lilyco42.top/"
+
+[windows]
+registry_flag = "0x00020000"
+role_order = [
+  "Arrow",
+  "Help",
+  "AppStarting",
+  "Wait",
+  "Crosshair",
+  "IBeam",
+  "NWPen",
+  "No",
+  "SizeNS",
+  "SizeWE",
+  "SizeNWSE",
+  "SizeNESW",
+  "SizeAll",
+  "UpArrow",
+  "Hand",
+]
+
+[linux]
+inherits = "breeze_cursors,Adwaita,default"
+
+[[slots]]
+role = "Arrow"
+file_base = "Normal"
+hot_x = 2
+hot_y = 2
+xcur_primary = "default"
+xcur_aliases = ["left_ptr", "arrow", "top_left_arrow", "dnd-none", "dnd-move"]
+label_zh = "正常选择"
+label_en = "Normal Select"
+hint_zh = "左上角箭头 + 宠物扒边"
+hint_en = "Top-left arrow with peeking pet"
+
+[[slots]]
+role = "Hand"
+file_base = "Link"
+hot_x = 9
+hot_y = 2
+xcur_primary = "pointer"
+xcur_aliases = [
+  "hand2",
+  "hand1",
+  "pointing_hand",
+  "openhand",
+  "9d800788f1b08800ae810202380a0822",
+  "e29285e634086352946a0e7090d73106",
+]
+label_zh = "链接选择"
+label_en = "Link Select"
+hint_zh = "伸爪指路 / 悬停链接"
+hint_en = "Pointing paw over links"
+
+[[slots]]
+role = "IBeam"
+file_base = "Text"
+hot_x = 16
+hot_y = 16
+xcur_primary = "text"
+xcur_aliases = ["xterm", "ibeam", "vertical-text"]
+label_zh = "文本选择"
+label_en = "Text Select"
+hint_zh = "工字光标 / 探出半张脸"
+hint_en = "I-beam bar with half face"
+
+[[slots]]
+role = "Wait"
+file_base = "Busy"
+hot_x = 16
+hot_y = 16
+xcur_primary = "wait"
+xcur_aliases = ["watch", "clock"]
+label_zh = "系统忙碌(可动)"
+label_en = "Busy (Animated)"
+hint_zh = "趴睡吹泡泡 · 支持多帧 .ani"
+hint_en = "Sleeping bubble animation (.ani / Xcur)"
+
+[[slots]]
+role = "AppStarting"
+file_base = "AppStarting"
+hot_x = 2
+hot_y = 2
+xcur_primary = "progress"
+xcur_aliases = [
+  "left_ptr_watch",
+  "half-busy",
+  "08e8e1c95fe2fc01f976f1e063a24ccd",
+  "3ecb610c1bf2410f44200f48c40d3599",
+]
+label_zh = "后台运行"
+label_en = "Working in Background"
+hint_zh = "箭头旁小沙漏/转圈"
+hint_en = "Arrow with busy badge"
+
+[[slots]]
+role = "Unavailable"
+file_base = "Unavailable"
+hot_x = 16
+hot_y = 16
+xcur_primary = "not-allowed"
+xcur_aliases = [
+  "no-drop",
+  "forbidden",
+  "crossed_circle",
+  "circle",
+  "dnd-no-drop",
+  "03b6e0fcb3499374a867c041f52298f0",
+]
+label_zh = "不可用"
+label_en = "Unavailable"
+hint_zh = "叉号 / 委屈表情"
+hint_en = "Blocked / not-allowed icon"
+
+[shell."zh-CN"]
+cmd_btn = "⌘K 命令"
+cmd_aria = "打开命令面板 (Ctrl/Cmd+K)"
+cmd_placeholder = "搜索工具、切换语言或主题… (↑↓ 选择，Enter 执行，Esc 关闭)"
+cmd_empty = "未找到匹配命令"
+theme_aria = "主题模式"
+theme_auto = "🌓 跟随系统"
+theme_light = "☀️ 浅色"
+theme_dark = "🌙 深色"
+lang_aria = "界面语言"
+lang_auto = "🌐 跟随系统"
+lang_zh = "中文"
+lang_en = "English"
+shortcut_hint = "快捷键：Ctrl/⌘+K 命令面板 · Ctrl/⌘+Shift+L 切语言 · Ctrl/⌘+Shift+D 切主题 · Ctrl/⌘+Enter 执行主操作"
+back_tools = "← 返回全部 16 款工具"
+
+[shell.en]
+cmd_btn = "⌘K Command"
+cmd_aria = "Open command palette (Ctrl/Cmd+K)"
+cmd_placeholder = "Search tools, switch language or theme... (Arrows, Enter, Esc)"
+cmd_empty = "No matching commands"
+theme_aria = "Theme mode"
+theme_auto = "🌓 Auto Theme"
+theme_light = "☀️ Light"
+theme_dark = "🌙 Dark"
+lang_aria = "Display language"
+lang_auto = "🌐 Auto Lang"
+lang_zh = "Chinese (ZH)"
+lang_en = "English"
+shortcut_hint = "Shortcuts: Ctrl/Cmd+K Palette · Ctrl/Cmd+Shift+L Language · Ctrl/Cmd+Shift+D Theme · Ctrl/Cmd+Enter Primary Action"
+back_tools = "← Back to all 16 tools"
+
+[i18n."zh-CN"]
+heading = "🐾 宠物 / OC 鼠标指针皮肤制作器（Windows + Linux 双端导出）"
+subtitle = "把自家猫猫狗狗或原创 OC 做成 Windows 10/11 与 Linux (KDE/GNOME/Wayland/X11) 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置边缘去白底、点击热区定位、实时试滑与双端一键安装包。"
+banner_title = "✨ 没有透明底素材？上传你家宠物照 → AI 一键出 4 动作指针图"
+banner_desc = "每日登录 AI 绘图可免费抽领 60–120 当日体验点，内置「正常箭头 / 伸爪指路 / 工字文本 / 趴睡吹泡泡」专属模板！"
+btn_ai_draw = "🎨 AI 生成宠物指针图 ↗"
+btn_cutout = "✂️ AI 发丝级抠图 ↗"
+btn_demo = "🐱 载入内置「橘猫 4 动作」示例"
+btn_upload = "📷 上传图片到当前槽位（可多选做动图）"
+btn_clear = "清空当前槽位"
+step1_title = "① 点击画布定位「实际点击热区（红十字）」"
+hot_label = "热区坐标"
+hot_tl = "↖ 尖端(2,2)"
+hot_paw = "👆 指尖(9,2)"
+hot_center = "🎯 居中(16,16)"
+bg_tol_label = "边缘智能去白底容差："
+bg_tol_hint = "（AI 白底图推荐 28–45，透明 PNG 保持 0）"
+delay_label = "动图帧间隔(ms)："
+btn_play = "▶️ 播放/暂停动效"
+frames_hint = "当前槽位帧序列（上传 ≥2 张图自动导出为动态光标）："
+frames_empty = "暂无帧：点击上方「上传图片」添加 1 张（静态）或多张（动态）"
+step2_title = "② 网页实时试滑（把鼠标移入下方区域测试点击准度）"
+pad_hint = "👇 移动鼠标到这里，实时预览当前指针（浅色+深色双底）"
+pad_btn = "点我测试准度"
+pad_input_ph = "悬停测试文本输入"
+step3_title = "③ 导出光标文件与双端一键安装包（Windows + Linux）"
+theme_label = "主题方案名（建议英文/拼音，防止中文 Windows Install.inf 乱码）"
+dpi_label = "输出分辨率模式"
+dpi_multi = "多尺寸高 DPI 合一（32+48+64px，Win11/Linux 缩放最清晰 · 推荐）"
+dpi_32 = "标准 32×32 px（经典像素风）"
+dpi_48 = "高清 48×48 px（150% 缩放清晰）"
+dpi_64 = "超大 64×64 px（4K 屏 / 可爱大图标）"
+btn_export_one = "⬇️ 导出当前槽位 (.cur / .ani)"
+btn_export_win = "🪟 导出 Windows 安装包 (.zip)"
+btn_export_linux = "🐧 导出 Linux 主题包 (.tar.gz)"
+install_win_title = "🪟 Windows 10 / 11 安装与还原："
+install_win_body = "解压 .zip → 右键 Install.inf 点安装 → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。"
+install_linux_title = "🐧 Linux (KDE / GNOME / Wayland / X11) 安装："
+install_linux_body = "KDE 系统设置 → 光标 →「从文件安装…」直接选中 .tar.gz；或执行 tar -xzf 包名.tar.gz -C ~/.local/share/icons/。"
+slot_empty = "未设置"
+slot_static = "静态 .cur"
+slot_anim_prefix = "动态 .ani · "
+slot_anim_suffix = "帧"
+frame_prefix = "帧 "
+frame_del = "删"
+msg_demo_loaded = "✅ 已载入 4 套原创橘猫指针（含「系统忙碌」2 帧吹泡泡动图 .ani）！快移入右侧试滑区体验"
+msg_empty_slot = "请先为当前槽位上传图片或载入橘猫示例"
+msg_empty_pack = "请先至少设置 1 个光标槽位（或点击「载入橘猫示例」）"
+msg_auto_bg = "✨ 检测到纯色背景，已自动开启「边缘去白底(容差 32)」，可在左侧微调！"
+msg_play_on = "▶️ 动图预览播放中"
+msg_play_off = "⏸️ 动图预览已暂停"
+stage_empty_1 = "请上传图片或点击上方「橘猫示例」"
+stage_empty_2 = "点击此处设置精准点击热区"
+
+[i18n.en]
+heading = "🐾 Pet / OC Cursor Skin Maker (Windows + Linux Dual Export)"
+subtitle = "Turn your pet or original character into custom animated cursors for Windows 10/11 and Linux (KDE/GNOME/Wayland/X11). 100% local 32-bit multi-DPI encoding, smart edge background removal, live hover preview, and 1-click theme installers."
+banner_title = "✨ Need transparent pet art? Upload a pet photo for 4-pose AI cursor templates"
+banner_desc = "Sign in daily for 60-120 bonus points with built-in Normal Arrow, Link Paw, Text I-Beam, and Sleeping Bubble templates."
+btn_ai_draw = "🎨 Generate Pet Art with AI ↗"
+btn_cutout = "✂️ AI Background Cutout ↗"
+btn_demo = "🐱 Load Original Orange Cat Demo"
+btn_upload = "📷 Upload Frames to Slot (Multi-select for Animated)"
+btn_clear = "Clear Slot"
+step1_title = "1. Click canvas to pinpoint active Click Hotspot (red crosshair)"
+hot_label = "Hotspot"
+hot_tl = "↖ Tip (2,2)"
+hot_paw = "👆 Paw (9,2)"
+hot_center = "🎯 Center (16,16)"
+bg_tol_label = "Smart edge background removal tolerance:"
+bg_tol_hint = "(28-45 for white-bg AI images, 0 for transparent PNGs)"
+delay_label = "Frame delay (ms):"
+btn_play = "▶️ Play / Pause Preview"
+frames_hint = "Slot frame sequence (2+ frames export as animated .ani / Xcur):"
+frames_empty = "No frames yet: upload 1 image (static) or multiple images (animated)."
+step2_title = "2. Live Browser Cursor Test Pad (hover below to verify click accuracy)"
+pad_hint = "👇 Move cursor here to test live appearance on light and dark backgrounds"
+pad_btn = "Click Accuracy Test"
+pad_input_ph = "Hover to test text cursor"
+step3_title = "3. Export Cursor Binaries and Theme Packages (Windows + Linux)"
+theme_label = "Theme name (ASCII letters/digits recommended for safe Install.inf)"
+dpi_label = "Output resolution mode"
+dpi_multi = "Multi-DPI Bundle (32+48+64px, sharpest on Win11/Linux scaling)"
+dpi_32 = "Standard 32x32 px (pixel art)"
+dpi_48 = "HD 48x48 px (150% scaling)"
+dpi_64 = "Large 64x64 px (4K / chibi display)"
+btn_export_one = "⬇️ Export Active Slot (.cur / .ani)"
+btn_export_win = "🪟 Export Windows Pack (.zip)"
+btn_export_linux = "🐧 Export Linux Theme (.tar.gz)"
+install_win_title = "🪟 Windows 10 / 11 Install & Revert:"
+install_win_body = "Extract .zip -> right-click Install.inf -> Install -> Mouse Properties > Pointers > select your scheme (revert to Windows Default anytime)."
+install_linux_title = "🐧 Linux (KDE / GNOME / Wayland / X11) Install:"
+install_linux_body = "KDE System Settings > Cursors > Install from File (.tar.gz), or run: tar -xzf pack.tar.gz -C ~/.local/share/icons/."
+slot_empty = "Empty"
+slot_static = "Static .cur"
+slot_anim_prefix = "Animated .ani · "
+slot_anim_suffix = " frames"
+frame_prefix = "Frame "
+frame_del = "Del"
+msg_demo_loaded = "✅ Loaded 4 original Orange Cat cursors (including 2-frame animated Busy .ani). Hover the test pad!"
+msg_empty_slot = "Upload an image to this slot or load the Orange Cat demo first."
+msg_empty_pack = "Assign at least one cursor slot (or load the Orange Cat demo) before exporting."
+msg_auto_bg = "✨ Solid backdrop detected: auto-enabled edge background removal (tolerance 32)."
+msg_play_on = "▶️ Animation preview playing"
+msg_play_off = "⏸️ Animation preview paused"
+stage_empty_1 = "Upload an image or click Orange Cat Demo"
+stage_empty_2 = "Click here to set exact click hotspot"

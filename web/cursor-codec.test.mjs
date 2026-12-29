@@ -5,14 +5,17 @@ import { writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  CURSOR_STUDIO_CONFIG,
   WIN_ROLE_ORDER,
   XCURSOR_ROLES,
+  encodeDibFrame,
   encodeCur,
   encodeAni,
   encodeXcursor,
   sanitizeAsciiThemeName,
   buildInstallInf,
   buildStoreZip,
+  buildPosixTar,
   buildLinuxXcursorTar,
   removeEdgeBackground,
   getCursorCodecInlineJs,
@@ -198,6 +201,42 @@ test("encodeXcursor and buildLinuxXcursorTar produce valid Xcur & POSIX tar with
   } finally {
     unlinkSync(tmpTar);
   }
+});
+
+test("/lyco_dev Rule of 4, TOML bilingual parity, and structured error codes", () => {
+  // Rule of 4: every exported codec function must have <= 4 parameters
+  const exportedFns = [
+    encodeDibFrame,
+    encodeCur,
+    encodeAni,
+    encodeXcursor,
+    sanitizeAsciiThemeName,
+    buildInstallInf,
+    buildStoreZip,
+    buildPosixTar,
+    buildLinuxXcursorTar,
+    removeEdgeBackground,
+    getCursorCodecInlineJs,
+  ];
+  for (const fn of exportedFns) {
+    assert.ok(fn.length <= 4, `${fn.name} has ${fn.length} params (> 4)`);
+  }
+
+  // TOML bilingual parity & zero CJK leak in English locale
+  for (const section of ["shell", "i18n"]) {
+    const zh = CURSOR_STUDIO_CONFIG[section]["zh-CN"];
+    const en = CURSOR_STUDIO_CONFIG[section].en;
+    assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort(), `${section} key mismatch`);
+    for (const [k, v] of Object.entries(en)) {
+      assert.doesNotMatch(String(v), /[\u4e00-\u9fff]/, `${section}.en.${k} leaks CJK: ${v}`);
+    }
+  }
+
+  // Structured coded errors on invalid inputs
+  assert.throws(() => encodeCur([]), (err) => err.code === "E_CURSOR_EMPTY_FRAMES");
+  assert.throws(() => encodeAni([]), (err) => err.code === "E_CURSOR_EMPTY_ANIM");
+  assert.throws(() => encodeXcursor([]), (err) => err.code === "E_CURSOR_EMPTY_XCUR");
+  assert.throws(() => encodeDibFrame(new Uint8Array(4), 0), (err) => err.code === "E_CURSOR_INVALID_SIZE");
 });
 
 test("getCursorCodecInlineJs compiles cleanly in browser script scope", () => {

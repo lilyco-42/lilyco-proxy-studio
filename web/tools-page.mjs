@@ -41,7 +41,7 @@ export function buildToolsHtml({ origin, branding, escape }) {
   const extraHead = `<style>
 .t-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .t-hero h1{margin:0;font-size:26px;font-weight:900}
-.t-search{padding:9px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--surface);min-width:220px;font-size:13.5px}
+.t-search{padding:9px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--surface);min-width:0;width:100%;max-width:300px;font-size:13.5px}
 .cat-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .cat-pill{padding:7px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--surface);font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;transition:.14s}
 .cat-pill.active{background:var(--fg);color:var(--bg);border-color:transparent}
@@ -91,7 +91,9 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-thumb{width:40px;height:40px;border-radius:8px;border:1px solid var(--bd);background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0;background-color:#f8fafc;flex-shrink:0;image-rendering:pixelated}
 .cur-slot b{display:block;font-size:13px}
 .cur-slot span{font-size:11px;color:var(--sub)}
-.cur-stage-wrap{display:inline-block;position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--bd);background-image:linear-gradient(45deg,#d1d5db 25%,transparent 25%),linear-gradient(-45deg,#d1d5db 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d1d5db 75%),linear-gradient(-45deg,transparent 75%,#d1d5db 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;cursor:crosshair;touch-action:none}
+.cur-stage-wrap{display:inline-block;position:relative;max-width:100%;border-radius:14px;overflow:hidden;border:2px solid var(--bd);background-image:linear-gradient(45deg,#d1d5db 25%,transparent 25%),linear-gradient(-45deg,#d1d5db 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d1d5db 75%),linear-gradient(-45deg,transparent 75%,#d1d5db 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;cursor:crosshair;touch-action:none}
+.cur-stage-wrap canvas{display:block;width:min(256px,calc(100vw - 68px));height:min(256px,calc(100vw - 68px))}
+@media(max-width:480px){.panel{padding:14px}.cur-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cur-frames{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .cur-frame-chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;font-size:11px}
 .cur-frame-chip.active{border-color:var(--acc);background:var(--surface)}
@@ -414,23 +416,23 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 
   <!-- 16. 宠物/OC 鼠标指针制作器 -->
   <section id="panel-cursor" class="panel">
-    <h2 style="margin:0 0 6px">🐾 宠物 / OC 鼠标指针皮肤制作器（Windows + Linux 双端导出）</h2>
-    <p class="sub">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 与 Linux (KDE/GNOME/Wayland/X11) 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置一键去白底、点击热区红十字定位、网页实时试滑与双端一键安装包。</p>
+    <h2 id="curHeading" style="margin:0 0 6px">🐾 宠物 / OC 鼠标指针皮肤制作器（Windows + Linux 双端导出）</h2>
+    <p id="curSubtitle" class="sub">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 与 Linux (KDE/GNOME/Wayland/X11) 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置一键去白底、点击热区红十字定位、网页实时试滑与双端一键安装包。</p>
 
     <div class="cur-banner">
       <div>
-        <strong>✨ 没有透明底素材？上传你家宠物照 → AI 一键出 4 动作指针图</strong>
-        <div style="font-size:12px;color:var(--sub);margin-top:2px">每日登录 AI 绘图可免费抽领 60–120 当日体验点，内置「正常箭头 / 伸爪指路 / 工字文本 / 趴睡吹泡泡」专属模板！</div>
+        <strong id="curBannerTitle">✨ 没有透明底素材？上传你家宠物照 → AI 一键出 4 动作指针图</strong>
+        <div id="curBannerDesc" style="font-size:12px;color:var(--sub);margin-top:2px">每日登录 AI 绘图可免费抽领 60–120 当日体验点，内置「正常箭头 / 伸爪指路 / 工字文本 / 趴睡吹泡泡」专属模板！</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
-        <a class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
+        <a id="curAiDrawLink" class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
+        <a id="curCutoutLink" class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
       </div>
     </div>
 
     <div class="row">
       <button class="btn btn-acc" id="curLoadDemoBtn" type="button">🐱 载入内置「橘猫 4 动作」示例</button>
-      <label class="btn" style="cursor:pointer">📷 上传图片到当前槽位（可多选做动图）<input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
+      <label class="btn" style="cursor:pointer"><span id="curUploadLbl">📷 上传图片到当前槽位（可多选做动图）</span><input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
       <button class="btn" id="curClearSlotBtn" type="button">清空当前槽位</button>
       <span id="curStatusMsg" style="font-size:12.5px;color:var(--sub)"></span>
     </div>
@@ -438,45 +440,45 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
     <div class="cur-slots" id="curSlotGrid"></div>
 
     <div class="two-col">
-      <div>
-        <div style="font-size:13px;font-weight:700;margin-bottom:8px">① 点击画布定位「实际点击热区（红十字）」</div>
+      <div style="min-width:0">
+        <div id="curStep1Title" style="font-size:13px;font-weight:700;margin-bottom:8px">① 点击画布定位「实际点击热区（红十字）」</div>
         <div class="cur-stage-wrap">
-          <canvas id="curStageCanvas" width="256" height="256" style="display:block;width:256px;height:256px"></canvas>
+          <canvas id="curStageCanvas" width="256" height="256"></canvas>
         </div>
         <div class="row" style="margin-top:10px">
-          <span style="font-size:12.5px;font-weight:700">热区坐标：(<span id="curHotX">2</span>, <span id="curHotY">2</span>) / 32px</span>
+          <span style="font-size:12.5px;font-weight:700"><span id="curHotLbl">热区坐标</span>：(<span id="curHotX">2</span>, <span id="curHotY">2</span>) / 32px</span>
           <button class="pill-btn" id="curHotTopLeft" type="button">↖ 尖端(2,2)</button>
           <button class="pill-btn" id="curHotPaw" type="button">👆 指尖(9,2)</button>
           <button class="pill-btn" id="curHotCenter" type="button">🎯 居中(16,16)</button>
         </div>
-        <label class="field">边缘智能去白底/纯色背景容差：<b id="curBgTolVal">0</b>（AI 白底图推荐调到 28–45，透明 PNG 保持 0）
+        <label class="field"><span><span id="curBgTolLbl">边缘智能去白底容差：</span><b id="curBgTolVal">0</b><span id="curBgTolHint">（AI 白底图推荐 28–45，透明 PNG 保持 0）</span></span>
           <input id="curBgTol" type="range" min="0" max="90" value="0">
         </label>
         <div class="row" style="margin-bottom:6px">
-          <label style="font-size:12.5px">动图帧间隔(ms)：<input id="curDelayMs" type="number" value="260" min="50" max="2000" step="20" style="width:82px"></label>
+          <label style="font-size:12.5px"><span id="curDelayLbl">动图帧间隔(ms)：</span><input id="curDelayMs" type="number" value="260" min="50" max="2000" step="20" style="width:88px"></label>
           <button class="btn" id="curPlayBtn" type="button">▶️ 播放/暂停动效</button>
         </div>
-        <div style="font-size:12px;color:var(--sub)">当前槽位帧序列（上传 ≥2 张图自动导出为 .ani 动态光标）：</div>
+        <div id="curFramesHint" style="font-size:12px;color:var(--sub)">当前槽位帧序列（上传 ≥2 张图自动导出为动态光标）：</div>
         <div class="cur-frames" id="curFramesRow"></div>
       </div>
 
-      <div>
-        <div style="font-size:13px;font-weight:700;margin-bottom:8px">② 网页实时试滑（把鼠标移入下方区域测试点击准度）</div>
+      <div style="min-width:0">
+        <div id="curStep2Title" style="font-size:13px;font-weight:700;margin-bottom:8px">② 网页实时试滑（把鼠标移入下方区域测试点击准度）</div>
         <div class="cur-pad" id="curPreviewPad">
-          <div style="background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700">👇 移动鼠标到这里，实时预览当前指针（浅色+深色双底）</div>
+          <div id="curPadHint" style="background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700">👇 移动鼠标到这里，实时预览当前指针（浅色+深色双底）</div>
           <div class="cur-pad-inner">
             <button class="btn btn-acc" id="curTestClickBtn" type="button">点我测试准度 (0)</button>
-            <input type="text" placeholder="悬停测试文本输入" style="width:155px;background:#fff;color:#0f172a">
+            <input id="curPadInput" type="text" placeholder="悬停测试文本输入" style="width:155px;max-width:100%;background:#fff;color:#0f172a">
           </div>
         </div>
 
         <div style="margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--muted)">
-          <div style="font-size:13.5px;font-weight:800;margin-bottom:10px">③ 导出光标文件与双端一键安装包（Windows + Linux）</div>
-          <label class="field">主题方案名（建议英文/拼音，防止中文 Windows Install.inf 乱码）
-            <input id="curThemeName" type="text" value="LilycoPetCat" maxlength="36">
+          <div id="curStep3Title" style="font-size:13.5px;font-weight:800;margin-bottom:10px">③ 导出光标文件与双端一键安装包（Windows + Linux）</div>
+          <label class="field"><span id="curThemeLbl">主题方案名（建议英文/拼音，防止中文 Windows Install.inf 乱码）</span>
+            <input id="curThemeName" type="text" value="LilycoPetCat" maxlength="36" style="width:100%">
           </label>
-          <label class="field">输出分辨率模式
-            <select id="curDpiMode">
+          <label class="field"><span id="curDpiLbl">输出分辨率模式</span>
+            <select id="curDpiMode" style="width:100%">
               <option value="multi">多尺寸高 DPI 合一（32+48+64px，Win11/Linux 缩放最清晰 · 推荐）</option>
               <option value="32">标准 32×32 px（经典像素风）</option>
               <option value="48">高清 48×48 px（150% 缩放清晰）</option>
@@ -491,8 +493,8 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
         </div>
 
         <div class="cur-steps">
-          <b>🪟 Windows 10 / 11 安装与还原：</b>解压 <code>.zip</code> → 右键 <code>Install.inf</code> 点<b>安装</b> → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。<br>
-          <b>🐧 Linux (KDE / GNOME / Wayland / X11) 安装：</b>KDE 系统设置 → 光标 → 点「从文件安装…」直接选中 <code>.tar.gz</code>；或终端执行 <code>tar -xzf 包名.tar.gz -C ~/.local/share/icons/</code> 后在系统设置切换！
+          <b id="curWinGuideTitle">🪟 Windows 10 / 11 安装与还原：</b><span id="curWinGuideBody">解压 <code>.zip</code> → 右键 <code>Install.inf</code> 点<b>安装</b> → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。</span><br>
+          <b id="curLinuxGuideTitle">🐧 Linux (KDE / GNOME / Wayland / X11) 安装：</b><span id="curLinuxGuideBody">KDE 系统设置 → 光标 → 点「从文件安装…」直接选中 <code>.tar.gz</code>；或终端执行 <code>tar -xzf 包名.tar.gz -C ~/.local/share/icons/</code> 后在系统设置切换！</span>
         </div>
       </div>
     </div>
@@ -1195,15 +1197,71 @@ document.getElementById('vfSheetBtn').onclick = async ()=>{
   document.getElementById('vfOut').prepend(d);
 };
 
-// === 16. 宠物 / OC 鼠标指针皮肤制作器 ===
-const CUR_SLOTS = [
-  { role: 'Arrow', label: '正常选择', fileBase: 'Normal', defHot: [2, 2], hint: '左上角箭头 + 宠物扒边' },
-  { role: 'Hand', label: '链接选择', fileBase: 'Link', defHot: [9, 2], hint: '伸爪指路 / 悬停链接' },
-  { role: 'IBeam', label: '文本选择', fileBase: 'Text', defHot: [16, 16], hint: '工字光标 / 探出半张脸' },
-  { role: 'Wait', label: '系统忙碌(可动)', fileBase: 'Busy', defHot: [16, 16], hint: '趴睡吹泡泡 · 支持多帧 .ani' },
-  { role: 'AppStarting', label: '后台运行', fileBase: 'AppStarting', defHot: [2, 2], hint: '箭头旁小沙漏/转圈' },
-  { role: 'Unavailable', label: '不可用', fileBase: 'Unavailable', defHot: [16, 16], hint: '叉号 / 委屈表情' },
-];
+// === 16. 宠物 / OC 鼠标指针皮肤制作器（TOML 驱动双语 + 状态保留） ===
+const CUR_SLOTS = CURSOR_STUDIO_CONFIG.slots.map(s=>({
+  role: s.role,
+  fileBase: s.file_base,
+  defHot: [s.hot_x, s.hot_y],
+  labelZh: s.label_zh,
+  labelEn: s.label_en,
+  hintZh: s.hint_zh,
+  hintEn: s.hint_en,
+}));
+function curLang(){ return (window.__lycoShell && window.__lycoShell.getLang()) || 'zh-CN'; }
+function curT(k){ const d = CURSOR_STUDIO_CONFIG.i18n[curLang()] || CURSOR_STUDIO_CONFIG.i18n['zh-CN']; return d[k] || k; }
+function curSlotLabel(meta){ return curLang() === 'en' ? meta.labelEn : meta.labelZh; }
+
+function curApplyI18n(){
+  const setText = (id, key)=>{ const el = document.getElementById(id); if(el) el.textContent = curT(key); };
+  setText('curHeading', 'heading');
+  setText('curSubtitle', 'subtitle');
+  setText('curBannerTitle', 'banner_title');
+  setText('curBannerDesc', 'banner_desc');
+  setText('curAiDrawLink', 'btn_ai_draw');
+  setText('curCutoutLink', 'btn_cutout');
+  setText('curLoadDemoBtn', 'btn_demo');
+  setText('curUploadLbl', 'btn_upload');
+  setText('curClearSlotBtn', 'btn_clear');
+  setText('curStep1Title', 'step1_title');
+  setText('curHotLbl', 'hot_label');
+  setText('curHotTopLeft', 'hot_tl');
+  setText('curHotPaw', 'hot_paw');
+  setText('curHotCenter', 'hot_center');
+  setText('curBgTolLbl', 'bg_tol_label');
+  setText('curBgTolHint', 'bg_tol_hint');
+  setText('curDelayLbl', 'delay_label');
+  setText('curPlayBtn', 'btn_play');
+  setText('curFramesHint', 'frames_hint');
+  setText('curStep2Title', 'step2_title');
+  setText('curPadHint', 'pad_hint');
+  setText('curStep3Title', 'step3_title');
+  setText('curThemeLbl', 'theme_label');
+  setText('curDpiLbl', 'dpi_label');
+  setText('curExportOneBtn', 'btn_export_one');
+  setText('curExportZipBtn', 'btn_export_win');
+  setText('curExportLinuxBtn', 'btn_export_linux');
+  setText('curWinGuideTitle', 'install_win_title');
+  setText('curWinGuideBody', 'install_win_body');
+  setText('curLinuxGuideTitle', 'install_linux_title');
+  setText('curLinuxGuideBody', 'install_linux_body');
+  const padIn = document.getElementById('curPadInput');
+  if(padIn) padIn.placeholder = curT('pad_input_ph');
+  const padBtn = document.getElementById('curTestClickBtn');
+  if(padBtn) padBtn.textContent = curT('pad_btn') + ' (' + curState.clickCount + ')';
+  const dpiSel = document.getElementById('curDpiMode');
+  if(dpiSel && dpiSel.options.length >= 4){
+    dpiSel.options[0].textContent = curT('dpi_multi');
+    dpiSel.options[1].textContent = curT('dpi_32');
+    dpiSel.options[2].textContent = curT('dpi_48');
+    dpiSel.options[3].textContent = curT('dpi_64');
+  }
+  if(curState.inited) curRenderAll();
+}
+window.addEventListener('lyco:lang-change', curApplyI18n);
+window.addEventListener('lyco:primary-action', ()=>{
+  const p = document.getElementById('panel-cursor');
+  if(p && p.classList.contains('active')) document.getElementById('curExportZipBtn')?.click();
+});
 const curState = {
   inited: false,
   activeRole: 'Arrow',
@@ -1306,9 +1364,9 @@ function curRenderStage(){
     ctx.fillStyle = 'rgba(100,116,139,0.55)';
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('请上传图片或点击上方「橘猫示例」', 128, 124);
+    ctx.fillText(curT('stage_empty_1'), 128, 124);
     ctx.font = '12px sans-serif';
-    ctx.fillText('点击此处设置精准点击热区', 128, 148);
+    ctx.fillText(curT('stage_empty_2'), 128, 148);
   }
   // Subtle 32x32 grid every 8px (256/32 = 8)
   ctx.strokeStyle = 'rgba(15,23,42,0.08)';
@@ -1351,8 +1409,8 @@ function curRenderSlotsUI(){
       thumb.getContext('2d').drawImage(mini, 0, 0);
     }
     const info = document.createElement('div');
-    const tag = st.frames.length === 0 ? '未设置' : (st.frames.length > 1 ? ('动态 .ani · ' + st.frames.length + '帧') : '静态 .cur');
-    info.innerHTML = '<b>' + meta.label + '</b><span>' + tag + '</span>';
+    const tag = st.frames.length === 0 ? curT('slot_empty') : (st.frames.length > 1 ? (curT('slot_anim_prefix') + st.frames.length + curT('slot_anim_suffix')) : curT('slot_static'));
+    info.innerHTML = '<b>' + curSlotLabel(meta) + '</b><span>' + tag + '</span>';
     btn.appendChild(thumb);
     btn.appendChild(info);
     btn.onclick = ()=>{
@@ -1370,7 +1428,7 @@ function curRenderFramesUI(){
   row.innerHTML = '';
   const st = curState.slots[curState.activeRole];
   if(!st.frames.length){
-    row.innerHTML = '<span style="font-size:12px;color:var(--sub)">暂无帧：点击上方「上传图片」添加 1 张（静态 .cur）或多张（动态 .ani）</span>';
+    row.innerHTML = '<span style="font-size:12px;color:var(--sub)">' + curT('frames_empty') + '</span>';
     return;
   }
   st.frames.forEach((fr, idx)=>{
@@ -1380,9 +1438,9 @@ function curRenderFramesUI(){
     const im = document.createElement('img');
     im.src = cv.toDataURL('image/png');
     const lbl = document.createElement('span');
-    lbl.textContent = '帧 ' + (idx + 1);
+    lbl.textContent = curT('frame_prefix') + (idx + 1);
     const del = document.createElement('button');
-    del.type = 'button'; del.className = 'pill-btn'; del.textContent = '删';
+    del.type = 'button'; del.className = 'pill-btn'; del.textContent = curT('frame_del');
     del.style.padding = '2px 7px'; del.style.fontSize = '11px';
     del.onclick = (ev)=>{
       ev.stopPropagation();
@@ -1514,7 +1572,8 @@ function curLoadOrangeCatDemo(){
   curState.slots.IBeam = { frames: [{ img: textCv }], hotX: 16, hotY: 16, bgTol: 0, delayMs: 260, activeFrame: 0 };
   curState.slots.Wait = { frames: [{ img: busyF1 }, { img: busyF2 }], hotX: 16, hotY: 16, bgTol: 0, delayMs: 360, activeFrame: 0 };
   curState.activeRole = 'Arrow';
-  document.getElementById('curStatusMsg').textContent = '✅ 已载入 4 套原创橘猫指针（含「系统忙碌」2 帧吹泡泡动图 .ani）！快移入右侧试滑区体验';
+  document.getElementById('curStatusMsg').textContent = curT('msg_demo_loaded');
+  curApplyI18n();
   curRenderAll();
   curRestartAnimLoop();
 }
@@ -1554,11 +1613,11 @@ function initCursorTool(){
   };
   document.getElementById('curPlayBtn').onclick = ()=>{
     curState.playing = !curState.playing;
-    document.getElementById('curStatusMsg').textContent = curState.playing ? '▶️ 动图预览播放中' : '⏸️ 动图预览已暂停';
+    document.getElementById('curStatusMsg').textContent = curState.playing ? curT('msg_play_on') : curT('msg_play_off');
   };
   document.getElementById('curTestClickBtn').onclick = ()=>{
     curState.clickCount++;
-    document.getElementById('curTestClickBtn').textContent = '点我测试准度 (' + curState.clickCount + ')';
+    document.getElementById('curTestClickBtn').textContent = curT('pad_btn') + ' (' + curState.clickCount + ')';
   };
   document.getElementById('curLoadDemoBtn').onclick = curLoadOrangeCatDemo;
   document.getElementById('curClearSlotBtn').onclick = ()=>{
@@ -1586,10 +1645,10 @@ function initCursorTool(){
     try {
       const probe = curRenderSourceToCanvas(st.frames[0].img, 32, 0).getContext('2d').getImageData(0, 0, 32, 32).data;
       if(probe[3] > 240 && st.bgTol === 0){
-        st.bgTol = 32;
-        document.getElementById('curStatusMsg').textContent = '✨ 检测到纯色背景，已自动开启「边缘去白底(容差 32)」，可在左侧微调！';
+        st.bgTol = CURSOR_STUDIO_CONFIG.meta.auto_bg_tolerance;
+        document.getElementById('curStatusMsg').textContent = curT('msg_auto_bg');
       } else {
-        document.getElementById('curStatusMsg').textContent = '✅ 已添加 ' + files.length + ' 帧到「' + CUR_SLOTS.find(s=>s.role===curState.activeRole).label + '」';
+        document.getElementById('curStatusMsg').textContent = '✅ +' + files.length + ' (' + curSlotLabel(CUR_SLOTS.find(s=>s.role===curState.activeRole)) + ')';
       }
     } catch {}
     e.target.value = '';
@@ -1599,9 +1658,9 @@ function initCursorTool(){
 
   document.getElementById('curExportOneBtn').onclick = ()=>{
     const built = curBuildSlotBinary(curState.activeRole);
-    if(!built){ document.getElementById('curStatusMsg').textContent = '请先为当前槽位上传图片或载入橘猫示例'; return; }
+    if(!built){ document.getElementById('curStatusMsg').textContent = curT('msg_empty_slot'); return; }
     curDownloadBytes(built.bytes, built.filename, 'application/octet-stream');
-    document.getElementById('curStatusMsg').textContent = '✅ 已导出 ' + built.filename + '（' + (built.bytes.length/1024).toFixed(1) + ' KB）';
+    document.getElementById('curStatusMsg').textContent = '✅ ' + built.filename + ' (' + (built.bytes.length/1024).toFixed(1) + ' KB)';
   };
 
   document.getElementById('curExportZipBtn').onclick = ()=>{
@@ -1616,7 +1675,7 @@ function initCursorTool(){
       roleMap[meta.role] = built.filename;
     }
     if(!entries.length){
-      document.getElementById('curStatusMsg').textContent = '请先至少设置 1 个光标槽位（或点击「载入橘猫示例」）';
+      document.getElementById('curStatusMsg').textContent = curT('msg_empty_pack');
       return;
     }
     const infText = buildInstallInf(safeTheme, roleMap);
@@ -1671,7 +1730,7 @@ function initCursorTool(){
     }
     const count = Object.keys(roleToXcur).length;
     if(!count){
-      document.getElementById('curStatusMsg').textContent = '请先至少设置 1 个光标槽位（或点击「载入橘猫示例」）';
+      document.getElementById('curStatusMsg').textContent = curT('msg_empty_pack');
       return;
     }
     const tarBytes = buildLinuxXcursorTar(safeTheme, roleToXcur);
