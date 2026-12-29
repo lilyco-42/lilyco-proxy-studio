@@ -385,7 +385,7 @@ document.getElementById('addTextBtn').onclick = ()=>{
   const inp = document.getElementById('newItemText');
   const raw = inp.value.trim();
   if(!raw) return;
-  raw.split(/[,，\n]+/).map(s=>s.trim()).filter(Boolean).forEach(text=>{
+  raw.split(/[,，\\n]+/).map(s=>s.trim()).filter(Boolean).forEach(text=>{
     items.push({ id: makeId(), text, img: null, tier: 'pool' });
   });
   inp.value = '';
@@ -394,7 +394,7 @@ document.getElementById('addTextBtn').onclick = ()=>{
 document.getElementById('tierImgInput').onchange = async (e)=>{
   for(const f of Array.from(e.target.files || [])){
     const url = await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(f); });
-    const name = f.name.replace(/\.[^.]+$/, '').slice(0, 12);
+    const name = f.name.replace(/\\.[^.]+$/, '').slice(0, 12);
     items.push({ id: makeId(), text: name, img: url, tier: 'pool' });
   }
   e.target.value = '';
@@ -490,7 +490,7 @@ function fetchBiliJsonp(bvid){
           ok: true,
           bvid: d.bvid || bvid,
           title: d.title || bvid,
-          pic: String(d.pic).replace(/^http:\/\//i, 'https://'),
+          pic: String(d.pic).replace(/^http:\\/\\//i, 'https://'),
           owner_name: (d.owner && d.owner.name) || '',
           view: Number((d.stat && d.stat.view) || 0),
           like: Number((d.stat && d.stat.like) || 0),
@@ -589,7 +589,7 @@ function drawCover(){
     ctx.fillStyle = th.badgeFg; ctx.textBaseline = 'middle';
     ctx.fillText(badge, pad + 24, pad + 29);
   }
-  const lines = (document.getElementById('covTitle').value || '').split('\n').filter(Boolean);
+  const lines = (document.getElementById('covTitle').value || '').split('\\n').filter(Boolean);
   const fSize = ratio==='16:9' ? 88 : 98;
   ctx.fillStyle = coverBgImg ? '#ffffff' : th.fg;
   ctx.font = '900 ' + fSize + 'px "PingFang SC","Noto Sans SC",sans-serif';
@@ -654,7 +654,7 @@ document.getElementById('compInput').onchange = async (e)=>{
     const card = document.createElement('div'); card.className = 'comp-card';
     card.innerHTML = '<img src="'+outUrl+'"><b>'+f.name+'</b><span>'+(f.size/1024).toFixed(1)+' KB → <strong>'+(blob.size/1024).toFixed(1)+' KB</strong>（省 '+pct+'% · '+w+'×'+h+'）</span>';
     const dl = document.createElement('a'); dl.className = 'btn btn-primary'; dl.href = outUrl;
-    dl.download = f.name.replace(/\.[^.]+$/, '') + '.' + ext; dl.textContent = '⬇️ 下载 ' + ext.toUpperCase();
+    dl.download = f.name.replace(/\\.[^.]+$/, '') + '.' + ext; dl.textContent = '⬇️ 下载 ' + ext.toUpperCase();
     card.appendChild(dl);
     list.appendChild(card);
   }
