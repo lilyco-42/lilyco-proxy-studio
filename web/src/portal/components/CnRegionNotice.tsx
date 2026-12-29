@@ -4,6 +4,46 @@ import type { PortalCopy } from "../copy";
 
 const ACK_KEY = "lyco.cn_notice.v1";
 
+function detectMainlandChina(): boolean {
+  try {
+    const meta = document
+      .querySelector('meta[name="lyco-region"]')
+      ?.getAttribute("content")
+      ?.trim()
+      .toUpperCase();
+    if (meta === "CN") return true;
+    if (meta && meta !== "ZZ" && /^[A-Z]{2}$/.test(meta)) return false;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (
+      tz === "Asia/Shanghai" ||
+      tz === "Asia/Chongqing" ||
+      tz === "Asia/Harbin" ||
+      tz === "Asia/Urumqi"
+    ) {
+      return true;
+    }
+    const lang = (navigator.language || "").toLowerCase();
+    if (lang === "zh-cn" || lang === "zh-hans" || lang === "zh-hans-cn") {
+      return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+function hasAcknowledged(): boolean {
+  try {
+    return localStorage.getItem(ACK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function CnRegionNotice({
   t,
   open,
@@ -18,8 +58,12 @@ export function CnRegionNotice({
   const [left, setLeft] = useState(false);
   const acceptBtn = useRef<HTMLButtonElement>(null);
 
-  // Keep compliance dialog available on demand from the footer link without
-  // blocking first-time visitors with a full-screen leave-site gate.
+  useEffect(() => {
+    if (detectMainlandChina() && !hasAcknowledged()) {
+      onOpenChange(true);
+    }
+  }, [onOpenChange]);
+
   useEffect(() => {
     if (open) {
       acceptBtn.current?.focus();
