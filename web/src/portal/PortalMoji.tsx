@@ -95,6 +95,40 @@ export function PortalMoji({
       .toLowerCase(),
   };
 
+  const aiStoryItem = {
+    key: "ai-story",
+    href: "https://draw.lilyco42.top/?tab=story",
+    Icon: BookOpen,
+    title: state.language === "en" ? "AI Story Theater" : "AI 交互小说剧场",
+    description:
+      state.language === "en"
+        ? "Interactive visual novel & Chub/SillyTavern character cards. Claim 20 free daily bonus points."
+        : "内置 6 大沉浸剧本 + 导入 Chub/SillyTavern 角色卡，每日登录免费领 20 体验点畅玩并配图。",
+    tag: state.language === "en" ? "Daily 20 Free" : "每日领 20 点",
+    host: "draw.lilyco42.top",
+    tone: "amber" as StudioAppCardTone,
+    external: true,
+    category: "creative" as const,
+    searchCorpus: "ai 交互小说 角色卡 chub sillytavern story theater 每日体验点 draw.lilyco42.top",
+  };
+
+  const toolsHubItem = {
+    key: "tools-hub",
+    href: "/tools/",
+    Icon: Layers,
+    title: state.language === "en" ? "Free Creative Tools" : "免费创意工具箱",
+    description:
+      state.language === "en"
+        ? "Tier List maker, Bilibili HD cover extractor, cover card designer & local WebP compressor."
+        : "免登录即用：「从夯到拉」排行榜导出、B站高清封面提取、小红书/B站封面生成与本地图片压缩。",
+    tag: state.language === "en" ? "100% Free" : "免费免登录",
+    host: "lilyco42.top/tools",
+    tone: "green" as StudioAppCardTone,
+    external: false,
+    category: "creative" as const,
+    searchCorpus: "从夯到拉 排行榜 tier list b站封面 小红书封面 图片压缩 webp 工具箱 tools",
+  };
+
   const appItems = entries.slice(0, appCount).map((entry, idx) => ({
     key: entry.href,
     href: entry.href,
@@ -138,7 +172,8 @@ export function PortalMoji({
       .toLowerCase(),
   }));
 
-  const allApps = [...appItems, aiDrawItem];
+  const creativeItems = [aiStoryItem, aiDrawItem, toolsHubItem];
+  const allApps = [...appItems, ...creativeItems];
   const allItems = [...allApps, ...serviceItems];
 
   const term = query.trim().toLowerCase();
@@ -163,7 +198,7 @@ export function PortalMoji({
     category === "all" || category === "apps" || category === "creative";
   const visibleApps =
     category === "creative"
-      ? [aiDrawItem]
+      ? creativeItems
       : category === "apps"
         ? appItems
         : allApps;
@@ -200,14 +235,17 @@ export function PortalMoji({
       </StudioNavGroup>
 
       <StudioNavGroup title={t.nav_create}>
-        <StudioNavItem
-          href={aiDrawItem.href}
-          icon={aiDrawItem.Icon}
-          label={aiDrawItem.title}
-          external
-          data-ly-journey=""
-          onClick={() => setDrawerOpen(false)}
-        />
+        {creativeItems.map((item) => (
+          <StudioNavItem
+            key={item.key}
+            href={item.href}
+            icon={item.Icon}
+            label={item.title}
+            external={item.external}
+            data-ly-journey=""
+            onClick={() => setDrawerOpen(false)}
+          />
+        ))}
       </StudioNavGroup>
 
       <StudioNavGroup title={t.services}>

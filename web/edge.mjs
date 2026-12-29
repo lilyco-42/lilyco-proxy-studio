@@ -11,6 +11,7 @@ const pages = new Set([
   "/campus/account.js",
   "/",
   "/ai/",
+  "/tools/",
   "/apps/zh/",
   "/apps/en/",
   "/guides/",
@@ -46,7 +47,141 @@ export default {
     await refreshCatalog(env);
   },
   async fetch(request, env) {
-    const { pathname, search } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname, search } = url;
+    if (request.method === "GET" && pathname === "/api/v1/tools/bili-cover") {
+      const raw = String(url.searchParams.get("bvid") || url.searchParams.get("url") || "").trim();
+      const m = raw.match(/BV[0-9A-Za-z]{10}/);
+      if (!m) {
+        return new Response(JSON.stringify({ ok: false, message: "请输入有效的 B 站 BV 号或视频链接" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+      try {
+        const bvid = m[0];
+        const hdrs = {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          Accept: "application/json, text/html;q=0.9",
+          "Accept-Language": "zh-CN,zh;q=0.9",
+          Referer: `https://www.bilibili.com/video/${bvid}`,
+        };
+        let out = null;
+        try {
+          const res = await fetch(`https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvid)}`, {
+            headers: hdrs,
+            signal: AbortSignal.timeout(6000),
+          });
+          if (res.ok && res.headers.get("content-type")?.includes("json")) {
+            const data = await res.json();
+            if (data?.code === 0 && data?.data?.pic) {
+              const d = data.data;
+              out = {
+                ok: true,
+                bvid: d.bvid || bvid,
+                title: d.title || "",
+                pic: String(d.pic).replace(/^http:\/\//i, "https://"),
+                owner_name: d.owner?.name || "",
+                view: Number(d.stat?.view || 0),
+                like: Number(d.stat?.like || 0),
+                coin: Number(d.stat?.coin || 0),
+                favorite: Number(d.stat?.favorite || 0),
+                desc: String(d.desc || "").slice(0, 600),
+              };
+            }
+          }
+        } catch {
+          /* fall through to HTML metadata extractor */
+        }
+        if (!out) {
+          for (const pageUrl of [`https://m.bilibili.com/video/${bvid}`, `https://www.bilibili.com/video/${bvid}`]) {
+            try {
+              const pageRes = await fetch(pageUrl, {
+                headers: {
+                  "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+                  "Accept-Language": "zh-CN,zh;q=0.9",
+                },
+                signal: AbortSignal.timeout(7000),
+              });
+              if (!pageRes.ok) continue;
+              const html = await pageRes.text();
+              const picMatch =
+                html.match(/<meta[^>]+(?:property|itemprop)=["'](?:og:image|image)["'][^>]+content=["']([^"']+)["']/i) ||
+                html.match(/"pic"\s*:\s*"(https?:\\?\/\\?\/i\d\.hdslb\.com[^"]+)"/i);
+              if (!picMatch) continue;
+              const pic = picMatch[1]
+                .replaceAll("\\u002F", "/")
+                .replaceAll("\\/", "/")
+                .replace(/^\/\//, "https://")
+                .replace(/^http:\/\//i, "https://")
+                .split("@")[0];
+              const titleMatch =
+                html.match(/<meta[^>]+(?:property|itemprop)=["'](?:og:title|name)["'][^>]+content=["']([^"']+)["']/i) ||
+                html.match(/<title[^>]*>([^<]+)<\/title>/i);
+              const ownerMatch = html.match(/"owner"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"/);
+              const statMatch = html.match(/"stat"\s*:\s*\{[^}]*"view"\s*:\s*(\d+)[^}]*"like"\s*:\s*(\d+)[^}]*"coin"\s*:\s*(\d+)[^}]*"favorite"\s*:\s*(\d+)/);
+              out = {
+                ok: true,
+                bvid,
+                title: (titleMatch?.[1] || bvid).replace(/_哔哩哔哩.*$/i, "").trim(),
+                pic,
+                owner_name: ownerMatch?.[1] || "",
+                view: Number(statMatch?.[1] || 0),
+                like: Number(statMatch?.[2] || 0),
+                coin: Number(statMatch?.[3] || 0),
+                favorite: Number(statMatch?.[4] || 0),
+                desc: "",
+              };
+              break;
+            } catch {
+              /* try next */
+            }
+          }
+        }
+        if (!out) {
+          return new Response(JSON.stringify({ ok: false, message: "未找到该视频或 B 站接口暂限流，请稍后重试" }), {
+            status: 404,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+          });
+        }
+        return new Response(JSON.stringify(out), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch {
+        return new Response(JSON.stringify({ ok: false, message: "B 站接口暂时超时，请稍后重试" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+    }
+    if (request.method === "GET" && pathname === "/api/v1/tools/bili-img") {
+      const target = String(url.searchParams.get("url") || "").trim().replace(/^http:\/\//i, "https://");
+      if (!/^https:\/\/i[0-9]\.hdslb\.com\/bfs\/[A-Za-z0-9_./@-]+$/.test(target)) {
+        return new Response("invalid image host", { status: 400 });
+      }
+      try {
+        const imgRes = await fetch(target, {
+          headers: { Referer: "https://www.bilibili.com/", "User-Agent": "Mozilla/5.0" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!imgRes.ok) return new Response("upstream error", { status: 502 });
+        return new Response(imgRes.body, {
+          status: 200,
+          headers: {
+            "Content-Type": imgRes.headers.get("Content-Type") || "image/jpeg",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch {
+        return new Response("upstream timeout", { status: 502 });
+      }
+    }
     if (
       !search &&
       ["GET", "HEAD"].includes(request.method) &&
@@ -61,6 +196,7 @@ export default {
           pathname === "/downloads" ||
           pathname === "/setup" ||
           pathname === "/ai" ||
+          pathname === "/tools" ||
           pathname === "/guides" ||
           /^\/guides\/(ai-proxy|ai-steam-pricing|chatgpt-claude-fix|clash-ai-routing|moji-manga|lyco-music|lilyco-app|ai-studio|topup-membership|market-campus|developer-api)$/.test(pathname))
       )

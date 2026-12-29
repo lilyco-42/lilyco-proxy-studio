@@ -16,6 +16,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   assert.deepEqual(links, [
     origin + "/",
     origin + "/ai/",
+    origin + "/tools/",
     origin + "/guides/",
     origin + "/setup/",
     origin + "/downloads/",
@@ -52,6 +53,8 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   assert.ok(read("robots.txt").includes("Sitemap: " + origin + "/sitemap.xml"));
   assert.ok(!read("robots.txt").includes("Disallow: /downloads/\n"));
   assert.ok(read("ai/index.html").includes('rel="canonical" href="https://lilyco42.top/ai/"'));
+  assert.ok(read("tools/index.html").includes('rel="canonical" href="https://lilyco42.top/tools/"'));
+  assert.doesNotMatch(read("tools/index.html"), /VPN|代理专线|梯子|节点/);
   assert.ok(read("public-skus.json").includes('"ai_trial_7d"'));
   assert.ok(read("public-skus.json").includes('"ai_go_1m"'));
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
@@ -69,6 +72,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
       "public-skus.json",
       "robots.txt",
       "sitemap.xml",
+      "tools",
     ],
   );
 });
@@ -118,6 +122,7 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/llms.txt",
     "/apps/en/",
     "/apps/zh/",
+    "/tools/",
     "/guides/",
     "/guides/ai-proxy/",
     "/guides/ai-steam-pricing/",

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { parse } from "smol-toml";
+import { buildToolsHtml } from "./tools-page.mjs";
 
 const origin = "https://lilyco42.top";
 const today = new Date().toISOString().slice(0, 10);
@@ -617,6 +618,7 @@ const homeFaq = {
 const sitemapEntries = [
   { loc: origin + "/", priority: "1.0" },
   { loc: origin + "/ai/", priority: "0.95" },
+  { loc: origin + "/tools/", priority: "0.95" },
   { loc: origin + "/guides/", priority: "0.95" },
   { loc: origin + "/setup/", priority: "0.9" },
   { loc: origin + "/downloads/", priority: "0.9" },
@@ -677,6 +679,7 @@ ${apps.map((a) => `<article><h2><a href="${a.url}">${escape(a.name)}</a></h2><p>
 }
 
 summary += "\n## 全功能使用引导与文档中心\n\n";
+summary += `- [Lilyco 免费创意小工具箱](${origin}/tools/): 免费免登录使用「从夯到拉」排行榜生成器、B站高清封面提取器、小红书/B站封面卡片制作与图片本地无损压缩/WebP转换。\n`;
 summary += `- [Lilyco 全功能使用引导中心](${origin}/guides/): 按场景直达 AI 专线加速、墨页漫画、Lyco Music、AI 绘图抠图、充值与会员、客户端下载、闲置集市与校园跑完整教程。\n`;
 summary += `- [客户端 1 分钟配置教程](${origin}/setup/): Lilyco Link 一键代理与 Clash Verge / sing-box / Shadowrocket 图文导入步骤。\n`;
 summary += `- [官方资源下载中心](${origin}/downloads/): Android / Windows / macOS / Linux 全平台客户端直链与夸克网盘高速分流。\n`;
@@ -926,8 +929,9 @@ ${baseStyle}
 <p>不用折腾代理客户端、不用海外手机号和外币卡：打开浏览器即可直接用 Google Vertex AI 旗舰模型写代码、读论文、生成商业海报与透明抠图，还支持一键签发 OpenAI <code>/v1</code> Key 接入 Cursor / Cherry Studio。每天自带 <strong>5 次免费试聊</strong>，微信 / 支付宝 10 秒自动开通。</p>
 <div class="cta-row">
   <a class="btn btn-primary" href="/#/memberships?sku=ai_trial_7d">🔥 ¥4.9 体验 7 天全功能 →</a>
-  <a class="btn" href="https://draw.lilyco42.top/" target="_blank" rel="noreferrer">先免费试聊 5 次（浏览器直开）↗</a>
-  <a class="btn" href="/#/vpn/plans?plan=trial_3d">需要 ChatGPT/Claude 专线？¥1.9 试 3 天</a>
+  <a class="btn" href="https://draw.lilyco42.top/?tab=story" target="_blank" rel="noreferrer">🎁 每日领 20 体验点 · 玩 AI 交互小说 ↗</a>
+  <a class="btn" href="https://draw.lilyco42.top/" target="_blank" rel="noreferrer">进入 AI 绘图 & 试聊 ↗</a>
+  <a class="btn" href="/tools/">免费创意工具箱（从夯到拉 / B站封面）</a>
 </div>
 
 <section class="card">
@@ -1011,10 +1015,14 @@ ${baseStyle}
   <a href="https://draw.lilyco42.top/" target="_blank" rel="noreferrer">进入 AI 工作台 ↗</a>
   <a href="https://draw.lilyco42.top/docs" target="_blank" rel="noreferrer">AI OpenAPI 文档 ↗</a>
   <a href="/guides/">全部使用指南</a>
+  <a href="/tools/">免费创意工具箱</a>
 </footer>
 </main></body></html>\n`,
   );
 }
+
+mkdirSync("dist/tools", { recursive: true });
+write("tools/index.html", buildToolsHtml({ origin, branding, escape }));
 
 write(
   "sitemap.xml",
@@ -1057,7 +1065,8 @@ write(
 write("llms.txt", summary);
 
 const crawlerLinks = [
-  '<a href="/ai/">国内免代理 AI 对话与绘图工作台</a>',
+  '<a href="/ai/">国内免代理 AI 对话、交互小说与绘图工作台</a>',
+  '<a href="/tools/">免费创意小工具箱（从夯到拉排行榜 / B站高清封面提取 / 封面生成 / 图片压缩）</a>',
   '<a href="/guides/">全功能使用引导中心</a>',
   '<a href="/guides/ai-proxy/">ChatGPT / Claude / Gemini 代理加速指南</a>',
   '<a href="/guides/ai-steam-pricing/">2026 AI 会员与 Steam 各区价格对比指南</a>',

@@ -11,6 +11,7 @@ import {
 const files = [
   "index.html",
   "ai/index.html",
+  "tools/index.html",
   "apps/zh/index.html",
   "apps/en/index.html",
   "guides/index.html",
@@ -45,6 +46,7 @@ for (const file of readdirSync("dist/market/assets")) {
 rmSync("dist-edge", { recursive: true, force: true });
 for (const dir of [
   "ai",
+  "tools",
   "assets",
   "market/assets",
   "campus",
