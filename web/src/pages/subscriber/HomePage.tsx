@@ -135,12 +135,16 @@ export function HomePage({
         onSignIn={(token, login) => {
           const params = new URLSearchParams(window.location.search);
           const continuation = new URLSearchParams();
-          for (const name of ["client_id", "state", "code_challenge"]) {
+          for (const name of ["client_id", "state", "code_challenge", "redirect_uri"]) {
             const value = params.get(name);
             if (value) continuation.set(name, value);
           }
           onSignIn(token, login);
-          if (continuation.size === 3) {
+          if (
+            continuation.has("client_id") &&
+            continuation.has("state") &&
+            continuation.has("code_challenge")
+          ) {
             // Navigation can precede the React persistence effect on a cross-site sign-in.
             try {
               localStorage.setItem(WALLET_SESSION_TOKEN, token);

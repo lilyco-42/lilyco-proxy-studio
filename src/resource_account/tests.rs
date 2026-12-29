@@ -294,3 +294,106 @@ async fn delegated_session_cannot_assign_roles() {
         .unwrap();
     assert_eq!(authorize_admin(&st, &headers), Err(StatusCode::FORBIDDEN));
 }
+
+#[tokio::test]
+async fn desktop_oauth_pkce_loopback_validates_redirect_and_returns_sub_token() {
+    let st = fixture();
+    let user = st
+        .store
+        .create_user("satou_oauth_user", "satou@oauth.test", 100, 30, "starter")
+        .expect("create real user");
+    let raw = start(&st, &HeaderMap::new(), &user.sub_token).expect("account cookie");
+    let cookie = raw.to_str().unwrap().split(';').next().unwrap();
+    let app = build_router(st.clone());
+    let challenge = URL_SAFE_NO_PAD.encode(digest(VERIFIER));
+
+    // Reject external redirect_uri & non-callback loopback path
+    for bad_redir in [
+        "https://evil.example/api/v1/cloud/oauth/callback",
+        "http://127.0.0.1:18925/wrong-path",
+        "http://127.0.0.1:80/api/v1/cloud/oauth/callback",
+    ] {
+        let u = format!(
+            "{AUTHORIZE}?client_id=cursor-desktop&state={STATE}&code_challenge={challenge}&redirect_uri={}",
+            bad_redir
+        );
+        let resp = app
+            .clone()
+            .oneshot(request("GET", &u, cookie, Body::empty()))
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::BAD_REQUEST,
+            "should reject {bad_redir}"
+        );
+    }
+
+    // Valid loopback redirect_uri -> guest goes to /account/ preserving redirect_uri
+    let good_redir = "http://127.0.0.1:18925/api/v1/cloud/oauth/callback";
+    let auth_url = format!(
+        "{AUTHORIZE}?client_id=cursor-desktop&state={STATE}&code_challenge={challenge}&redirect_uri={good_redir}"
+    );
+    let guest = app
+        .clone()
+        .oneshot(request("GET", &auth_url, "", Body::empty()))
+        .await
+        .unwrap();
+    assert_eq!(guest.status(), StatusCode::SEE_OTHER);
+    assert!(location(&guest).contains("redirect_uri="));
+
+    // Authed user -> 303 redirect straight back to 127.0.0.1 callback with PKCE code + state
+    let authed = app
+        .clone()
+        .oneshot(request("GET", &auth_url, cookie, Body::empty()))
+        .await
+        .unwrap();
+    assert_eq!(authed.status(), StatusCode::SEE_OTHER);
+    let cb = reqwest::Url::parse(location(&authed)).expect("loopback callback");
+    assert_eq!(cb.host_str(), Some("127.0.0.1"));
+    assert_eq!(cb.port(), Some(18925));
+    assert_eq!(cb.path(), "/api/v1/cloud/oauth/callback");
+    let params: BTreeMap<_, _> = cb.query_pairs().collect();
+    assert_eq!(params["state"], STATE);
+    let code = params["code"].to_string();
+
+    // Exchange code + verifier -> receives sub_token + username + email
+    let body = Body::from(
+        serde_json::json!({
+            "client_id": "cursor-desktop",
+            "code": code,
+            "code_verifier": VERIFIER
+        })
+        .to_string(),
+    );
+    let token_resp = app
+        .clone()
+        .oneshot(request("POST", "/api/v1/account/token", "", body))
+        .await
+        .unwrap();
+    assert_eq!(token_resp.status(), StatusCode::OK);
+    let bytes = token_resp.into_body().collect().await.unwrap().to_bytes();
+    let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(v["sub_token"].as_str(), Some(user.sub_token.as_str()));
+    assert_eq!(v["username"].as_str(), Some("satou_oauth_user"));
+    assert_eq!(v["email"].as_str(), Some("satou@oauth.test"));
+
+    // Replaying single-use code is rejected with 401
+    let replay = app
+        .oneshot(request(
+            "POST",
+            "/api/v1/account/token",
+            "",
+            Body::from(
+                serde_json::json!({
+                    "client_id": "cursor-desktop",
+                    "code": code,
+                    "code_verifier": VERIFIER
+                })
+                .to_string(),
+            ),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(replay.status(), StatusCode::UNAUTHORIZED);
+}

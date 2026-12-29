@@ -68,11 +68,14 @@ export function EmailAccountAccess({
   const params = new URLSearchParams(location.search);
   const recovery = params.get("from") === "password";
   const recoverParams = new URLSearchParams({ from: "password" });
-  for (const key of ["client_id", "state", "code_challenge"]) {
+  for (const key of ["client_id", "state", "code_challenge", "redirect_uri"]) {
     const value = params.get(key);
     if (value) recoverParams.set(key, value);
   }
-  const continuing = recoverParams.size === 4;
+  const continuing =
+    recoverParams.has("client_id") &&
+    recoverParams.has("state") &&
+    recoverParams.has("code_challenge");
   const [mode, setMode] = useState<AccessMode>(() => resolveInitialMode(initialMode));
 
   useEffect(() => {
