@@ -992,12 +992,13 @@ mod tests {
         };
         let balance = || membership_funds(&conn, user.id).unwrap().paid();
         assert_eq!(balance(), 210);
-        let unsupported = app
+        // cutout_pro now has accepts_wallet=true (commit 661e1e2); moji_pro (499 > 210) verifies 402 before ledger write.
+        let insufficient = app
             .clone()
-            .oneshot(request("cutout_pro", "cutout"))
+            .oneshot(request("moji_pro", "too_expensive"))
             .await
             .unwrap();
-        assert_eq!(unsupported.status(), StatusCode::PAYMENT_REQUIRED);
+        assert_eq!(insufficient.status(), StatusCode::PAYMENT_REQUIRED);
         assert!(app
             .clone()
             .oneshot(request("moji_plus", "pay"))

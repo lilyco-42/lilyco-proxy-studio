@@ -44,7 +44,25 @@ test("D1 membership: transactional redemption, replay and balance reconciliation
   await db.exec("INSERT INTO ecosystem_wallets VALUES(1,10,3,1)");
   await db.exec("INSERT INTO points_accounts VALUES(1,250,200,50,200,'')");
   assert.equal((await wallet()).total_points, 263);
-  assert.equal((await redeem("legacy", "cutout_pro")).status, 402);
+  // cutout_pro now has accepts_wallet=true (commit 661e1e2); verify insufficient paid funds (499 > 210)
+  // AND verify a legacy-only (accepts_wallet=false) SKU still rejects shared prepaid points with 402.
+  assert.equal((await redeem("too_expensive", "moji_pro")).status, 402);
+  const legacyCatalog = {
+    skus: [
+      ...catalog.skus,
+      { ...catalog.skus.find((s) => s.sku === "cutout_pro"), sku: "legacy_only_pro", accepts_wallet: false },
+    ],
+  };
+  const legacyRes = await membership(
+    new Request("https://lilyco42.top/api/v1/ecosystem/redeem", {
+      headers: { authorization: "Bearer sample", "Content-Type": "application/json" },
+      method: "POST",
+      body: JSON.stringify({ sku: "legacy_only_pro", idempotency_key: "legacy" }),
+    }),
+    env,
+    legacyCatalog,
+  );
+  assert.equal(legacyRes.status, 402);
   assert.equal((await redeem("")).status, 400);
   await db.exec(
     "CREATE TRIGGER stop_write BEFORE INSERT ON points_ledger BEGIN SELECT RAISE(ABORT,'offline'); END;",
