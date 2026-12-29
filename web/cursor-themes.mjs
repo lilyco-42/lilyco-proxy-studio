@@ -1,16 +1,57 @@
-// 8 Original 100% Copyright-Safe Animated Mouse Cursor Themes (64x64 procedural chibi & pixel art).
-// Every theme renders 6 full cursor slots (Arrow, Hand, IBeam, Wait [2-frame], AppStarting [2-frame], Unavailable).
-// Free tier: OrangeCat, PixelDino. Pro showcase tier (live preview free; unlock via ¥1/¥5/¥10/¥50 instant topup): 6 packs.
+// 10 Original 100% Copyright-Safe Animated Mouse Cursor Themes:
+// - 2 Google Nano Banana 3 AI-illustrated 96x96 HD pet themes (NanoRagdollCat [Free], NanoCorgiDog [Pro])
+// - 8 procedural chibi & pixel-art 64x64 animated themes (2 Free + 6 Pro)
+// Free tier: NanoRagdollCat, OrangeCat, PixelDino. Pro showcase tier (live preview free; unlock via ¥1/¥5/¥10/¥50): 7 packs.
 
 export const CURSOR_THEME_CATALOG = [
-  { id: "OrangeCat", tier: "free", icon: "🍊", nameZh: "摸鱼胖橘", nameEn: "Orange Tabby", tagZh: "免费爆款", tagEn: "Free", descZh: "胖橘扒箭头 + 伸粉爪 + 趴睡吹泡泡动图", descEn: "Chibi orange tabby with sleeping bubble" },
-  { id: "PixelDino", tier: "free", icon: "🦖", nameZh: "复古像素恐龙", nameEn: "Pixel Dino", tagZh: "免费极客", tagEn: "Free", descZh: "16-bit 绿色小恐龙 + 奔跑动图 + 喷火禁用", descEn: "Retro 16-bit dino with running animation" },
-  { id: "CalicoCat", tier: "pro", icon: "🌸", nameZh: "三花招财猫", nameEn: "Calico Lucky Cat", tagZh: "小红书热卖", tagEn: "Pro", descZh: "橘黑三花 + 红铃铛 + 招财晃爪 2 帧动图", descEn: "Lucky calico cat waving golden bell paw" },
-  { id: "TuxedoCat", tier: "pro", icon: "🐮", nameZh: "奶牛小猫咪", nameEn: "Tuxedo Cat", tagZh: "呼声最高", tagEn: "Pro", descZh: "黑白小奶牛 + 粉嫩肉垫 + 眨眼动图", descEn: "Black & white tuxedo cat with pink paws" },
-  { id: "ShibaInu", tier: "pro", icon: "🐶", nameZh: "微笑柴犬", nameEn: "Happy Shiba", tagZh: "狗党必入", tagEn: "Pro", descZh: "元气柴犬 + 骨头工字 + 吐舌摇尾动图", descEn: "Cheerful Shiba Inu wagging tail" },
-  { id: "WorkerGhost", tier: "pro", icon: "👻", nameZh: "打工人摸鱼幽灵", nameEn: "Slacking Ghost", tagZh: "职场热梗", tagEn: "Pro", descZh: "白胖小幽灵 + 咖啡杯后台 + 加班冒汗动图", descEn: "Cute office ghost with coffee & sweat" },
-  { id: "StrawberryBear", tier: "pro", icon: "🍓", nameZh: "草莓布丁小熊", nameEn: "Strawberry Bear", tagZh: "奶油高颜", tagEn: "Pro", descZh: "粉白草莓小熊 + 草莓箭头 + Q弹布丁动图", descEn: "Pastel strawberry bear & wobbly pudding" },
-  { id: "CyberNeon", tier: "pro", icon: "🔮", nameZh: "赛博霓虹机甲", nameEn: "Cyber Neon", tagZh: "深色电竞", tagEn: "Pro", descZh: "青紫全息发光箭头 + 脉冲雷达旋转动图", descEn: "Glowing cyan-violet holographic cursor" },
+  {
+    id: "NanoRagdollCat",
+    cat: "ai",
+    tier: "free",
+    imageTheme: true,
+    icon: "✨",
+    nameZh: "AI 软萌布偶猫",
+    nameEn: "AI Ragdoll Kitten",
+    tagZh: "AI精绘·免费",
+    tagEn: "AI HD · Free",
+    descZh: "Google AI 96px 超清手绘布偶猫 + 吹泡泡动图",
+    descEn: "96px AI-illustrated Ragdoll kitten with bubble animation",
+    sprites: {
+      Arrow: { urls: ["/cursors/ragdoll_arrow_f0.png"], hotX: 1, hotY: 1, delayMs: 360 },
+      Hand: { urls: ["/cursors/ragdoll_hand_f0.png"], hotX: 1, hotY: 10, delayMs: 360 },
+      IBeam: { urls: ["/cursors/ragdoll_ibeam_f0.png"], hotX: 13, hotY: 16, delayMs: 360 },
+      Wait: { urls: ["/cursors/ragdoll_wait_f0.png", "/cursors/ragdoll_wait_f1.png"], hotX: 16, hotY: 16, delayMs: 360 },
+      AppStarting: { urls: ["/cursors/ragdoll_appstarting_f0.png", "/cursors/ragdoll_appstarting_f1.png"], hotX: 1, hotY: 1, delayMs: 360 },
+    },
+  },
+  {
+    id: "NanoCorgiDog",
+    cat: "ai",
+    tier: "pro",
+    imageTheme: true,
+    icon: "✨",
+    nameZh: "AI 奶油柯基犬",
+    nameEn: "AI Cream Corgi",
+    tagZh: "AI精绘·热卖",
+    tagEn: "AI HD · Pro",
+    descZh: "Google AI 96px 超清奶油柯基 + 睡觉吹泡泡动图",
+    descEn: "96px AI-illustrated cream Corgi with sleeping bubble",
+    sprites: {
+      Arrow: { urls: ["/cursors/corgi_arrow_f0.png"], hotX: 1, hotY: 4, delayMs: 360 },
+      Hand: { urls: ["/cursors/corgi_hand_f0.png"], hotX: 1, hotY: 8, delayMs: 360 },
+      IBeam: { urls: ["/cursors/corgi_ibeam_f0.png"], hotX: 10, hotY: 16, delayMs: 360 },
+      Wait: { urls: ["/cursors/corgi_wait_f0.png", "/cursors/corgi_wait_f1.png"], hotX: 16, hotY: 16, delayMs: 360 },
+      AppStarting: { urls: ["/cursors/corgi_appstarting_f0.png", "/cursors/corgi_appstarting_f1.png"], hotX: 1, hotY: 3, delayMs: 360 },
+    },
+  },
+  { id: "OrangeCat", cat: "cat", tier: "free", icon: "🍊", nameZh: "摸鱼胖橘", nameEn: "Orange Tabby", tagZh: "免费爆款", tagEn: "Free", descZh: "胖橘扒箭头 + 伸粉爪 + 趴睡吹泡泡动图", descEn: "Chibi orange tabby with sleeping bubble" },
+  { id: "PixelDino", cat: "fun", tier: "free", icon: "🦖", nameZh: "复古像素恐龙", nameEn: "Pixel Dino", tagZh: "免费极客", tagEn: "Free", descZh: "16-bit 绿色小恐龙 + 奔跑动图 + 喷火禁用", descEn: "Retro 16-bit dino with running animation" },
+  { id: "CalicoCat", cat: "cat", tier: "pro", icon: "🌸", nameZh: "三花招财猫", nameEn: "Calico Lucky Cat", tagZh: "小红书热卖", tagEn: "Pro", descZh: "橘黑三花 + 红铃铛 + 招财晃爪 2 帧动图", descEn: "Lucky calico cat waving golden bell paw" },
+  { id: "TuxedoCat", cat: "cat", tier: "pro", icon: "🐮", nameZh: "奶牛小猫咪", nameEn: "Tuxedo Cat", tagZh: "呼声最高", tagEn: "Pro", descZh: "黑白小奶牛 + 粉嫩肉垫 + 眨眼动图", descEn: "Black & white tuxedo cat with pink paws" },
+  { id: "ShibaInu", cat: "dog", tier: "pro", icon: "🐶", nameZh: "微笑柴犬", nameEn: "Happy Shiba", tagZh: "狗党必入", tagEn: "Pro", descZh: "元气柴犬 + 骨头工字 + 吐舌摇尾动图", descEn: "Cheerful Shiba Inu wagging tail" },
+  { id: "WorkerGhost", cat: "fun", tier: "pro", icon: "👻", nameZh: "打工人摸鱼幽灵", nameEn: "Slacking Ghost", tagZh: "职场热梗", tagEn: "Pro", descZh: "白胖小幽灵 + 咖啡杯后台 + 加班冒汗动图", descEn: "Cute office ghost with coffee & sweat" },
+  { id: "StrawberryBear", cat: "fun", tier: "pro", icon: "🍓", nameZh: "草莓布丁小熊", nameEn: "Strawberry Bear", tagZh: "奶油高颜", tagEn: "Pro", descZh: "粉白草莓小熊 + 草莓箭头 + Q弹布丁动图", descEn: "Pastel strawberry bear & wobbly pudding" },
+  { id: "CyberNeon", cat: "fun", tier: "pro", icon: "🔮", nameZh: "赛博霓虹机甲", nameEn: "Cyber Neon", tagZh: "深色电竞", tagEn: "Pro", descZh: "青紫全息发光箭头 + 脉冲雷达旋转动图", descEn: "Glowing cyan-violet holographic cursor" },
 ];
 
 export function getCursorThemesInlineJs() {
@@ -292,13 +333,51 @@ function curBuildThemePackById(themeId){
   if(themeId === 'TuxedoCat'){
     return curBuildPetTheme({ variant: 'tuxedo', fur: '#1f2937', bodyFill: '#111827', earIn: '#fda4af', outline: '#09090b', arrowFill: '#ffffff', pawFill: '#ffffff', accent: '#f472b6', accentStroke: '#ec4899' });
   }
-  if(themeId === 'ShibaInu'){
+  if(themeId === 'ShibaInu' || themeId === 'NanoCorgiDog'){
     return curBuildPetTheme({ variant: 'shiba', fur: '#f59e0b', bodyFill: '#ea580c', earIn: '#fef3c7', outline: '#451a03', arrowFill: '#fffbeb', pawFill: '#fef3c7', accent: '#fb7185', accentStroke: '#f59e0b' });
   }
   if(themeId === 'StrawberryBear'){
     return curBuildPetTheme({ variant: 'bear', fur: '#fbcfe8', bodyFill: '#f472b6', earIn: '#f43f5e', outline: '#831843', arrowFill: '#fff1f2', pawFill: '#fff1f2', accent: '#fb7185', accentStroke: '#ec4899' });
   }
+  if(themeId === 'NanoRagdollCat'){
+    return curBuildPetTheme({ variant: 'calico', fur: '#f8fafc', bodyFill: '#f1f5f9', earIn: '#cbd5e1', outline: '#475569', arrowFill: '#ffffff', pawFill: '#ffffff', accent: '#7dd3fc', accentStroke: '#0284c7' });
+  }
   return curBuildPetTheme({ variant: 'orange', fur: '#fbbf24', bodyFill: '#f59e0b', earIn: '#f59e0b', outline: '#3b2416', arrowFill: '#ffffff', pawFill: '#fef3c7', accent: 'rgba(125,211,252,0.85)', accentStroke: '#0284c7' });
+}
+
+const curImagePackCache = {};
+function curLoadImageToCanvas(url){
+  return new Promise((resolve, reject)=>{
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = ()=>{
+      const cv = document.createElement('canvas');
+      cv.width = im.naturalWidth || 96;
+      cv.height = im.naturalHeight || 96;
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      resolve(cv);
+    };
+    im.onerror = ()=>reject(new Error('load failed: ' + url));
+    im.src = url;
+  });
+}
+
+async function curEnsureThemePack(themeId){
+  const meta = CURSOR_THEME_CATALOG.find(t=>t.id === themeId);
+  if(!meta || !meta.imageTheme || !meta.sprites) return curBuildThemePackById(themeId);
+  if(curImagePackCache[themeId]) return curImagePackCache[themeId];
+  try {
+    const out = {};
+    const entries = Object.entries(meta.sprites);
+    for(const [role, spec] of entries){
+      const frames = await Promise.all(spec.urls.map(curLoadImageToCanvas));
+      out[role] = { frames, hotX: spec.hotX, hotY: spec.hotY, bgTol: 0, delayMs: spec.delayMs, activeFrame: 0 };
+    }
+    curImagePackCache[themeId] = out;
+    return out;
+  } catch {
+    return curBuildThemePackById(themeId);
+  }
 }
 `
   );

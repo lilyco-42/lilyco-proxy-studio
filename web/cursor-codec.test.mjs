@@ -241,13 +241,17 @@ test("/lyco_dev Rule of 4, TOML bilingual parity, and structured error codes", (
 
 import { getCursorThemesInlineJs, CURSOR_THEME_CATALOG } from "./cursor-themes.mjs";
 
-test("8 original animated cursor themes catalog and inline JS are valid", () => {
-  assert.equal(CURSOR_THEME_CATALOG.length, 8);
-  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.tier === "free").length, 2);
-  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.tier === "pro").length, 6);
+test("10 original animated cursor themes catalog (incl. 2 AI HD pets) and inline JS are valid", () => {
+  assert.equal(CURSOR_THEME_CATALOG.length, 10);
+  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.tier === "free").length, 3);
+  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.tier === "pro").length, 7);
+  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.imageTheme).length, 2);
   const src = getCursorThemesInlineJs();
   assert.doesNotThrow(() => new Function(src));
   assert.ok(src.includes("function curBuildThemePackById"));
+  assert.ok(src.includes("async function curEnsureThemePack"));
+  assert.ok(CURSOR_STUDIO_CONFIG.desktop.win_msi_url.endsWith(".msi"));
+  assert.ok(CURSOR_STUDIO_CONFIG.desktop.linux_appimage_url.endsWith(".AppImage"));
 });
 
 test("getCursorCodecInlineJs compiles cleanly in browser script scope", () => {

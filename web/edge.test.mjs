@@ -74,6 +74,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
       "apps",
       "assets",
       "campus",
+      "cursors",
       "games",
       "guides",
       "hub",
@@ -87,6 +88,23 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
       "tools",
     ],
   );
+  const toolsHtml = read("tools/index.html");
+  assert.ok(toolsHtml.includes("curDesktopGuide"));
+  assert.ok(toolsHtml.includes("LilycoCursorStudio-0.2.0-windows-x86_64.msi"));
+  assert.ok(toolsHtml.includes("LilycoCursorStudio-0.2.0-linux-x86_64.AppImage"));
+  assert.ok(toolsHtml.includes("/cursors/ragdoll_arrow_f0.png"));
+  assert.ok(toolsHtml.includes("/cursors/corgi_arrow_f0.png"));
+});
+
+test("cursor AI sprite assets serve directly from Worker ASSETS with 24h cache", async () => {
+  const sprite = readFileSync(new URL("./dist-edge/cursors/ragdoll_arrow_f0.png", import.meta.url));
+  assert.equal(sprite.readUInt32BE(0), 0x89504e47); // PNG magic
+  const res = await worker.fetch(new Request(origin + "/cursors/ragdoll_arrow_f0.png"), {
+    ASSETS: { fetch: async () => new Response(sprite, { headers: { "Content-Type": "image/png" } }) },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("X-Lilyco-Delivery"), "worker");
+  assert.equal(res.headers.get("Cache-Control"), "public, max-age=86400");
 });
 
 test("only public GET/HEAD use assets and only fingerprinted chunks are immutable", async (t) => {
