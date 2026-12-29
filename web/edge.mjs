@@ -336,9 +336,10 @@ export default {
         "/campus/account.html",
         "/campus/referral.html",
       ].includes(pathname);
+    const toolsPageWithQuery = search && pathname === "/tools/";
     if (
       !["GET", "HEAD"].includes(request.method) ||
-      (search && !campusPageWithQuery) ||
+      (search && !campusPageWithQuery && !toolsPageWithQuery) ||
       (!pages.has(pathname) && !immutable)
     )
       return fetch(request);
@@ -352,7 +353,7 @@ export default {
         ? pathname.slice(0, -5) + "/"
         : pathname;
     const source =
-      assetPath !== pathname || campusPageWithQuery
+      assetPath !== pathname || campusPageWithQuery || toolsPageWithQuery
         ? new Request(new URL(assetPath, request.url), request)
         : request;
     const response = await env.ASSETS.fetch(source);
