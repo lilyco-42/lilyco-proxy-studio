@@ -186,6 +186,7 @@ export default {
         return new Response("upstream timeout", { status: 502 });
       }
     }
+    if (pathname.startsWith("/api/v1/cursors/")) return fetch(request);
     if (
       !search &&
       ["GET", "HEAD"].includes(request.method) &&
