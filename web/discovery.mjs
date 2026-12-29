@@ -1,6 +1,9 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { parse } from "smol-toml";
+import { buildHubHtml } from "./hub-page.mjs";
 import { buildToolsHtml } from "./tools-page.mjs";
+import { buildGamesHtml } from "./games-page.mjs";
+import { buildLlmHtml } from "./llm-page.mjs";
 
 const origin = "https://lilyco42.top";
 const today = new Date().toISOString().slice(0, 10);
@@ -617,8 +620,11 @@ const homeFaq = {
 
 const sitemapEntries = [
   { loc: origin + "/", priority: "1.0" },
+  { loc: origin + "/hub/", priority: "0.98" },
   { loc: origin + "/ai/", priority: "0.95" },
   { loc: origin + "/tools/", priority: "0.95" },
+  { loc: origin + "/games/", priority: "0.9" },
+  { loc: origin + "/llm/", priority: "0.92" },
   { loc: origin + "/guides/", priority: "0.95" },
   { loc: origin + "/setup/", priority: "0.9" },
   { loc: origin + "/downloads/", priority: "0.9" },
@@ -679,7 +685,10 @@ ${apps.map((a) => `<article><h2><a href="${a.url}">${escape(a.name)}</a></h2><p>
 }
 
 summary += "\n## 全功能使用引导与文档中心\n\n";
-summary += `- [Lilyco 免费创意小工具箱](${origin}/tools/): 免费免登录使用「从夯到拉」排行榜生成器、B站高清封面提取器、小红书/B站封面卡片制作与图片本地无损压缩/WebP转换。\n`;
+summary += `- [Lilyco 创意广场（创作·游玩·开发一站式入口）](${origin}/hub/): 聚合 AI 绘图、AI 交互小说、每日随机 60–120 体验点、大模型 API 广场、15 合 1 免费工具与 3 款离线小游戏。\n`;
+summary += `- [Lilyco 15合1 免费创意工具箱](${origin}/tools/): 免费免登录使用封面生成器、B站高清封面提取、从夯到拉排行榜、图片裁切压缩加水印九宫格、二维码、取色器、JSON 格式化、密码/UUID、时间戳与视频抽帧。\n`;
+summary += `- [Lilyco 离线小游戏中心](${origin}/games/): 4 轨节奏方格音游、离线像素小恐龙、经典 2048，打开即玩。\n`;
+summary += `- [Lilyco 大模型 API 模型广场](${origin}/llm/): 兼容 OpenAI /v1 协议直连 Gemini 4 Hydrogen / 3.8 Flash / 3.1 Pro / Nano Banana 3。\n`;
 summary += `- [Lilyco 全功能使用引导中心](${origin}/guides/): 按场景直达 AI 专线加速、墨页漫画、Lyco Music、AI 绘图抠图、充值与会员、客户端下载、闲置集市与校园跑完整教程。\n`;
 summary += `- [客户端 1 分钟配置教程](${origin}/setup/): Lilyco Link 一键代理与 Clash Verge / sing-box / Shadowrocket 图文导入步骤。\n`;
 summary += `- [官方资源下载中心](${origin}/downloads/): Android / Windows / macOS / Linux 全平台客户端直链与夸克网盘高速分流。\n`;
@@ -1021,8 +1030,17 @@ ${baseStyle}
   );
 }
 
+mkdirSync("dist/hub", { recursive: true });
+write("hub/index.html", buildHubHtml({ origin, branding, escape }));
+
 mkdirSync("dist/tools", { recursive: true });
 write("tools/index.html", buildToolsHtml({ origin, branding, escape }));
+
+mkdirSync("dist/games", { recursive: true });
+write("games/index.html", buildGamesHtml({ origin, branding, escape }));
+
+mkdirSync("dist/llm", { recursive: true });
+write("llm/index.html", buildLlmHtml({ origin, branding, escape }));
 
 write(
   "sitemap.xml",
@@ -1065,8 +1083,11 @@ write(
 write("llms.txt", summary);
 
 const crawlerLinks = [
+  '<a href="/hub/">Lilyco 创意广场（AI 绘图 / AI 交互小说 / 每日 60–120 体验点 / 15合1工具 / 小游戏）</a>',
   '<a href="/ai/">国内免代理 AI 对话、交互小说与绘图工作台</a>',
-  '<a href="/tools/">免费创意小工具箱（从夯到拉排行榜 / B站高清封面提取 / 封面生成 / 图片压缩）</a>',
+  '<a href="/tools/">15合1 免费创意工具箱（从夯到拉 / B站封面 / 封面卡片 / 九宫格 / 二维码 / JSON）</a>',
+  '<a href="/games/">离线小游戏中心（节奏方格 / 像素小恐龙 / 2048）</a>',
+  '<a href="/llm/">大模型 API 模型广场（OpenAI /v1 · Gemini 4 / 3.8 Flash / Nano Banana 3）</a>',
   '<a href="/guides/">全功能使用引导中心</a>',
   '<a href="/guides/ai-proxy/">ChatGPT / Claude / Gemini 代理加速指南</a>',
   '<a href="/guides/ai-steam-pricing/">2026 AI 会员与 Steam 各区价格对比指南</a>',

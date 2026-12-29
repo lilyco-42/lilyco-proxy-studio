@@ -102,9 +102,9 @@ export function PortalMoji({
     title: state.language === "en" ? "AI Story Theater" : "AI 交互小说剧场",
     description:
       state.language === "en"
-        ? "Interactive visual novel & Chub/SillyTavern character cards. Claim 20 free daily bonus points."
-        : "内置 6 大沉浸剧本 + 导入 Chub/SillyTavern 角色卡，每日登录免费领 20 体验点畅玩并配图。",
-    tag: state.language === "en" ? "Daily 20 Free" : "每日领 20 点",
+        ? "Interactive visual novel & Chub/SillyTavern character cards. Claim 60–120 free daily bonus points."
+        : "内置 6 大沉浸剧本 + 导入 Chub/SillyTavern 角色卡，每日登录抽领 60–120 体验点畅玩并配图。",
+    tag: state.language === "en" ? "Daily 60–120" : "每日领 60–120 点",
     host: "draw.lilyco42.top",
     tone: "amber" as StudioAppCardTone,
     external: true,
@@ -114,19 +114,19 @@ export function PortalMoji({
 
   const toolsHubItem = {
     key: "tools-hub",
-    href: "/tools/",
+    href: "/hub/",
     Icon: Layers,
-    title: state.language === "en" ? "Free Creative Tools" : "免费创意工具箱",
+    title: state.language === "en" ? "Creative Hub & 15 Tools" : "创意广场 · 15合1工具 & 小游戏",
     description:
       state.language === "en"
-        ? "Tier List maker, Bilibili HD cover extractor, cover card designer & local WebP compressor."
-        : "免登录即用：「从夯到拉」排行榜导出、B站高清封面提取、小红书/B站封面生成与本地图片压缩。",
-    tag: state.language === "en" ? "100% Free" : "免费免登录",
-    host: "lilyco42.top/tools",
+        ? "All-in-one hub: 15 free browser tools (Tier List, Bili Cover, QR, JSON, Crop), 3 offline games & LLM API plaza."
+        : "一站聚合 15 款免费实用工具（从夯到拉/B站封面/九宫格/二维码/JSON）、3 款离线小游戏与大模型 API 广场。",
+    tag: state.language === "en" ? "100% Free" : "免登录全免费",
+    host: "lilyco42.top/hub",
     tone: "green" as StudioAppCardTone,
     external: false,
     category: "creative" as const,
-    searchCorpus: "从夯到拉 排行榜 tier list b站封面 小红书封面 图片压缩 webp 工具箱 tools",
+    searchCorpus: "创意广场 hub 从夯到拉 排行榜 tier list b站封面 小红书封面 图片压缩 webp 九宫格 二维码 小游戏 2048 节奏方格 大模型 api tools games llm",
   };
 
   const appItems = entries.slice(0, appCount).map((entry, idx) => ({

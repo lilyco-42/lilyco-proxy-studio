@@ -10,8 +10,11 @@ import {
 } from "node:fs";
 const files = [
   "index.html",
+  "hub/index.html",
   "ai/index.html",
   "tools/index.html",
+  "games/index.html",
+  "llm/index.html",
   "apps/zh/index.html",
   "apps/en/index.html",
   "guides/index.html",
@@ -45,8 +48,11 @@ for (const file of readdirSync("dist/market/assets")) {
 }
 rmSync("dist-edge", { recursive: true, force: true });
 for (const dir of [
+  "hub",
   "ai",
   "tools",
+  "games",
+  "llm",
   "assets",
   "market/assets",
   "campus",

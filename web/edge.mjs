@@ -10,8 +10,11 @@ const pages = new Set([
   "/campus/account.css",
   "/campus/account.js",
   "/",
+  "/hub/",
   "/ai/",
   "/tools/",
+  "/games/",
+  "/llm/",
   "/apps/zh/",
   "/apps/en/",
   "/guides/",
@@ -195,8 +198,11 @@ export default {
           pathname === "/campus" ||
           pathname === "/downloads" ||
           pathname === "/setup" ||
+          pathname === "/hub" ||
           pathname === "/ai" ||
           pathname === "/tools" ||
+          pathname === "/games" ||
+          pathname === "/llm" ||
           pathname === "/guides" ||
           /^\/guides\/(ai-proxy|ai-steam-pricing|chatgpt-claude-fix|clash-ai-routing|moji-manga|lyco-music|lilyco-app|ai-studio|topup-membership|market-campus|developer-api)$/.test(pathname))
       )
@@ -336,7 +342,7 @@ export default {
         "/campus/account.html",
         "/campus/referral.html",
       ].includes(pathname);
-    const toolsPageWithQuery = search && pathname === "/tools/";
+    const toolsPageWithQuery = search && ["/tools/", "/hub/", "/games/", "/llm/"].includes(pathname);
     if (
       !["GET", "HEAD"].includes(request.method) ||
       (search && !campusPageWithQuery && !toolsPageWithQuery) ||

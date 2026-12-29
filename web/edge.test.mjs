@@ -15,8 +15,11 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   );
   assert.deepEqual(links, [
     origin + "/",
+    origin + "/hub/",
     origin + "/ai/",
     origin + "/tools/",
+    origin + "/games/",
+    origin + "/llm/",
     origin + "/guides/",
     origin + "/setup/",
     origin + "/downloads/",
@@ -53,11 +56,14 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   assert.ok(read("robots.txt").includes("Sitemap: " + origin + "/sitemap.xml"));
   assert.ok(!read("robots.txt").includes("Disallow: /downloads/\n"));
   assert.ok(read("ai/index.html").includes('rel="canonical" href="https://lilyco42.top/ai/"'));
-  assert.ok(read("tools/index.html").includes('rel="canonical" href="https://lilyco42.top/tools/"'));
-  assert.doesNotMatch(read("tools/index.html"), /VPN|代理专线|梯子|节点/);
-  const toolsInlineJs = read("tools/index.html").match(/<script>([\s\S]*?)<\/script>/)?.[1] || "";
-  assert.ok(toolsInlineJs.length > 500);
-  assert.doesNotThrow(() => new Function(toolsInlineJs));
+  for (const sub of ["hub", "tools", "games", "llm"]) {
+    const html = read(`${sub}/index.html`);
+    assert.ok(html.includes(`rel="canonical" href="https://lilyco42.top/${sub}/"`));
+    assert.doesNotMatch(html, /VPN|代理专线|梯子|节点/);
+    for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      assert.doesNotThrow(() => new Function(m[1]), `JS syntax error in ${sub}/index.html`);
+    }
+  }
   assert.ok(read("public-skus.json").includes('"ai_trial_7d"'));
   assert.ok(read("public-skus.json").includes('"ai_go_1m"'));
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
@@ -68,8 +74,11 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
       "apps",
       "assets",
       "campus",
+      "games",
       "guides",
+      "hub",
       "index.html",
+      "llm",
       "llms.txt",
       "market",
       "public-skus.json",
@@ -125,8 +134,11 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/llms.txt",
     "/apps/en/",
     "/apps/zh/",
+    "/hub/",
     "/tools/",
     "/tools/?tool=cover",
+    "/games/",
+    "/llm/",
     "/guides/",
     "/guides/ai-proxy/",
     "/guides/ai-steam-pricing/",
