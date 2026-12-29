@@ -43,6 +43,13 @@ export const releases = new Map([
     },
   ],
   [
+    "/downloads/lilyco-link-macos-arm64.dmg",
+    {
+      key: "link/lilyco-link-0.9.10-macos-arm64.dmg",
+      filename: "lilyco-link-0.9.10-macos-arm64.dmg",
+    },
+  ],
+  [
     "/downloads/lilyco-link-macos.dmg",
     {
       key: "link/lilyco-link-0.9.10-macos-amd64.dmg",

@@ -14,6 +14,7 @@ const QUARK_BY_ROUTE: Record<string, string> = {
   "/downloads/lilyco-link-0.9.9-android-arm64.apk": QUARK_LINK_099_URL,
   "/downloads/lilyco-link-0.9.8-android-arm64.apk": QUARK_LINK_099_URL,
   "/downloads/lilyco-link-windows-setup.exe": QUARK_LINK_URL,
+  "/downloads/lilyco-link-macos-arm64.dmg": QUARK_LINK_URL,
   "/downloads/lilyco-link-macos.dmg": QUARK_LINK_URL,
   "/downloads/lilyco-link-linux.deb": QUARK_LINK_URL,
   "/downloads/lilyco42-app-android.apk": QUARK_APP_URL,
