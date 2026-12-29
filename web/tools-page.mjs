@@ -139,7 +139,19 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-cmd-box code{white-space:pre;overflow-x:auto;min-width:0;flex:1;color:var(--fg)}
 .cur-copy-btn{flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);font-size:11.5px;font-weight:700;cursor:pointer}
 .cur-copy-btn:hover{border-color:var(--acc);color:var(--acc)}
-@media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.cur-guide-card{padding:12px}}
+.cur-ai-studio{margin:14px 0;padding:16px 18px;border-radius:16px;border:1px solid rgba(234,88,12,.34);background:linear-gradient(135deg,rgba(234,88,12,.09),rgba(99,102,241,.07),var(--surface) 75%)}
+.cur-cluster-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.cur-cpill{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--muted);border:1px solid var(--bd);color:var(--fg)}
+.cur-cpill.ok{border-color:rgba(16,185,129,.45);color:#047857;background:rgba(16,185,129,.1)}
+[data-theme="dark"] .cur-cpill.ok{color:#6ee7b7}
+.cur-ugc-card{margin-top:18px;padding:16px 18px;border-radius:16px;border:1px solid var(--bd);background:var(--muted)}
+.cur-ugc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.cur-ugc-item{padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.cur-ugc-top{display:flex;align-items:center;gap:10px}
+.cur-ugc-top img{width:48px;height:48px;border-radius:10px;border:1px solid var(--bd);background:#fff;object-fit:contain;flex-shrink:0}
+.cur-ugc-meta{font-size:11.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cur-pub-box{margin-top:14px;padding:14px;border-radius:14px;border:1px dashed var(--acc);background:var(--surface)}
+@media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.cur-guide-card,.cur-ai-studio,.cur-ugc-card{padding:12px}.cur-ugc-grid{grid-template-columns:1fr}}
 </style>`;
 
   const mainHtml = `
@@ -490,6 +502,36 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
     </div>
     <div class="cur-gallery" id="curThemeGallery"></div>
 
+    <!-- Serverless AI Reference-Image Cursor Generator (Multi-PEM SSH Workers + GCloud Overflow + VIP Priority Queue) -->
+    <div id="curAiGenStudio" class="cur-ai-studio">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+        <div>
+          <strong style="font-size:15px">🤖 AI 参考图一键生成专属鼠标套图（Serverless 分布式引擎 · VIP 优先插队）</strong>
+          <div style="font-size:12px;color:var(--sub);margin-top:2px">上传你喜欢的角色/宠物参考图 + 一句话描述，分布式 Agent 自动生成 <b>正常箭头 / 伸爪指路 / 工字文本 / 2帧吹泡泡动图</b> + 自动抠图校准点击热区！</div>
+        </div>
+        <span class="cur-cpill" id="curVipTierHint">⚡ VIP 会员优先插队 · 5 积分/套（标准 10 积分，失败全额退）</span>
+      </div>
+      <div class="cur-cluster-pills" id="curClusterPills">
+        <span class="cur-cpill">⏳ 正在探测分布式算力引擎…</span>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <label class="btn" style="cursor:pointer">🖼️ 上传参考图（可选·推荐）<input id="curAiRefInput" type="file" accept="image/*" hidden></label>
+        <img id="curAiRefThumb" alt="参考图预览" style="display:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);object-fit:cover;background:#fff">
+        <button class="pill-btn" id="curAiRefClearBtn" type="button" style="display:none">清除参考图</button>
+        <select id="curAiStyle" aria-label="生成画风">
+          <option value="chibi_sticker">✨ 日系 Q 版贴纸（粗描边最清晰 · 推荐）</option>
+          <option value="pastel_watercolor">🌸 奶油粉彩软萌萌宠</option>
+          <option value="pixel_16bit">🎮 16-bit 复古像素风</option>
+          <option value="cyber_neon">🔮 赛博霓虹机甲风</option>
+        </select>
+      </div>
+      <div class="row" style="margin-bottom:6px">
+        <input id="curAiPrompt" type="text" maxlength="240" placeholder="描述你想做的鼠标主角，如：粉发双丸子头水手服Q版少女 / 圆滚滚银渐层小猫 / 戴墨镜的柴犬" style="flex:1;min-width:220px">
+        <button class="btn btn-acc" id="curAiGenBtn" type="button">🚀 一键生成 4 动作动态鼠标</button>
+      </div>
+      <div id="curAiJobStatus" style="font-size:12.5px;color:var(--sub);min-height:18px"></div>
+    </div>
+
     <div class="row">
       <button class="btn btn-acc" id="curLoadDemoBtn" type="button">🐱 载入内置「橘猫 4 动作」示例</button>
       <label class="btn" style="cursor:pointer"><span id="curUploadLbl">📷 上传图片到当前槽位（可多选做动图）</span><input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
@@ -552,10 +594,61 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
           </div>
         </div>
 
+        <!-- One-Click Publish to Community Cursor Marketplace (5% Creator Royalty!) -->
+        <div class="cur-pub-box">
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px">🌍 ④ 发布到社区鼠标商店 · 赚取 5% 永久积分分成</div>
+          <div style="font-size:12px;color:var(--sub);margin-bottom:8px">把你的原创或 AI 作品挂到全站商店获流！他人消耗积分下载时，<b>原作者自动实时获得 5% 积分分成</b>（最低 1 积分），可直接在全站生图或兑换服务。</div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="curPubTitle" type="text" maxlength="40" placeholder="给你的主题起个吸睛名字（如：星空软萌布偶猫）" style="flex:1;min-width:170px">
+            <select id="curPubPrice" aria-label="下载定价">
+              <option value="0">免费分享 (0 积分)</option>
+              <option value="5">5 积分（作者得 1 积分）</option>
+              <option value="10">10 积分（作者得 1 积分）</option>
+              <option value="20" selected>20 积分（作者得 5% = 1 积分）</option>
+              <option value="50">50 积分（作者得 5% = 2 积分）</option>
+              <option value="100">100 积分（作者得 5% = 5 积分）</option>
+            </select>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="curPubDesc" type="text" maxlength="240" placeholder="一句话介绍亮点（如：含4动作+吹泡泡动图，高分屏清晰）" style="flex:1;min-width:180px">
+            <input id="curPubTags" type="text" maxlength="60" placeholder="标签（逗号分隔，如：萌宠,AI精绘）" style="width:170px">
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:8px;cursor:pointer">
+            <input id="curPubAttest" type="checkbox"> 我确认本主题为原创或已获合规授权，遵守社区版权规范
+          </label>
+          <div class="row" style="margin-bottom:0">
+            <button class="btn btn-acc" id="curPubSubmitBtn" type="button">🚀 发布到社区商店，开启 5% 分成</button>
+            <span id="curPubStatus" style="font-size:12px;color:var(--sub)"></span>
+          </div>
+        </div>
+
         <div class="cur-steps">
           <b id="curWinGuideTitle">🪟 Windows 10 / 11 安装与还原：</b><span id="curWinGuideBody">解压 <code>.zip</code> → 右键 <code>Install.inf</code> 点<b>安装</b> → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。</span><br>
           <b id="curLinuxGuideTitle">🐧 Linux (KDE / GNOME / Wayland / X11) 安装：</b><span id="curLinuxGuideBody">KDE 系统设置 → 光标 → 点「从文件安装…」直接选中 <code>.tar.gz</code>；或终端执行 <code>tar -xzf 包名.tar.gz -C ~/.local/share/icons/</code> 后在系统设置切换！</span>
         </div>
+      </div>
+    </div>
+
+    <!-- Community UGC Cursor Marketplace (Browse, Live Preview, Points Download -> 5% Creator Royalty) -->
+    <div id="curCommunityMarket" class="cur-ugc-card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+        <div>
+          <strong style="font-size:15.5px">🌐 社区创作者鼠标主题广场（积分下载 · 原作者自动获 5% 分成）</strong>
+          <div id="curCreatorStatsLine" style="font-size:12px;color:var(--sub);margin-top:2px">发作品享全站流量曝光，每次积分下载实时入账原作者 5% 积分；已购主题永久免费重复下载！</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <input id="curUgcSearch" type="text" placeholder="搜索社区皮肤 / 作者 / 标签…" style="width:190px;max-width:100%">
+          <button class="pill-btn" id="curUgcRefreshBtn" type="button">🔄 刷新广场</button>
+        </div>
+      </div>
+      <div class="cur-cat-bar" id="curUgcTabs" style="margin-top:10px">
+        <button class="cur-cat-btn active" type="button" data-ugc-sort="hot">🔥 热门下载</button>
+        <button class="cur-cat-btn" type="button" data-ugc-sort="new">🆕 最新发布</button>
+        <button class="cur-cat-btn" type="button" data-ugc-sort="free">🆓 免费分享</button>
+        <button class="cur-cat-btn" type="button" data-ugc-sort="mine">👤 我的发布 &amp; 5% 收益</button>
+      </div>
+      <div class="cur-ugc-grid" id="curUgcGrid">
+        <div style="font-size:12.5px;color:var(--sub)">正在加载社区创作者作品…</div>
       </div>
     </div>
 
@@ -2199,6 +2292,317 @@ function initCursorTool(){
 
   document.getElementById('curLoadDemoBtn').onclick = ()=>{ void curLoadThemeById('OrangeCat'); };
   void curLoadThemeById('NanoRagdollCat');
+
+  // === Serverless AI Cursor Generator (VIP Queue + Multi-PEM SSH + GCloud Overflow) & 5% Royalty Community Market ===
+  function curAuthHeaders(extra){
+    const h = Object.assign({}, extra || {});
+    try {
+      const tok = localStorage.getItem('lilyco42_wallet_session') || localStorage.getItem('lilyco_sub_token') || '';
+      if(tok && !/\s/.test(tok)) h['Authorization'] = 'Bearer ' + tok;
+    } catch {}
+    return h;
+  }
+
+  let curAiRefB64 = '';
+  document.getElementById('curAiRefInput').onchange = async (e)=>{
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = url; });
+      const maxDim = 512;
+      const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width * sc));
+      cv.height = Math.max(1, Math.round(img.height * sc));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      curAiRefB64 = cv.toDataURL('image/jpeg', 0.86);
+      const th = document.getElementById('curAiRefThumb');
+      th.src = curAiRefB64; th.style.display = 'inline-block';
+      document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
+      document.getElementById('curAiJobStatus').textContent = '✅ 参考图已就绪（' + cv.width + '×' + cv.height + '），输入描述即可生成同角色 4 动作鼠标！';
+    } finally {
+      URL.revokeObjectURL(url);
+      e.target.value = '';
+    }
+  };
+  document.getElementById('curAiRefClearBtn').onclick = ()=>{
+    curAiRefB64 = '';
+    document.getElementById('curAiRefThumb').style.display = 'none';
+    document.getElementById('curAiRefClearBtn').style.display = 'none';
+  };
+
+  async function curRefreshClusterStatus(){
+    const box = document.getElementById('curClusterPills');
+    if(!box) return;
+    try {
+      const r = await fetch('/api/v1/cursors/workers/status', { credentials: 'include' });
+      const d = await r.json();
+      if(!r.ok || !d.ok) throw new Error('offline');
+      const pills = [];
+      pills.push('<span class="cur-cpill ' + (d.ssh_pool_online > 0 ? 'ok' : '') + '">🖥️ SSH 分布式引擎: ' + d.ssh_pool_online + ' 台在线</span>');
+      pills.push('<span class="cur-cpill ' + (d.gcloud_overflow_ready ? 'ok' : '') + '">☁️ GCloud Serverless 弹性算力: ' + (d.gcloud_overflow_ready ? '就绪' : '待机') + '</span>');
+      pills.push('<span class="cur-cpill">📋 当前排队任务: ' + d.queued_jobs + '</span>');
+      pills.push('<span class="cur-cpill ok">🪙 创作者分成: ' + d.royalty_percent + '% 永久积分</span>');
+      box.innerHTML = pills.join('');
+      const vipHint = document.getElementById('curVipTierHint');
+      if(vipHint) vipHint.textContent = '⚡ VIP 优先插队 · ' + d.vip_gen_cost + ' 积分/套（标准 ' + d.standard_gen_cost + ' 积分，失败全额退）';
+    } catch {
+      box.innerHTML = '<span class="cur-cpill">☁️ Serverless 集群待连接（刷新重试）</span>';
+    }
+  }
+
+  async function curApplyGeneratedSlots(slotsObj, themeLabel){
+    for(const meta of CUR_SLOTS){
+      const s = slotsObj[meta.role];
+      if(s && Array.isArray(s.frames_b64) && s.frames_b64.length){
+        const imgs = await Promise.all(s.frames_b64.map(b64 => curLoadImageToCanvas(b64.startsWith('data:') ? b64 : ('data:image/png;base64,' + b64))));
+        curState.slots[meta.role] = {
+          frames: imgs.map(cv=>({ img: cv })),
+          hotX: Number(s.hotX) ?? meta.defHot[0],
+          hotY: Number(s.hotY) ?? meta.defHot[1],
+          bgTol: 0,
+          delayMs: Number(s.delayMs) || 340,
+          activeFrame: 0,
+        };
+      } else {
+        curState.slots[meta.role] = { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 320, activeFrame: 0 };
+      }
+    }
+    curUserUploaded = true;
+    curState.activeRole = 'Arrow';
+    if(themeLabel) document.getElementById('curThemeName').value = sanitizeAsciiThemeName(themeLabel);
+    curRenderAll();
+    curRestartAnimLoop();
+  }
+
+  document.getElementById('curAiGenBtn').onclick = async ()=>{
+    const prompt = (document.getElementById('curAiPrompt').value || '').trim();
+    const style = document.getElementById('curAiStyle').value;
+    const stEl = document.getElementById('curAiJobStatus');
+    if(prompt.length < 2){
+      stEl.textContent = '⚠️ 请先输入角色或宠物描述（至少 2 个字）';
+      return;
+    }
+    const btn = document.getElementById('curAiGenBtn');
+    btn.disabled = true;
+    stEl.textContent = '⏳ 正在提交至 Serverless VIP 优先队列…';
+    try {
+      const r = await fetch('/api/v1/cursors/jobs', {
+        method: 'POST',
+        credentials: 'include',
+        headers: curAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prompt, style, reference_image_b64: curAiRefB64 }),
+      });
+      const d = await r.json().catch(()=>({}));
+      if(r.status === 401){
+        stEl.innerHTML = '🔑 请先 <a href="/#/login?redirect=%2Ftools%2F%3Ftool%3Dcursor" style="color:var(--acc);font-weight:800">登录 Lilyco 账号 →</a> 再调用 AI 分布式生成（支持 VIP 优先插队）。';
+        return;
+      }
+      if(r.status === 402){
+        stEl.textContent = '🪙 ' + (d.message || '积分不足，请先充值积分');
+        curOpenPayModal(d.message || '积分不足：¥1 = 10 积分即可生成整套 AI 动态鼠标并自动开启 VIP 优先插队！');
+        return;
+      }
+      if(!r.ok || !d.ok){
+        stEl.textContent = '❌ ' + (d.message || '提交任务失败');
+        return;
+      }
+      const tierBadge = d.tier === 'vip' ? '⚡ VIP 优先插队通道' : '📋 标准队列';
+      stEl.textContent = tierBadge + ' · 已入队（第 ' + d.queue_position + ' 位，消耗 ' + d.cost_points + ' 积分），等待分布式引擎接单…';
+
+      for(let i = 0; i < 65; i++){
+        await new Promise(res=>setTimeout(res, 2500));
+        const pr = await fetch('/api/v1/cursors/jobs/' + encodeURIComponent(d.job_id), {
+          credentials: 'include',
+          headers: curAuthHeaders(),
+        });
+        const pd = await pr.json().catch(()=>({}));
+        if(!pr.ok || !pd.ok) continue;
+        if(pd.status === 'queued'){
+          stEl.textContent = tierBadge + ' · 排队第 ' + pd.queue_position + ' 位，即将分配至分布式算力引擎…';
+        } else if(pd.status === 'running'){
+          stEl.textContent = '⚙️ 算力引擎 ' + (pd.worker_node || 'distributed-worker') + ' 正在并行生成 4 动作 + 自动抠图校准热区（约 25–45 秒）…';
+        } else if(pd.status === 'completed' && pd.result && pd.result.slots){
+          await curApplyGeneratedSlots(pd.result.slots, 'LilycoAI_' + Date.now().toString(36).slice(-4));
+          stEl.textContent = '🎉 生成完成（执行引擎：' + (pd.worker_node || 'serverless') + '，耗时 ' + ((pd.result.duration_ms||0)/1000).toFixed(1) + 's）！已载入编辑器，可立即试滑、导出或发布到社区商店赚 5% 分成！';
+          document.getElementById('curPubTitle').value = prompt.slice(0, 20);
+          void curRefreshClusterStatus();
+          return;
+        } else if(pd.status === 'failed'){
+          stEl.textContent = '❌ ' + (pd.error || '生成失败，消耗积分已自动全额退回');
+          return;
+        }
+      }
+      stEl.textContent = '⏳ 生成耗时较长，请稍后刷新或重试。';
+    } catch (err) {
+      stEl.textContent = '❌ 网络异常：' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // Publish current editor theme to Community Marketplace (5% creator royalty!)
+  document.getElementById('curPubSubmitBtn').onclick = async ()=>{
+    const stEl = document.getElementById('curPubStatus');
+    const title = (document.getElementById('curPubTitle').value || '').trim();
+    const desc = (document.getElementById('curPubDesc').value || '').trim();
+    const price = Number(document.getElementById('curPubPrice').value || 0);
+    const attest = document.getElementById('curPubAttest').checked;
+    const tags = (document.getElementById('curPubTags').value || '').split(/[,，\s]+/).map(s=>s.trim()).filter(Boolean).slice(0, 6);
+    if(!title){ stEl.textContent = '⚠️ 请填写主题标题'; return; }
+    if(!attest){ stEl.textContent = '⚠️ 请先勾选原创/合规授权声明'; return; }
+    if(!curState.slots.Arrow || !curState.slots.Arrow.frames.length){
+      stEl.textContent = '⚠️ 请先至少设置「正常选择」箭头槽位';
+      return;
+    }
+    stEl.textContent = '⏳ 正在打包透明 96px 精灵并发布至社区商店…';
+    const slotsPayload = {};
+    for(const meta of CUR_SLOTS){
+      const s = curState.slots[meta.role];
+      if(!s || !s.frames.length) continue;
+      slotsPayload[meta.role] = {
+        frames_b64: s.frames.map(fr => curRenderSourceToCanvas(fr.img, 96, s.bgTol).toDataURL('image/png').replace(/^data:image\/png;base64,/, '')),
+        hotX: s.hotX,
+        hotY: s.hotY,
+        delayMs: s.delayMs,
+      };
+    }
+    const previewB64 = slotsPayload.Arrow.frames_b64[0];
+    try {
+      const r = await fetch('/api/v1/cursors/market/publish', {
+        method: 'POST',
+        credentials: 'include',
+        headers: curAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          title,
+          description: desc || '创作者原创动态鼠标皮肤（Win + Linux 双端通用）',
+          tags,
+          price_points: price,
+          preview_arrow_b64: previewB64,
+          slots: slotsPayload,
+          attest_original: true,
+        }),
+      });
+      const d = await r.json().catch(()=>({}));
+      if(r.status === 401){
+        stEl.innerHTML = '🔑 请先 <a href="/#/login?redirect=%2Ftools%2F%3Ftool%3Dcursor" style="color:var(--acc);font-weight:800">登录账号 →</a> 后再发布到社区商店。';
+        return;
+      }
+      if(!r.ok || !d.ok){
+        stEl.textContent = '❌ ' + (d.message || '发布失败');
+        return;
+      }
+      stEl.textContent = '🎉 ' + (d.message || '已发布成功！');
+      document.getElementById('curPubTitle').value = '';
+      document.getElementById('curPubDesc').value = '';
+      void curLoadCommunityMarket();
+    } catch (err) {
+      stEl.textContent = '❌ 网络异常：' + err.message;
+    }
+  };
+
+  let curUgcSort = 'hot';
+  async function curLoadCommunityMarket(){
+    const grid = document.getElementById('curUgcGrid');
+    if(!grid) return;
+    const q = (document.getElementById('curUgcSearch')?.value || '').trim();
+    try {
+      const url = '/api/v1/cursors/market?sort=' + encodeURIComponent(curUgcSort) + (q ? ('&q=' + encodeURIComponent(q)) : '');
+      const r = await fetch(url, { credentials: 'include', headers: curAuthHeaders() });
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok || !d.ok) throw new Error(d.message || '加载失败');
+      if(d.creator_summary){
+        const cs = d.creator_summary;
+        const line = document.getElementById('curCreatorStatsLine');
+        if(line) line.textContent = '👤 我的创作者收益：已发布 ' + cs.published_count + ' 套 · 累计下载 ' + cs.total_downloads + ' 次 · 累计 5% 分成入账 +' + cs.total_royalty_earned + ' 积分！';
+      }
+      if(!d.themes || !d.themes.length){
+        grid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);padding:10px">暂无符合条件的社区作品 —— 成为第一位在上方发布原创鼠标皮肤、赚取 5% 积分分成的创作者吧！</div>';
+        return;
+      }
+      grid.innerHTML = '';
+      for(const item of d.themes){
+        const el = document.createElement('div');
+        el.className = 'cur-ugc-item';
+        const imgSrc = item.preview_arrow_b64.startsWith('data:') ? item.preview_arrow_b64 : ('data:image/png;base64,' + item.preview_arrow_b64);
+        const priceLabel = item.price_points === 0 ? '🆓 免费' : (item.already_owned ? '✅ 已拥有 (免费重下)' : ('🪙 ' + item.price_points + ' 积分 · 作者得 ' + item.royalty_points + ' 积分'));
+        const dlBtnText = item.price_points === 0 || item.already_owned ? '⬇️ 载入并导出双端包' : ('🪙 ' + item.price_points + ' 积分下载双端包');
+        el.innerHTML =
+          '<div class="cur-ugc-top">' +
+            '<img src="' + imgSrc + '" alt="">' +
+            '<div style="min-width:0;flex:1">' +
+              '<b style="display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>' +
+              '<div class="cur-ugc-meta"><span>@</span><span>⬇️ ' + item.downloads_count + '</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="cur-ugc-desc" style="font-size:12px;color:var(--sub);line-height:1.45"></div>' +
+          '<div class="cur-ugc-meta"><span class="cur-cpill" style="padding:2px 8px">' + priceLabel + '</span></div>' +
+          '<div class="row" style="margin:2px 0 0;gap:6px">' +
+            '<button class="pill-btn cur-ugc-prev" type="button">👀 试滑箭头</button>' +
+            '<button class="btn btn-acc cur-ugc-dl" type="button" style="flex:1;padding:6px 10px;font-size:12px">' + dlBtnText + '</button>' +
+          '</div>';
+        el.querySelector('b').textContent = item.title;
+        el.querySelector('.cur-ugc-meta span').textContent = '@' + item.author_name;
+        el.querySelector('.cur-ugc-desc').textContent = item.description || '';
+        el.querySelector('.cur-ugc-prev').onclick = async ()=>{
+          const cv = await curLoadImageToCanvas(imgSrc);
+          curState.slots.Arrow = { frames: [{ img: cv }], hotX: 2, hotY: 2, bgTol: 0, delayMs: 320, activeFrame: 0 };
+          curState.activeRole = 'Arrow';
+          curRenderAll();
+          document.getElementById('curPreviewPad')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.getElementById('curStatusMsg').textContent = '👀 正在免费试滑社区作品《' + item.title + '》箭头，喜欢可点击积分下载全套 Win/Linux 双端包！';
+        };
+        el.querySelector('.cur-ugc-dl').onclick = async ()=>{
+          try {
+            const dr = await fetch('/api/v1/cursors/market/' + encodeURIComponent(item.id) + '/download', {
+              method: 'POST',
+              credentials: 'include',
+              headers: curAuthHeaders(),
+            });
+            const dd = await dr.json().catch(()=>({}));
+            if(dr.status === 401){
+              curOpenPayModal('请先登录 Lilyco 账号再下载积分社区皮肤（已购皮肤永久绑定账号免费重下）！');
+              document.getElementById('curPayLoginRow').style.display = 'block';
+              return;
+            }
+            if(dr.status === 402){
+              curOpenPayModal(dd.message || ('下载《' + item.title + '》需要 ' + item.price_points + ' 积分，充值后立即解锁！'));
+              return;
+            }
+            if(!dr.ok || !dd.ok){
+              document.getElementById('curStatusMsg').textContent = '❌ ' + (dd.message || '下载失败');
+              return;
+            }
+            await curApplyGeneratedSlots(dd.slots, item.title);
+            document.getElementById('curStatusMsg').textContent = dd.price_paid > 0
+              ? ('🎉 已解锁《' + item.title + '》（消耗 ' + dd.price_paid + ' 积分，已向原作者结算 5% 分成 +' + dd.royalty_paid + ' 积分），正在导出 Windows 包，Linux 包可点右侧按钮导出！')
+              : ('🎉 已免费载入《' + item.title + '》，点击导出按钮即可保存 Win/Linux 双端包！');
+            void curLoadCommunityMarket();
+            document.getElementById('curExportZipBtn')?.click();
+          } catch (err) {
+            document.getElementById('curStatusMsg').textContent = '❌ 网络异常：' + err.message;
+          }
+        };
+        grid.appendChild(el);
+      }
+    } catch {
+      grid.innerHTML = '<div style="font-size:12.5px;color:var(--sub)">社区广场暂未响应，点击上方「刷新广场」重试。</div>';
+    }
+  }
+
+  document.querySelectorAll('#curUgcTabs .cur-cat-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('#curUgcTabs .cur-cat-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      curUgcSort = btn.dataset.ugcSort || 'hot';
+      void curLoadCommunityMarket();
+    };
+  });
+  document.getElementById('curUgcRefreshBtn').onclick = ()=>{ void curLoadCommunityMarket(); void curRefreshClusterStatus(); };
+  document.getElementById('curUgcSearch').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') void curLoadCommunityMarket(); });
+  void curRefreshClusterStatus();
+  void curLoadCommunityMarket();
 }
 
 // Deep link ?tool=...

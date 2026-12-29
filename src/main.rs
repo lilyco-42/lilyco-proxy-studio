@@ -25,7 +25,11 @@ async fn main() {
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(60);
-    state.health.clone().spawn_background(store, probe_interval);
+    state
+        .health
+        .clone()
+        .spawn_background(store.clone(), probe_interval);
+    state.cursor_dispatcher.clone().spawn_background(store);
     let app = build_router(state);
 
     let listener = match TcpListener::bind(cfg.bind_addr).await {

@@ -11,7 +11,7 @@ use crate::store::{
     AdminOverview, AnnouncementRecord, CouponRecord, LegacyUserImport, NodeRecord, OrderRecord,
     PlanRecord, Store, StoreError, UserRecord,
 };
-use crate::{ecosystem_wallet, password_auth, resource_account};
+use crate::{cursor_market, ecosystem_wallet, password_auth, resource_account};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -110,6 +110,7 @@ pub struct AppState {
     pub(crate) memberships: Arc<crate::account_admin::members::Cache>,
     pub(crate) email_auth: Option<Arc<EmailAuth>>,
     pub(crate) password_policy: Arc<password_auth::Policy>,
+    pub cursor_dispatcher: cursor_market::CursorDispatcher,
 }
 
 impl AppState {
@@ -125,6 +126,7 @@ impl AppState {
             memberships: Default::default(),
             email_auth: EmailAuth::from_env().map(Arc::new),
             password_policy: Arc::new(password_auth::Policy::load()),
+            cursor_dispatcher: cursor_market::CursorDispatcher::from_env(),
         }
     }
 }
@@ -1827,6 +1829,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(password_auth::router())
         .merge(resource_account::router())
         .merge(ecosystem_wallet::router())
+        .merge(cursor_market::router().layer(DefaultBodyLimit::max(6 * 1024 * 1024)))
         .route("/health", get(health))
         .route("/openapi.json", get(openapi_json))
         .route("/docs", get(docs_page))

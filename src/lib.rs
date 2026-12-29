@@ -2,6 +2,7 @@ mod account_admin;
 pub mod clash;
 pub mod commerce;
 pub mod config;
+pub mod cursor_market;
 mod ecosystem_wallet;
 mod email_auth;
 pub mod health_probe;
