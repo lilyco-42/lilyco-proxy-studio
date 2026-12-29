@@ -3,7 +3,7 @@
 // international egress ("1 hour remaining" on APKs).
 
 export const QUARK_ROOT_URL = "https://pan.quark.cn/s/bea1bbf2bd71";
-export const QUARK_LINK_URL = "https://pan.quark.cn/s/70fac94d3130";
+export const QUARK_LINK_URL = "https://pan.quark.cn/s/fb28ddfc547a";
 const QUARK_LINK_099_URL = "https://pan.quark.cn/s/10b8ce63f35f";
 export const QUARK_APP_URL = "https://pan.quark.cn/s/abed67d7c946";
 export const QUARK_CAMPUS_URL = "https://pan.quark.cn/s/b5c7aaddf366";

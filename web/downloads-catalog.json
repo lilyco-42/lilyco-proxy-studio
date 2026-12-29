@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T16:00:00Z",
+  "updated_at": "2026-12-29T00:16:00Z",
   "folders": {
     "gdrive_root": "https://drive.google.com/drive/folders/1fichxtO_M9yYEJaSNNqyMdJLdkb0Hdla?usp=sharing",
     "quark_root": "https://pan.quark.cn/s/bea1bbf2bd71",
@@ -24,7 +24,7 @@
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-android-arm64.apk"
     },
     {
@@ -44,7 +44,7 @@
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-windows-amd64-setup.exe"
     },
     {
@@ -52,20 +52,20 @@
       "group": "link",
       "platform": "macos",
       "arch": "Intel / Rosetta",
-      "version": "v0.9.9",
+      "version": "v0.9.10",
       "title_zh": "Lilyco Link macOS 镜像",
       "title_en": "Lilyco Link for macOS (DMG)",
-      "filename": "lilyco-link-0.9.9-macos-amd64.dmg",
+      "filename": "lilyco-link-0.9.10-macos-amd64.dmg",
       "route": "/downloads/lilyco-link-macos.dmg",
-      "size": 49950540,
-      "sha256": "d9421fe35bc80f6b355e1bf0ad65d1d16aca69bbc0f1f8e58b52f46daf404b6c",
+      "size": 49946063,
+      "sha256": "c564d7eb423e142b402ed3b7b1547bcb33858c3a30639bf500c9c9905b8f5a6a",
       "zst_size": null,
       "gz_size": null,
       "zst_pct": 0.0,
       "gz_pct": 0.0,
-      "gdrive_url": "https://drive.google.com/file/d/1RuE6-YOBCKRmOTPfpMiD0hHTxf-WxcvI/view?usp=sharing",
-      "quark_url": "https://pan.quark.cn/s/10b8ce63f35f",
-      "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.9/FlClash-0.9.9-macos-amd64.dmg"
+      "gdrive_url": "",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
+      "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-macos-amd64.dmg"
     },
     {
       "id": "link-linux-deb",
@@ -84,7 +84,7 @@
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-linux-amd64.deb"
     },
     {
@@ -104,7 +104,7 @@
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-windows-amd64-portable.zip"
     },
     {
@@ -124,7 +124,7 @@
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-android-armv7.apk"
     },
     {
@@ -144,7 +144,7 @@
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/FlClash-0.9.10-linux-amd64.AppImage"
     },
     {
@@ -157,14 +157,14 @@
       "title_en": "Lilyco Link v0.9.10 SHA256SUMS",
       "filename": "Lilyco-Link-0.9.10-SHA256SUMS.txt",
       "route": "/downloads/lilyco-link-SHA256SUMS.txt",
-      "size": 1315,
-      "sha256": "a591d6e034d5dc019d8edf346275a924f2ba21c2fdd6b29c0ae43415f098b886",
+      "size": 1412,
+      "sha256": "2cc71126e4486954b92d719dc628fdad1a03abef0d3de9eb68cd7e76962ec839",
       "zst_size": null,
       "gz_size": null,
       "zst_pct": 0.0,
       "gz_pct": 0.0,
       "gdrive_url": "",
-      "quark_url": "https://pan.quark.cn/s/70fac94d3130",
+      "quark_url": "https://pan.quark.cn/s/fb28ddfc547a",
       "github_url": "https://github.com/Lyco-team/lilyco-link/releases/download/v0.9.10/Lilyco-Link-0.9.10-SHA256SUMS.txt"
     },
     {
