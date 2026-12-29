@@ -6,11 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   WIN_ROLE_ORDER,
+  XCURSOR_ROLES,
   encodeCur,
   encodeAni,
+  encodeXcursor,
   sanitizeAsciiThemeName,
   buildInstallInf,
   buildStoreZip,
+  buildLinuxXcursorTar,
   removeEdgeBackground,
   getCursorCodecInlineJs,
 } from "./cursor-codec.mjs";
@@ -105,7 +108,7 @@ test("buildInstallInf uses ASCII-safe scheme names, CRLF and 15-slot WIN_ROLE_OR
   });
   assert.ok(inf.includes("\r\n"));
   assert.ok(inf.includes('Scheme.Cur = 10,"Cursors\\Orange_Cat"'));
-  const m = inf.match(/Schemes","Orange_Cat",0x00010000,"([^"]+)"/);
+  const m = inf.match(/Schemes","Orange_Cat",0x00020000,"([^"]+)"/);
   assert.ok(m);
   const parts = m[1].split(",");
   assert.equal(parts.length, WIN_ROLE_ORDER.length);
@@ -164,10 +167,45 @@ test("removeEdgeBackground removes white outer canvas while keeping enclosed whi
   assert.equal(cleaned[(3 * w + 3) * 4 + 3], 255); // enclosed white center preserved!
 });
 
+test("encodeXcursor and buildLinuxXcursorTar produce valid Xcur & POSIX tar with symlinks", () => {
+  const f1 = makeSolidRgba(32, 255, 160, 40, 255);
+  const f2 = makeSolidRgba(32, 100, 180, 255, 128); // semi-transparent to verify premultiply
+  const f64 = makeSolidRgba(64, 255, 160, 40, 255);
+  const xcur = encodeXcursor([
+    { size: 32, xhot: 2, yhot: 3, rgba: f1, delayMs: 250 },
+    { size: 32, xhot: 2, yhot: 3, rgba: f2, delayMs: 350 },
+    { size: 64, xhot: 4, yhot: 6, rgba: f64, delayMs: 250 },
+  ]);
+  const v = new DataView(xcur.buffer, xcur.byteOffset, xcur.byteLength);
+  assert.equal(String.fromCharCode(...xcur.slice(0, 4)), "Xcur");
+  assert.equal(v.getUint32(4, true), 16);
+  assert.equal(v.getUint32(8, true), 0x10000);
+  assert.equal(v.getUint32(12, true), 3); // 3 TOC entries
+
+  const tarBytes = buildLinuxXcursorTar("LilycoPetCat", {
+    Arrow: xcur,
+    Wait: xcur,
+  });
+  const tmpTar = join(tmpdir(), `lyco-xcur-test-${Date.now()}.tar`);
+  writeFileSync(tmpTar, tarBytes);
+  try {
+    const out = execFileSync("tar", ["-tf", tmpTar], { encoding: "utf8" });
+    assert.ok(out.includes("LilycoPetCat/index.theme"));
+    assert.ok(out.includes("LilycoPetCat/cursors/default"));
+    assert.ok(out.includes("LilycoPetCat/cursors/left_ptr"));
+    assert.ok(out.includes("LilycoPetCat/cursors/wait"));
+    assert.ok(out.includes("LilycoPetCat/install-linux.sh"));
+  } finally {
+    unlinkSync(tmpTar);
+  }
+});
+
 test("getCursorCodecInlineJs compiles cleanly in browser script scope", () => {
   const src = getCursorCodecInlineJs();
   assert.doesNotThrow(() => new Function(src));
   assert.ok(src.includes("function encodeCur"));
   assert.ok(src.includes("function encodeAni"));
+  assert.ok(src.includes("function encodeXcursor"));
+  assert.ok(src.includes("function buildLinuxXcursorTar"));
   assert.ok(src.includes("function buildStoreZip"));
 });

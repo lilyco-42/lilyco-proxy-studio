@@ -5,7 +5,7 @@ import { renderHubShell } from "./hub-shell.mjs";
 import { getCursorCodecInlineJs } from "./cursor-codec.mjs";
 
 const TOOL_CARDS = [
-  { id: "cursor", cat: "image", ic: "🐾", name: "宠物/OC 鼠标指针制作", desc: "上传宠物或原创透明图，精准设点击热区、网页实时试滑，导出 .cur / .ani 动图与 Windows 一键安装 ZIP。" },
+  { id: "cursor", cat: "image", ic: "🐾", name: "宠物/OC 鼠标指针制作", desc: "上传宠物或原创透明图，精准设点击热区、网页实时试滑，一键导出 Windows (.cur/.ani+Install.inf) 与 Linux Xcursor (.tar.gz) 双端主题包。" },
   { id: "cover", cat: "image", ic: "🎨", name: "封面生成器", desc: "自由组合文字、角标与配色/底图，实时导出 3:4 小红书、16:9 B站与 1:1 封面。" },
   { id: "bili", cat: "rankvideo", ic: "📺", name: "B站封面提取", desc: "输入 B 站视频链接或 BV 号，一键获取超高清未裁剪原图封面与四维数据。" },
   { id: "tier", cat: "rankvideo", ic: "🏆", name: "从夯到拉", desc: "上传图片或文字卡拖入不同梯队，按自己的标准排出一张可保存的高清分级长图。" },
@@ -414,8 +414,8 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 
   <!-- 16. 宠物/OC 鼠标指针制作器 -->
   <section id="panel-cursor" class="panel">
-    <h2 style="margin:0 0 6px">🐾 宠物 / OC 鼠标指针皮肤制作器（.cur / .ani + 一键安装 ZIP）</h2>
-    <p class="sub">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置一键去白底、点击热区红十字定位、网页实时试滑与 Install.inf 打包。</p>
+    <h2 style="margin:0 0 6px">🐾 宠物 / OC 鼠标指针皮肤制作器（Windows + Linux 双端导出）</h2>
+    <p class="sub">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 与 Linux (KDE/GNOME/Wayland/X11) 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置一键去白底、点击热区红十字定位、网页实时试滑与双端一键安装包。</p>
 
     <div class="cur-banner">
       <div>
@@ -471,13 +471,13 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
         </div>
 
         <div style="margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--muted)">
-          <div style="font-size:13.5px;font-weight:800;margin-bottom:10px">③ 导出 Windows 光标文件与一键安装包</div>
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:10px">③ 导出光标文件与双端一键安装包（Windows + Linux）</div>
           <label class="field">主题方案名（建议英文/拼音，防止中文 Windows Install.inf 乱码）
             <input id="curThemeName" type="text" value="LilycoPetCat" maxlength="36">
           </label>
           <label class="field">输出分辨率模式
             <select id="curDpiMode">
-              <option value="multi">多尺寸高 DPI 合一（32+48+64px，Win11 缩放最清晰 · 推荐）</option>
+              <option value="multi">多尺寸高 DPI 合一（32+48+64px，Win11/Linux 缩放最清晰 · 推荐）</option>
               <option value="32">标准 32×32 px（经典像素风）</option>
               <option value="48">高清 48×48 px（150% 缩放清晰）</option>
               <option value="64">超大 64×64 px（4K 屏 / 可爱大图标）</option>
@@ -485,15 +485,14 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
           </label>
           <div class="row" style="margin-top:10px;margin-bottom:0">
             <button class="btn" id="curExportOneBtn" type="button">⬇️ 导出当前槽位 (.cur / .ani)</button>
-            <button class="btn btn-acc" id="curExportZipBtn" type="button">📦 一键导出完整主题安装包 (.zip)</button>
+            <button class="btn btn-acc" id="curExportZipBtn" type="button">🪟 导出 Windows 安装包 (.zip)</button>
+            <button class="btn" id="curExportLinuxBtn" type="button">🐧 导出 Linux 主题包 (.tar.gz)</button>
           </div>
         </div>
 
         <div class="cur-steps">
-          <b>Windows 10 / 11 三步安装与还原指南：</b><br>
-          1. 解压下载的 <code>.zip</code>（务必先解压，不要在压缩包内直接点）；<br>
-          2. 右键 <code>Install.inf</code> →（Win11 先点「显示更多选项」）→ 点 <b>安装</b>；<br>
-          3. 打开「设置 → 蓝牙和其他设备 → 鼠标 → 其他鼠标设置 → 指针」→ 在「方案」下拉框选中你的主题名点确定！随时可切回「Windows 默认」一键还原。
+          <b>🪟 Windows 10 / 11 安装与还原：</b>解压 <code>.zip</code> → 右键 <code>Install.inf</code> 点<b>安装</b> → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。<br>
+          <b>🐧 Linux (KDE / GNOME / Wayland / X11) 安装：</b>KDE 系统设置 → 光标 → 点「从文件安装…」直接选中 <code>.tar.gz</code>；或终端执行 <code>tar -xzf 包名.tar.gz -C ~/.local/share/icons/</code> 后在系统设置切换！
         </div>
       </div>
     </div>
@@ -1644,7 +1643,51 @@ function initCursorTool(){
     entries.push({ name: '使用说明.txt', data: te.encode(readmeText) });
     const zipBytes = buildStoreZip(entries);
     curDownloadBytes(zipBytes, safeTheme + '_Windows_CursorPack.zip', 'application/zip');
-    document.getElementById('curStatusMsg').textContent = '🎉 已打包 ' + Object.keys(roleMap).length + ' 个光标 + Install.inf + 使用说明.txt（' + (zipBytes.length/1024).toFixed(1) + ' KB）';
+    document.getElementById('curStatusMsg').textContent = '🎉 已打包 Windows 主题：' + Object.keys(roleMap).length + ' 个光标 + Install.inf（' + (zipBytes.length/1024).toFixed(1) + ' KB）';
+  };
+
+  document.getElementById('curExportLinuxBtn').onclick = async ()=>{
+    const safeTheme = sanitizeAsciiThemeName(document.getElementById('curThemeName').value);
+    const sizes = curGetSizes();
+    const roleToXcur = {};
+    for(const meta of CUR_SLOTS){
+      const st = curState.slots[meta.role];
+      if(!st || !st.frames.length) continue;
+      const chunks = [];
+      for(const sz of sizes){
+        for(const fr of st.frames){
+          const cv = curRenderSourceToCanvas(fr.img, sz, st.bgTol);
+          const rgba = cv.getContext('2d').getImageData(0, 0, sz, sz).data;
+          chunks.push({
+            size: sz,
+            xhot: Math.max(0, Math.min(sz - 1, Math.round(st.hotX * sz / 32))),
+            yhot: Math.max(0, Math.min(sz - 1, Math.round(st.hotY * sz / 32))),
+            rgba,
+            delayMs: st.frames.length > 1 ? st.delayMs : 50,
+          });
+        }
+      }
+      if(chunks.length) roleToXcur[meta.role] = encodeXcursor(chunks);
+    }
+    const count = Object.keys(roleToXcur).length;
+    if(!count){
+      document.getElementById('curStatusMsg').textContent = '请先至少设置 1 个光标槽位（或点击「载入橘猫示例」）';
+      return;
+    }
+    const tarBytes = buildLinuxXcursorTar(safeTheme, roleToXcur);
+    if(typeof CompressionStream !== 'undefined'){
+      const cs = new CompressionStream('gzip');
+      const writer = cs.writable.getWriter();
+      writer.write(tarBytes);
+      writer.close();
+      const gzBuf = await new Response(cs.readable).arrayBuffer();
+      const gzBytes = new Uint8Array(gzBuf);
+      curDownloadBytes(gzBytes, safeTheme + '_Linux_Xcursor.tar.gz', 'application/gzip');
+      document.getElementById('curStatusMsg').textContent = '🐧 已导出 Linux Xcursor 主题包（' + count + ' 槽位含多帧动图与软链接，' + (gzBytes.length/1024).toFixed(1) + ' KB）';
+    } else {
+      curDownloadBytes(tarBytes, safeTheme + '_Linux_Xcursor.tar', 'application/x-tar');
+      document.getElementById('curStatusMsg').textContent = '🐧 已导出 Linux Xcursor 主题包 (.tar，' + (tarBytes.length/1024).toFixed(1) + ' KB）';
+    }
   };
 
   curLoadOrangeCatDemo();

@@ -243,7 +243,7 @@ export function buildInstallInf(themeName, roleToFilename) {
     `Scheme.Cur = 10,"${cursorDir}"`,
     "",
     "[Scheme.Reg]",
-    `HKCU,"Control Panel\\Cursors\\Schemes","${safeName}",0x00010000,"${schemeValue}"`,
+    `HKCU,"Control Panel\\Cursors\\Schemes","${safeName}",0x00020000,"${schemeValue}"`,
     "",
     "[Scheme.Cur]",
     copyList,
@@ -411,6 +411,268 @@ export function removeEdgeBackground(srcRgba, width, height, tolerance) {
   return out;
 }
 
+export const XCURSOR_ROLES = {
+  Arrow: {
+    primary: "default",
+    aliases: ["left_ptr", "arrow", "top_left_arrow", "dnd-none", "dnd-move"],
+  },
+  Hand: {
+    primary: "pointer",
+    aliases: [
+      "hand2",
+      "hand1",
+      "pointing_hand",
+      "openhand",
+      "9d800788f1b08800ae810202380a0822",
+      "e29285e634086352946a0e7090d73106",
+    ],
+  },
+  IBeam: {
+    primary: "text",
+    aliases: ["xterm", "ibeam", "vertical-text"],
+  },
+  Wait: {
+    primary: "wait",
+    aliases: ["watch", "clock"],
+  },
+  AppStarting: {
+    primary: "progress",
+    aliases: [
+      "left_ptr_watch",
+      "half-busy",
+      "08e8e1c95fe2fc01f976f1e063a24ccd",
+      "3ecb610c1bf2410f44200f48c40d3599",
+    ],
+  },
+  Unavailable: {
+    primary: "not-allowed",
+    aliases: [
+      "no-drop",
+      "forbidden",
+      "crossed_circle",
+      "circle",
+      "dnd-no-drop",
+      "03b6e0fcb3499374a867c041f52298f0",
+    ],
+  },
+};
+
+/**
+ * Encode one or more RGBA frames into a Linux Xcursor ("Xcur") binary.
+ * Supports multi-DPI (different sizes) AND animation (multiple chunks with the same size + delayMs).
+ * Pixel format: premultiplied ARGB, little-endian uint32 per pixel (MIT spec via pyrefyre64/cursor-creator).
+ * @param {Array<{size:number, xhot:number, yhot:number, rgba:Uint8ClampedArray|Uint8Array, delayMs?:number}>} chunks
+ * @returns {Uint8Array}
+ */
+export function encodeXcursor(chunks) {
+  if (!chunks || !chunks.length) throw new Error("At least one Xcursor chunk is required");
+  const IMAGE_TYPE = 0xfffd0002;
+  const FILE_VERSION = 0x00010000;
+  const FILE_HDR = 16;
+  const TOC_ENTRY = 12;
+  const CHUNK_HDR = 36;
+
+  // Stable sort by nominal size preserves animation frame order within each size
+  const sorted = [...chunks].sort((a, b) => a.size - b.size);
+  const ntoc = sorted.length;
+  let offset = FILE_HDR + ntoc * TOC_ENTRY;
+  const offsets = sorted.map((c) => {
+    const curOff = offset;
+    offset += CHUNK_HDR + c.size * c.size * 4;
+    return curOff;
+  });
+
+  const buf = new ArrayBuffer(offset);
+  const view = new DataView(buf);
+  let pos = 0;
+
+  // Header ("Xcur" = 0x72756358 LE)
+  view.setUint32(pos, 0x72756358, true); pos += 4;
+  view.setUint32(pos, FILE_HDR, true); pos += 4;
+  view.setUint32(pos, FILE_VERSION, true); pos += 4;
+  view.setUint32(pos, ntoc, true); pos += 4;
+
+  // Table of Contents
+  for (let i = 0; i < ntoc; i++) {
+    view.setUint32(pos, IMAGE_TYPE, true); pos += 4;
+    view.setUint32(pos, sorted[i].size, true); pos += 4;
+    view.setUint32(pos, offsets[i], true); pos += 4;
+  }
+
+  // Image chunks
+  for (let i = 0; i < ntoc; i++) {
+    const { size, xhot, yhot, rgba, delayMs } = sorted[i];
+    const xh = Math.max(0, Math.min(size - 1, Math.round(xhot || 0)));
+    const yh = Math.max(0, Math.min(size - 1, Math.round(yhot || 0)));
+    view.setUint32(pos, CHUNK_HDR, true); pos += 4;
+    view.setUint32(pos, IMAGE_TYPE, true); pos += 4;
+    view.setUint32(pos, size, true); pos += 4; // subtype = nominal size
+    view.setUint32(pos, 1, true); pos += 4; // version = 1
+    view.setUint32(pos, size, true); pos += 4; // width
+    view.setUint32(pos, size, true); pos += 4; // height
+    view.setUint32(pos, xh, true); pos += 4;
+    view.setUint32(pos, yh, true); pos += 4;
+    view.setUint32(pos, Math.max(10, Math.round(delayMs || 50)), true); pos += 4;
+
+    const count = size * size;
+    for (let p = 0; p < count; p++) {
+      const ri = p * 4;
+      const r = rgba[ri];
+      const g = rgba[ri + 1];
+      const b = rgba[ri + 2];
+      const a = rgba[ri + 3];
+      const pr = a === 255 ? r : ((r * a) / 255 + 0.5) | 0;
+      const pg = a === 255 ? g : ((g * a) / 255 + 0.5) | 0;
+      const pb = a === 255 ? b : ((b * a) / 255 + 0.5) | 0;
+      view.setUint32(pos, (((a << 24) | (pr << 16) | (pg << 8) | pb) >>> 0), true);
+      pos += 4;
+    }
+  }
+  return new Uint8Array(buf);
+}
+
+/**
+ * Pure JS POSIX ustar tar archive builder supporting directories, files, and symlinks.
+ * @param {Array<{name:string, type:'dir'|'file'|'symlink', data?:Uint8Array, target?:string, mode?:number}>} entries
+ * @returns {Uint8Array}
+ */
+export function buildPosixTar(entries) {
+  const te = new TextEncoder();
+  const chunks = [];
+  const mtime = Math.floor(Date.now() / 1000);
+
+  const writeStr = (hdr, off, maxLen, str) => {
+    const b = te.encode(str);
+    hdr.set(b.subarray(0, Math.min(b.length, maxLen)), off);
+  };
+  const writeOct = (hdr, off, len, val) => {
+    writeStr(hdr, off, len, val.toString(8).padStart(len - 1, "0") + "\0");
+  };
+
+  for (const e of entries) {
+    const hdr = new Uint8Array(512);
+    const typeFlag = e.type === "dir" ? "5" : (e.type === "symlink" ? "2" : "0");
+    let fullName = e.type === "dir" && !e.name.endsWith("/") ? e.name + "/" : e.name;
+    let prefix = "";
+    if (te.encode(fullName).length > 100) {
+      const cut = fullName.lastIndexOf("/", 154);
+      if (cut > 0) {
+        prefix = fullName.slice(0, cut);
+        fullName = fullName.slice(cut + 1);
+      }
+    }
+    const data = e.type === "file" ? (e.data instanceof Uint8Array ? e.data : new Uint8Array(e.data || 0)) : null;
+    const size = data ? data.length : 0;
+    const mode = e.mode != null ? e.mode : (e.type === "dir" ? 0o755 : (e.type === "symlink" ? 0o777 : 0o644));
+
+    writeStr(hdr, 0, 100, fullName);
+    writeOct(hdr, 100, 8, mode);
+    writeOct(hdr, 108, 8, 0);
+    writeOct(hdr, 116, 8, 0);
+    writeOct(hdr, 124, 12, size);
+    writeOct(hdr, 136, 12, mtime);
+    hdr.fill(0x20, 148, 156);
+    hdr[156] = typeFlag.charCodeAt(0);
+    if (e.target) writeStr(hdr, 157, 100, e.target);
+    writeStr(hdr, 257, 6, "ustar\0");
+    writeStr(hdr, 263, 2, "00");
+    writeStr(hdr, 265, 32, "root");
+    writeStr(hdr, 297, 32, "root");
+    if (prefix) writeStr(hdr, 345, 155, prefix);
+
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += hdr[i];
+    writeOct(hdr, 148, 8, sum);
+    chunks.push(hdr);
+
+    if (data && data.length > 0) {
+      const padded = new Uint8Array(Math.ceil(data.length / 512) * 512);
+      padded.set(data);
+      chunks.push(padded);
+    }
+  }
+  chunks.push(new Uint8Array(1024));
+  const total = chunks.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total);
+  let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return out;
+}
+
+/**
+ * Package Xcursor binaries into a KDE / GNOME / Hyprland / X11 compliant POSIX tar theme archive.
+ * Directly accepted by KDE System Settings -> Cursors -> "Install from File..." once gzipped.
+ * @param {string} themeName
+ * @param {Record<string, Uint8Array>} roleToXcurBytes  e.g. { Arrow: Uint8Array, Hand: Uint8Array, Wait: Uint8Array }
+ * @returns {Uint8Array}
+ */
+export function buildLinuxXcursorTar(themeName, roleToXcurBytes) {
+  const safeName = sanitizeAsciiThemeName(themeName);
+  const te = new TextEncoder();
+  const entries = [
+    { name: safeName, type: "dir" },
+    { name: `${safeName}/cursors`, type: "dir" },
+  ];
+
+  const indexTheme = [
+    "[Icon Theme]",
+    `Name=${safeName}`,
+    "Comment=Pet/OC Cursor Theme created with Lilyco (https://lilyco42.top/tools/?tool=cursor)",
+    "Inherits=breeze_cursors,Adwaita,default",
+    "",
+  ].join("\n");
+  entries.push({ name: `${safeName}/index.theme`, type: "file", data: te.encode(indexTheme) });
+
+  const used = new Set();
+  for (const [role, bytes] of Object.entries(roleToXcurBytes)) {
+    const meta = XCURSOR_ROLES[role];
+    if (!meta || !bytes || !bytes.length) continue;
+    const primary = meta.primary;
+    used.add(primary);
+    entries.push({ name: `${safeName}/cursors/${primary}`, type: "file", data: bytes });
+    for (const alias of meta.aliases) {
+      if (used.has(alias)) continue;
+      used.add(alias);
+      entries.push({ name: `${safeName}/cursors/${alias}`, type: "symlink", target: primary });
+    }
+  }
+
+  const installSh = [
+    "#!/usr/bin/env bash",
+    "set -euo pipefail",
+    'SRC_DIR="$(cd "$(dirname "$0")" && pwd)"',
+    `TARGET="$HOME/.local/share/icons/${safeName}"`,
+    'mkdir -p "$HOME/.local/share/icons"',
+    'rm -rf "$TARGET"',
+    'cp -a "$SRC_DIR" "$TARGET"',
+    `echo "Installed ${safeName} to $TARGET"`,
+    'echo "KDE: System Settings -> Colors & Themes -> Cursors -> choose ' + safeName + '"',
+    'echo "GNOME: gsettings set org.gnome.desktop.interface cursor-theme \'' + safeName + '\'"',
+    "",
+  ].join("\n");
+  entries.push({ name: `${safeName}/install-linux.sh`, type: "file", mode: 0o755, data: te.encode(installSh) });
+
+  const readmeLinux = [
+    `=== ${safeName} Linux Xcursor 鼠标指针主题包 ===`,
+    "支持 KDE Plasma (Wayland/X11)、GNOME、Hyprland、Sway、Xfce",
+    "制作工具：https://lilyco42.top/tools/?tool=cursor",
+    "",
+    "【方式一：KDE 图形界面 1 键导入（推荐）】",
+    "系统设置 -> 外观 / 颜色与主题 -> 光标 -> 点击「从文件安装…」-> 直接选中本 .tar.gz 包即可！",
+    "",
+    "【方式二：终端一键安装（全桌面通用）】",
+    `tar -xzf ${safeName}_Linux_Xcursor.tar.gz -C ~/.local/share/icons/`,
+    `# 或解压后运行：bash ${safeName}/install-linux.sh`,
+    "",
+    "【GNOME 命令行切换】",
+    `gsettings set org.gnome.desktop.interface cursor-theme '${safeName}'`,
+    "",
+  ].join("\n");
+  entries.push({ name: `${safeName}/README_LINUX.txt`, type: "file", data: te.encode(readmeLinux) });
+
+  return buildPosixTar(entries);
+}
+
 /**
  * Return browser-inlinable JS definitions of the exact same tested codec functions.
  * Keeps Node unit tests and browser /tools/?tool=cursor 100% in sync!
@@ -418,12 +680,16 @@ export function removeEdgeBackground(srcRgba, width, height, tolerance) {
 export function getCursorCodecInlineJs() {
   return [
     `const WIN_ROLE_ORDER = ${JSON.stringify(WIN_ROLE_ORDER)};`,
+    `const XCURSOR_ROLES = ${JSON.stringify(XCURSOR_ROLES)};`,
     encodeDibFrame.toString(),
     encodeCur.toString(),
     encodeAni.toString(),
+    encodeXcursor.toString(),
     sanitizeAsciiThemeName.toString(),
     buildInstallInf.toString(),
     buildStoreZip.toString(),
+    buildPosixTar.toString(),
+    buildLinuxXcursorTar.toString(),
     removeEdgeBackground.toString(),
   ].join("\n");
 }
