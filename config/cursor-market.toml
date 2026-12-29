@@ -1,0 +1,22 @@
+# Externalized configuration for Lilyco Serverless AI Cursor Generator
+# & UGC Community Cursor Theme Marketplace (/lyco_dev TOML standard).
+
+[market]
+# 500 bps = 5.00% creator royalty credited atomically on every paid download
+royalty_bps = 500
+# Minimum 1 point royalty for paid packs (price > 0) so creators always earn on low-price packs
+min_royalty_points = 1
+allowed_prices = [0, 5, 10, 20, 50, 100]
+max_title_len = 40
+max_desc_len = 240
+max_tags = 6
+max_slots_bytes = 420000
+
+[generator]
+standard_gen_cost_points = 10
+vip_gen_cost_points = 5
+standard_priority = 10
+vip_priority = 100
+worker_timeout_secs = 140
+health_timeout_secs = 4
+allowed_styles = ["chibi_sticker", "pixel_16bit", "pastel_watercolor", "cyber_neon"]
