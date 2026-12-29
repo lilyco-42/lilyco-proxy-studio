@@ -3,6 +3,7 @@
 
 import { renderHubShell } from "./hub-shell.mjs";
 import { getCursorCodecInlineJs } from "./cursor-codec.mjs";
+import { getCursorThemesInlineJs } from "./cursor-themes.mjs";
 
 const TOOL_CARDS = [
   { id: "cursor", cat: "image", ic: "🐾", name: "宠物/OC 鼠标指针制作", desc: "上传宠物或原创透明图，精准设点击热区、网页实时试滑，一键导出 Windows (.cur/.ani+Install.inf) 与 Linux Xcursor (.tar.gz) 双端主题包。" },
@@ -101,6 +102,25 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-pad{border-radius:14px;border:1px dashed var(--acc);padding:16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.85) 50%,rgba(15,23,42,.88) 50%);min-height:170px;justify-content:center;align-items:center;text-align:center}
 .cur-pad-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 .cur-steps{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--muted);font-size:12.5px;color:var(--sub);line-height:1.7}
+.cur-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin:0 0 14px}
+.cur-theme-card{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:13px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;text-align:left;transition:.14s;position:relative}
+.cur-theme-card:hover,.cur-theme-card.active{border-color:var(--acc);background:var(--surface)}
+.cur-theme-card.active{box-shadow:0 0 0 2px rgba(234,88,12,.22)}
+.cur-theme-card canvas{width:40px;height:40px;border-radius:9px;border:1px solid var(--bd);background:#fff;flex-shrink:0;image-rendering:pixelated}
+.cur-theme-card b{display:block;font-size:12.5px;line-height:1.25}
+.cur-theme-card span{display:block;font-size:11px;color:var(--sub);line-height:1.3}
+.cur-tier-tag{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,.16);color:#047857}
+.cur-tier-tag.pro{background:var(--acc-bg);color:var(--acc-fg)}
+.cur-pay-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-radius:14px;background:linear-gradient(125deg,rgba(234,88,12,.14),rgba(236,72,153,.09),var(--surface) 75%);border:1px solid rgba(234,88,12,.34);margin-bottom:14px;font-size:13px}
+.pay-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(6px);z-index:95;align-items:center;justify-content:center;padding:14px}
+.pay-bg.open{display:flex}
+.pay-box{width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:var(--surface);border:1px solid var(--bd);border-radius:20px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.38)}
+.pay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.pay-tier{padding:11px;border-radius:13px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;text-align:left;transition:.14s}
+.pay-tier.active{border-color:var(--acc);background:var(--surface);box-shadow:0 0 0 2px rgba(234,88,12,.2)}
+.pay-tier b{display:block;font-size:16px;color:var(--acc)}
+.pay-tier span{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
+@media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>`;
 
   const mainHtml = `
@@ -427,8 +447,22 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a id="curAiDrawLink" class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
         <a id="curCutoutLink" class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
+        <a class="btn" href="https://github.com/lilyco-42/lilyco-cursor-studio/releases" target="_blank" rel="noreferrer">🖥️ 下载桌面一键切换器 (AppImage/MSI) ↗</a>
       </div>
     </div>
+
+    <div class="cur-pay-strip">
+      <div>
+        <strong>🛍️ 8 套原创动态鼠标皮肤库（点卡片免费实时试滑 · 2 套免费导出 + 6 套 Pro 含 8 合 1 打包）</strong>
+        <div id="curProBadgeLine" style="font-size:12px;color:var(--sub);margin-top:2px">¥1 尝鲜赞助即可永久解锁全套 8 款导出 + 10 AI 绘图积分；¥5 套餐直接送 50 积分（够用 AI 把自家宠物画成全套 4 动作指针）！</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-acc" id="curOpenPayBtn" type="button">⚡ ¥1 / ¥5 解锁全套 8 款 + 领 AI 积分</button>
+        <button class="btn" id="curExportAll8Btn" type="button">🎁 一键打包 8 合 1 豪华合集 (.zip)</button>
+      </div>
+    </div>
+
+    <div class="cur-gallery" id="curThemeGallery"></div>
 
     <div class="row">
       <button class="btn btn-acc" id="curLoadDemoBtn" type="button">🐱 载入内置「橘猫 4 动作」示例</button>
@@ -499,11 +533,41 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
       </div>
     </div>
   </section>
+
+  <!-- In-Page 1-Click WeChat QR + Alipay Instant Checkout Modal -->
+  <div class="pay-bg" id="curPayModal" role="dialog" aria-modal="true" aria-label="解锁全套宠物鼠标皮肤与AI定制积分">
+    <div class="pay-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <h3 style="margin:0;font-size:17px;font-weight:900">⚡ 一键解锁全部 8 套动态皮肤 + AI 宠物定制积分</h3>
+        <button class="pill-btn" id="curPayCloseBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--sub)">实付积分永不过期（1 元 = 10 积分，全站 AI 绘图/交互小说通用），支付成功 5 秒内自动解锁全部 8 套与 8 合 1 打包！</div>
+      <div class="pay-grid" id="curPayTiers">
+        <button class="pay-tier" type="button" data-fen="100" data-cny="1" data-pts="10"><b>¥1.00</b><span>尝鲜赞助 · 解锁 8 套 + 10 积分</span></button>
+        <button class="pay-tier active" type="button" data-fen="500" data-cny="5" data-pts="50"><b>¥5.00 🔥</b><span>宠物定制主力 · 解锁 8 套 + 50 积分（4张AI宠物图）</span></button>
+        <button class="pay-tier" type="button" data-fen="1000" data-cny="10" data-pts="100"><b>¥10.00</b><span>深度玩家 · 解锁 8 套 + 100 积分</span></button>
+        <button class="pay-tier" type="button" data-fen="5000" data-cny="50" data-pts="500"><b>¥50.00</b><span>小红书接单工作室 · 500 积分（接1单回本）</span></button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn btn-acc" id="curPayWechatBtn" type="button" style="flex:1">💚 微信扫码直付</button>
+        <button class="btn" id="curPayAlipayBtn" type="button" style="flex:1">💙 支付宝收银台</button>
+      </div>
+      <div id="curPayQrWrap" style="display:none;text-align:center;padding:12px;border-radius:14px;background:var(--muted);margin-top:8px">
+        <canvas id="curPayQrCanvas" width="210" height="210" style="background:#fff;padding:8px;border-radius:12px;max-width:100%"></canvas>
+        <div id="curPayQrText" style="font-size:12.5px;font-weight:700;margin-top:6px"></div>
+        <button class="pill-btn" id="curPayManualCheckBtn" type="button" style="margin-top:8px">🔄 我已支付，立即核验到账</button>
+      </div>
+      <div id="curPayMsg" style="font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.5"></div>
+      <div id="curPayLoginRow" style="display:none;margin-top:10px">
+        <a class="btn btn-acc" href="/#/login?redirect=%2Ftools%2F%3Ftool%3Dcursor" style="width:100%">🔑 先用 30 秒登录 / 注册 Lilyco 账号（到账永不丢失）→</a>
+      </div>
+    </div>
+  </div>
 </div>
 `;
 
   // Use String.raw so regexes and newlines inside JS stay 100% literal!
-  const extraScript = getCursorCodecInlineJs() + "\n" + String.raw`
+  const extraScript = getCursorCodecInlineJs() + "\n" + getCursorThemesInlineJs() + "\n" + String.raw`
 // === Directory & Workbench routing ===
 const dirEl = document.getElementById('toolsDirectory');
 const wbEl = document.getElementById('toolWorkbench');
@@ -1657,6 +1721,7 @@ function initCursorTool(){
   };
 
   document.getElementById('curExportOneBtn').onclick = ()=>{
+    if(!curCanExportCurrent()) return;
     const built = curBuildSlotBinary(curState.activeRole);
     if(!built){ document.getElementById('curStatusMsg').textContent = curT('msg_empty_slot'); return; }
     curDownloadBytes(built.bytes, built.filename, 'application/octet-stream');
@@ -1664,6 +1729,7 @@ function initCursorTool(){
   };
 
   document.getElementById('curExportZipBtn').onclick = ()=>{
+    if(!curCanExportCurrent()) return;
     const rawTheme = document.getElementById('curThemeName').value;
     const safeTheme = sanitizeAsciiThemeName(rawTheme);
     const entries = [];
@@ -1706,6 +1772,7 @@ function initCursorTool(){
   };
 
   document.getElementById('curExportLinuxBtn').onclick = async ()=>{
+    if(!curCanExportCurrent()) return;
     const safeTheme = sanitizeAsciiThemeName(document.getElementById('curThemeName').value);
     const sizes = curGetSizes();
     const roleToXcur = {};
@@ -1749,7 +1816,248 @@ function initCursorTool(){
     }
   };
 
-  curLoadOrangeCatDemo();
+  // === 8-Theme Live Gallery + Live In-Page WeChat/Alipay Monetization ===
+  let curActiveThemeId = 'OrangeCat';
+  let curUserUploaded = false;
+  let curProUnlocked = (function(){ try { return localStorage.getItem('lyco.cursor.pro') === '1'; } catch { return false; } })();
+  let curPaySel = { fen: 500, cny: 5, pts: 50 };
+  let curWxPollTimer = null;
+  let curWxOrderNo = null;
+
+  function curMarkProUnlocked(reason){
+    curProUnlocked = true;
+    try { localStorage.setItem('lyco.cursor.pro', '1'); } catch {}
+    const line = document.getElementById('curProBadgeLine');
+    if(line) line.textContent = '🎉 ' + (reason || '已解锁全部 8 套原创动态皮肤 + 8 合 1 豪华打包导出权限！');
+    curRenderThemeGallery();
+  }
+
+  // Silently check if logged-in Lilyco user already has paid wallet balance
+  fetch('/api/v1/ecosystem/wallet', { credentials: 'include' })
+    .then(r=>r.ok ? r.json() : null)
+    .then(d=>{ if(d && (Number(d.paid_points) > 0 || Number(d.total_points) >= 10)) curMarkProUnlocked('检测到已登录付费/积分会员，已自动解锁全部 8 套原创动态皮肤导出！'); })
+    .catch(()=>{});
+
+  function curCanExportCurrent(){
+    if(curUserUploaded || curProUnlocked) return true;
+    const meta = CURSOR_THEME_CATALOG.find(t=>t.id === curActiveThemeId);
+    if(!meta || meta.tier === 'free') return true;
+    curOpenPayModal('「' + meta.nameZh + '」为 Pro 主题包：¥1 尝鲜赞助即可永久解锁全部 8 套导出 + 送 10 AI 绘图积分！');
+    return false;
+  }
+
+  function curLoadThemeById(themeId){
+    const pack = curBuildThemePackById(themeId);
+    curActiveThemeId = themeId;
+    curUserUploaded = false;
+    for(const meta of CUR_SLOTS){
+      const src = pack[meta.role];
+      curState.slots[meta.role] = src
+        ? { frames: src.frames.map(cv=>({ img: cv })), hotX: src.hotX, hotY: src.hotY, bgTol: 0, delayMs: src.delayMs, activeFrame: 0 }
+        : { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 260, activeFrame: 0 };
+    }
+    curState.activeRole = 'Arrow';
+    document.getElementById('curThemeName').value = 'Lilyco' + themeId;
+    const tMeta = CURSOR_THEME_CATALOG.find(t=>t.id === themeId);
+    document.getElementById('curStatusMsg').textContent = '✅ 已切换到「' + (tMeta ? (tMeta.icon + ' ' + tMeta.nameZh) : themeId) + '」（含 6 槽位与 2 帧动图）！快移入右侧试滑区体验';
+    curRenderThemeGallery();
+    curApplyI18n();
+    curRenderAll();
+    curRestartAnimLoop();
+  }
+
+  function curRenderThemeGallery(){
+    const g = document.getElementById('curThemeGallery');
+    if(!g) return;
+    g.innerHTML = '';
+    const isEn = curLang() === 'en';
+    for(const item of CURSOR_THEME_CATALOG){
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'cur-theme-card' + (curActiveThemeId === item.id ? ' active' : '');
+      const pack = curBuildThemePackById(item.id);
+      const thumb = document.createElement('canvas');
+      thumb.width = 40; thumb.height = 40;
+      thumb.getContext('2d').drawImage(pack.Arrow.frames[0], 0, 0, 40, 40);
+      const txt = document.createElement('div');
+      txt.innerHTML = '<b>' + item.icon + ' ' + (isEn ? item.nameEn : item.nameZh) + '</b><span>' + (isEn ? item.descEn : item.descZh) + '</span>';
+      const badge = document.createElement('span');
+      const unlocked = item.tier === 'free' || curProUnlocked;
+      badge.className = 'cur-tier-tag' + (unlocked ? '' : ' pro');
+      badge.textContent = unlocked ? (isEn ? 'Free' : '已解锁') : (isEn ? 'Pro' : item.tagZh);
+      card.appendChild(thumb); card.appendChild(txt); card.appendChild(badge);
+      card.onclick = ()=>curLoadThemeById(item.id);
+      g.appendChild(card);
+    }
+  }
+
+  // Mark custom uploaded images as always free to export
+  const origFileHandler = document.getElementById('curFileInput').onchange;
+  document.getElementById('curFileInput').onchange = async (e)=>{
+    curUserUploaded = true;
+    await origFileHandler(e);
+  };
+
+  function curDrawQrOnCanvas(canvas, text){
+    const m = QR.encode(text);
+    const n = m.length, pad = 2, cell = Math.floor(canvas.width / (n + pad*2));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#111827';
+    const off = Math.floor((canvas.width - cell * n) / 2);
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(m[r][c]) ctx.fillRect(off + c*cell, off + r*cell, cell, cell);
+  }
+
+  function curClosePayModal(){
+    document.getElementById('curPayModal').classList.remove('open');
+    if(curWxPollTimer){ clearInterval(curWxPollTimer); curWxPollTimer = null; }
+  }
+  function curOpenPayModal(msg){
+    document.getElementById('curPayModal').classList.add('open');
+    document.getElementById('curPayQrWrap').style.display = 'none';
+    document.getElementById('curPayLoginRow').style.display = 'none';
+    document.getElementById('curPayMsg').textContent = msg || '选择套餐后点击微信扫码或支付宝，到账后自动解锁全部 8 套动态皮肤！';
+  }
+
+  document.getElementById('curOpenPayBtn').onclick = ()=>curOpenPayModal();
+  document.getElementById('curPayCloseBtn').onclick = curClosePayModal;
+  document.getElementById('curPayModal').addEventListener('click', (e)=>{ if(e.target.id === 'curPayModal') curClosePayModal(); });
+  document.querySelectorAll('#curPayTiers .pay-tier').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('#curPayTiers .pay-tier').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      curPaySel = { fen: Number(btn.dataset.fen), cny: Number(btn.dataset.cny), pts: Number(btn.dataset.pts) };
+    };
+  });
+
+  async function curCheckWechatOrder(orderNo){
+    const r = await fetch('/wallet-api/api/payments/wechat/orders/' + encodeURIComponent(orderNo) + '/check', { credentials: 'include' });
+    const d = await r.json().catch(()=>({}));
+    if(d && d.status === 'paid'){
+      if(curWxPollTimer){ clearInterval(curWxPollTimer); curWxPollTimer = null; }
+      curMarkProUnlocked('付款成功！永久积分已到账，全部 8 套动态皮肤与 8 合 1 打包已永久解锁！');
+      document.getElementById('curPayMsg').textContent = '✅ 支付成功！已解锁全套 8 款皮肤导出 + 积分已入账！';
+      setTimeout(curClosePayModal, 1400);
+      return true;
+    }
+    return false;
+  }
+
+  document.getElementById('curPayManualCheckBtn').onclick = async ()=>{
+    if(!curWxOrderNo) return;
+    const ok = await curCheckWechatOrder(curWxOrderNo);
+    if(!ok) document.getElementById('curPayMsg').textContent = '暂未检测到到账，请完成微信扫码后稍等 3 秒再试。';
+  };
+
+  document.getElementById('curPayWechatBtn').onclick = async ()=>{
+    const msgEl = document.getElementById('curPayMsg');
+    msgEl.textContent = '正在创建微信收款码…';
+    document.getElementById('curPayLoginRow').style.display = 'none';
+    try {
+      const ref = 'cur_wx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const r = await fetch('/wallet-api/api/payments/wechat/intents', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount_fen: curPaySel.fen, reference: ref, plan_name: '宠物光标8合1解锁+' + curPaySel.pts + 'AI积分' }),
+      });
+      const d = await r.json().catch(()=>({}));
+      if(r.status === 401){
+        msgEl.textContent = '请先登录 Lilyco 账号（确保积分与解锁状态永久绑定到你的账号），登录后立即扫码！';
+        document.getElementById('curPayLoginRow').style.display = 'block';
+        return;
+      }
+      if(!r.ok || !d.ok || !d.code_url){
+        msgEl.textContent = '❌ ' + (d.message || '微信下单失败，请改用支付宝或稍后重试');
+        return;
+      }
+      curWxOrderNo = d.order_no;
+      curDrawQrOnCanvas(document.getElementById('curPayQrCanvas'), d.code_url);
+      document.getElementById('curPayQrText').textContent = '微信扫码支付 ¥' + curPaySel.cny.toFixed(2) + ' → 解锁 8 套 + 到账 ' + curPaySel.pts + ' 积分';
+      document.getElementById('curPayQrWrap').style.display = 'block';
+      msgEl.textContent = '订单 ' + d.order_no + ' 已创建，每 3 秒自动检测付款状态…';
+      if(curWxPollTimer) clearInterval(curWxPollTimer);
+      curWxPollTimer = setInterval(()=>{ curCheckWechatOrder(d.order_no).catch(()=>{}); }, 3000);
+    } catch (err) {
+      msgEl.textContent = '❌ 网络错误：' + err.message;
+    }
+  };
+
+  document.getElementById('curPayAlipayBtn').onclick = async ()=>{
+    const msgEl = document.getElementById('curPayMsg');
+    msgEl.textContent = '正在创建支付宝收银台…';
+    document.getElementById('curPayLoginRow').style.display = 'none';
+    try {
+      const ref = 'cur_ap_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const r = await fetch('/wallet-api/api/payments/alipay/intents', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount_cny: curPaySel.cny, reference: ref, plan_name: '宠物光标8合1解锁+' + curPaySel.pts + 'AI积分', return_url: location.href }),
+      });
+      const d = await r.json().catch(()=>({}));
+      if(r.status === 401){
+        msgEl.textContent = '请先登录 Lilyco 账号（确保积分与解锁状态永久绑定到你的账号），登录后立即支付！';
+        document.getElementById('curPayLoginRow').style.display = 'block';
+        return;
+      }
+      if(!r.ok || !d.ok || !d.payment_url){
+        msgEl.textContent = '❌ ' + (d.message || '支付宝创建失败，请改用微信扫码');
+        return;
+      }
+      window.open(d.payment_url, '_blank', 'noopener,noreferrer');
+      msgEl.textContent = '✅ 已打开支付宝收银台（订单 ' + d.order_no + '），支付完成后刷新本页即自动解锁全部 8 套！';
+    } catch (err) {
+      msgEl.textContent = '❌ 网络错误：' + err.message;
+    }
+  };
+
+  // Export ALL 8 themes in one mega ZIP (Windows Install.inf per theme + Linux Xcursor tar per theme!)
+  document.getElementById('curExportAll8Btn').onclick = ()=>{
+    if(!curProUnlocked){
+      curOpenPayModal('「8 合 1 豪华全套打包（含 8 套 Win + Linux 双端主题）」：¥1 尝鲜赞助即可永久解锁！');
+      return;
+    }
+    const te = new TextEncoder();
+    const entries = [];
+    const sizes = curGetSizes();
+    for(const item of CURSOR_THEME_CATALOG){
+      const safe = 'Lilyco' + item.id;
+      const pack = curBuildThemePackById(item.id);
+      const roleMap = {};
+      const roleToXcur = {};
+      for(const meta of CUR_SLOTS){
+        const st = pack[meta.role];
+        if(!st || !st.frames.length) continue;
+        const buildSizeFrames = (cv)=>sizes.map(sz=>{
+          const rcv = curRenderSourceToCanvas(cv, sz, 0);
+          return { size: sz, xhot: Math.round(st.hotX * sz / 32), yhot: Math.round(st.hotY * sz / 32), rgba: rcv.getContext('2d').getImageData(0, 0, sz, sz).data };
+        });
+        const isAnim = st.frames.length > 1;
+        const fname = meta.fileBase + (isAnim ? '.ani' : '.cur');
+        const bin = isAnim
+          ? encodeAni(st.frames.map(cv=>({ delayMs: st.delayMs, sizeFrames: buildSizeFrames(cv) })))
+          : encodeCur(buildSizeFrames(st.frames[0]));
+        entries.push({ name: 'Windows/' + safe + '/' + fname, data: bin });
+        roleMap[meta.role] = fname;
+        const xChunks = [];
+        for(const sz of sizes) for(const cv of st.frames){
+          const rcv = curRenderSourceToCanvas(cv, sz, 0);
+          xChunks.push({ size: sz, xhot: Math.round(st.hotX * sz / 32), yhot: Math.round(st.hotY * sz / 32), rgba: rcv.getContext('2d').getImageData(0, 0, sz, sz).data, delayMs: isAnim ? st.delayMs : 50 });
+        }
+        roleToXcur[meta.role] = encodeXcursor(xChunks);
+      }
+      entries.push({ name: 'Windows/' + safe + '/Install.inf', data: te.encode(buildInstallInf(safe, roleMap)) });
+      entries.push({ name: 'Linux/' + safe + '_Linux_Xcursor.tar', data: buildLinuxXcursorTar(safe, roleToXcur) });
+    }
+    entries.push({ name: 'README_使用说明.txt', data: te.encode('=== Lilyco 8合1 原创动态鼠标皮肤豪华合集 ===\r\nWindows：进入 Windows/<主题名>/ 右键 Install.inf 点安装，再到鼠标属性切换。\r\nLinux：解压 Linux/<主题名>_Linux_Xcursor.tar 到 ~/.local/share/icons/ 并软链至 ~/.icons/ 即可。\r\nAI 来图定制：https://draw.lilyco42.top/?template=pet-cursor-normal\r\n') });
+    const megaZip = buildStoreZip(entries);
+    curDownloadBytes(megaZip, 'Lilyco_8in1_All_Pet_Cursors_Win_Linux.zip', 'application/zip');
+    document.getElementById('curStatusMsg').textContent = '🎉 已导出 8 合 1 豪华双端合集（' + (megaZip.length/1024/1024).toFixed(2) + ' MB，含 8 套 Win + 8 套 Linux）！';
+  };
+
+  document.getElementById('curLoadDemoBtn').onclick = ()=>curLoadThemeById('OrangeCat');
+  curLoadThemeById('OrangeCat');
 }
 
 // Deep link ?tool=...

@@ -239,6 +239,17 @@ test("/lyco_dev Rule of 4, TOML bilingual parity, and structured error codes", (
   assert.throws(() => encodeDibFrame(new Uint8Array(4), 0), (err) => err.code === "E_CURSOR_INVALID_SIZE");
 });
 
+import { getCursorThemesInlineJs, CURSOR_THEME_CATALOG } from "./cursor-themes.mjs";
+
+test("8 original animated cursor themes catalog and inline JS are valid", () => {
+  assert.equal(CURSOR_THEME_CATALOG.length, 8);
+  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.tier === "free").length, 2);
+  assert.equal(CURSOR_THEME_CATALOG.filter((t) => t.tier === "pro").length, 6);
+  const src = getCursorThemesInlineJs();
+  assert.doesNotThrow(() => new Function(src));
+  assert.ok(src.includes("function curBuildThemePackById"));
+});
+
 test("getCursorCodecInlineJs compiles cleanly in browser script scope", () => {
   const src = getCursorCodecInlineJs();
   assert.doesNotThrow(() => new Function(src));
