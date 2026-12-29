@@ -5,7 +5,7 @@ import {
 import { PlanBalance } from "../../components/PlanBalance";
 import { StorefrontShelf } from "../../components/StorefrontShelf";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Scissors, Layers } from "lucide-react";
+import { BookOpen, Scissors, Layers, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { API_BASE } from "../../api";
 import { useWallet } from "../../lib/useWallet";
@@ -50,6 +50,7 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
   const [ecoSkus, setEcoSkus] = useState<EcosystemSku[]>([]);
   const [redeemingSku, setRedeemingSku] = useState<string | null>(null);
   const [pendingSku, setPendingSku] = useState<EcosystemSku | null>(null);
+  const autoOpenedSku = useRef(false);
   const redeemKeys = useRef(new Map<string, string>());
   const [orders, setOrders] = useState<MembershipOrder[]>([]);
   const [activation, setActivation] = useState("");
@@ -100,12 +101,20 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
 
   const requestRedeemEcosystem = (sku: EcosystemSku) => {
     if (!subToken) {
-      toast.info("请先登录或注册账号后再兑换");
-      location.assign("/account/?from=memberships");
+      toast.info("登录或 10 秒免费注册后，将自动弹出微信/支付宝扫码支付");
+      location.assign(`/account/?from=memberships&sku=${encodeURIComponent(sku.sku)}`);
       return;
     }
     setPendingSku(sku);
   };
+
+  useEffect(() => {
+    if (autoOpenedSku.current || !subToken || !highlightSku || !ecoSkus.length) return;
+    const match = ecoSkus.find((s) => s.sku === highlightSku);
+    if (!match) return;
+    autoOpenedSku.current = true;
+    setPendingSku(match);
+  }, [ecoSkus, highlightSku, subToken]);
 
   const handleRedeemEcosystem = async (sku: EcosystemSku, rethrow = false) => {
     if (!subToken) return;
@@ -249,21 +258,25 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
         products.map((product) => {
           const skus = ecoSkus.filter((s) => s.product === product);
           const Icon =
-            product === "moji"
-              ? BookOpen
-              : product === "cutout"
-                ? Scissors
-                : Layers;
+            product === "ai"
+              ? Sparkles
+              : product === "moji"
+                ? BookOpen
+                : product === "cutout"
+                  ? Scissors
+                  : Layers;
           return (
             <section key={product} className="space-y-4">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <Icon aria-hidden size={19} />
-                  {product === "moji"
-                    ? "墨页"
-                    : product === "cutout"
-                      ? "抠图工作室"
-                      : product}
+                  {product === "ai"
+                    ? "AI 对话 + 绘图会员（国内免代理浏览器直连）"
+                    : product === "moji"
+                      ? "墨页漫画会员"
+                      : product === "cutout"
+                        ? "抠图工作室"
+                        : product}
                 </h2>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--lyco-sys-on-surface-variant)]">
                   {skus.every((s) => s.accepts_wallet)
@@ -280,8 +293,8 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
                     title={sku.name}
                     badge={sku.badge}
                     featured={highlightSku === sku.sku}
-                    price={String(sku.points_cost)}
-                    period={"积分 / " + sku.duration_days + " 天"}
+                    price={"¥" + (sku.points_cost / 10).toFixed(sku.points_cost % 10 === 0 ? 0 : 1)}
+                    period={"/ " + sku.duration_days + " 天（" + sku.points_cost + " 积分）"}
                     features={sku.description
                       .split(/\s+\+\s+/u)
                       .filter(Boolean)}
@@ -306,7 +319,9 @@ export function MembershipsPage({ subToken }: { subToken: string }) {
                               : "用积分兑换并前往激活"}
                         </button>
                       ) : (
-                        <a href="/account/?from=memberships">登录 / 注册后开通</a>
+                        <a href={`/account/?from=memberships&sku=${encodeURIComponent(sku.sku)}`}>
+                          登录微信/支付宝一步直购 →
+                        </a>
                       )
                     }
                   />

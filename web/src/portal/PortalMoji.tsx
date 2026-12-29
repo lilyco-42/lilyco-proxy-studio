@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { appCount, destinations, entries } from "./catalog";
 import { CnRegionNotice } from "./components/CnRegionNotice";
+import { CommunityGroupCard } from "../components/CommunityGroupCard";
 import { portalCopy } from "./copy";
 import { RouteSignal } from "./iris/RouteSignal";
 import { detectMainlandRegion, resolveDownloadTarget } from "./mirrors";
@@ -367,6 +368,13 @@ export function PortalMoji({
         <div className="lm-hero-actions">
           <StudioButton href="/#/vpn/plans?plan=trial_3d" data-ly-journey="">
             {t.hero_ai_cta}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="/ai/"
+            data-ly-journey=""
+          >
+            {state.language === "zh" ? "国内免代理 AI 对话+绘图" : "Direct AI Chat & Draw"}
           </StudioButton>
           <StudioButton
             variant="tonal"
@@ -731,6 +739,8 @@ export function PortalMoji({
           </StudioGallery>
         </>
       )}
+
+      <CommunityGroupCard />
 
       <footer className="lm-footer">
         <span className="lm-footer-links">

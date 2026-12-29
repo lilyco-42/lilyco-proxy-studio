@@ -3,6 +3,7 @@ import {
   PlanTierGrid,
 } from "../../components/tiers/PlanTierCard";
 import { PlanBalance } from "../../components/PlanBalance";
+import { CommunityGroupCard } from "../../components/CommunityGroupCard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ShoppingBag, TicketPercent } from "lucide-react";
 import { toast } from "sonner";
@@ -515,6 +516,8 @@ export function VpnPlansPage({
           })}
         </PlanTierGrid>
       )}
+
+      <CommunityGroupCard />
 
       {!subToken && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--lyco-sys-outline-card)] bg-[var(--lyco-sys-success-container)] p-4 text-sm text-[var(--lyco-sys-on-success-container)]">

@@ -2,6 +2,54 @@
 # Products only fulfill signed receipts; all payment & point accounting stays in the Hub.
 
 [[skus]]
+sku = "ai_trial_7d"
+product = "ai"
+accepts_wallet = true
+tier = "go"
+name = "Lilyco AI 7 天尝鲜体验卡"
+badge = "国内免代理 · ¥4.9"
+points_cost = 49
+duration_days = 7
+fulfill_url = "https://draw.lilyco42.top/"
+description = "7 天国内免代理浏览器直用：每日 80 次 Gemini 3.8 Flash + 10 次 Gemini 4 / 3.1 Pro + 每日 3 张免费 Nano Banana 3 生图 + OpenAI /v1 API Key。"
+
+[[skus]]
+sku = "ai_go_1m"
+product = "ai"
+accepts_wallet = true
+tier = "go"
+name = "Lilyco AI Go 轻享会员"
+badge = "国内免代理 · 热门"
+points_cost = 199
+duration_days = 30
+fulfill_url = "https://draw.lilyco42.top/"
+description = "30 天国内免代理直用：每日 80 次 Gemini 3.8 Flash + 10 次 Gemini 4 / 3.1 Pro + 每日 3 张免费 Nano Banana 3 生图 + 100 次语音 + 超额生图 8 折 + OpenAI /v1 Key。"
+
+[[skus]]
+sku = "ai_pro_1m"
+product = "ai"
+accepts_wallet = true
+tier = "pro"
+name = "Lilyco AI Pro 旗舰会员"
+badge = "主推爆款"
+points_cost = 499
+duration_days = 30
+fulfill_url = "https://draw.lilyco42.top/"
+description = "每日 300 次 Gemini 3.8 Flash + 50 次 Gemini 4 / 3.1 Pro + 每日 10 张免费生图 + 300 次 WaveNet 语音 + 超额生图 6 折 + OpenAI /v1 Key。"
+
+[[skus]]
+sku = "ai_max_1m"
+product = "ai"
+accepts_wallet = true
+tier = "max"
+name = "Lilyco AI Max 工作室会员"
+badge = "5折绘图"
+points_cost = 1190
+duration_days = 30
+fulfill_url = "https://draw.lilyco42.top/"
+description = "每日 1000 次 Gemini 3.8 Flash + 200 次 Gemini 4 / 3.1 Pro + 每日 30 张免费生图 + 500 次 WaveNet 语音 + 超额生图 5 折 + OpenAI /v1 Key。"
+
+[[skus]]
 sku = "moji_go"
 product = "moji"
 accepts_wallet = true

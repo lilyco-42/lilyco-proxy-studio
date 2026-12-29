@@ -23,6 +23,7 @@ import {
 import { SubscriberExtras } from "./SubscriberExtras";
 import { EmailAccountAccess, type AccessMode } from "./EmailAccountAccess";
 import { clientGuide } from "../../lib/clientGuide";
+import { CommunityGroupCard } from "../../components/CommunityGroupCard";
 
 interface HomePageProps {
   subToken: string;
@@ -152,6 +153,7 @@ export function HomePage({
           }
           const from = params.get("from");
           const intendedPlan = params.get("plan");
+          const intendedSku = params.get("sku");
           if (intendedPlan) {
             try {
               sessionStorage.setItem("lilyco_intent_plan_v1", intendedPlan);
@@ -161,7 +163,13 @@ export function HomePage({
           }
           const target = from === "wallet" ? "/wallet" : from === "memberships" ? "/memberships"
             : from === "vpn" ? "/vpn/plans" : (from === "resources" || from === "password") ? "/resources" : "/home";
-          window.history.replaceState(null, "", target === "/vpn/plans" && intendedPlan ? `/#/vpn/plans?plan=${encodeURIComponent(intendedPlan)}` : "/#/home");
+          const nextHash =
+            target === "/vpn/plans" && intendedPlan
+              ? `/#/vpn/plans?plan=${encodeURIComponent(intendedPlan)}`
+              : target === "/memberships" && intendedSku
+                ? `/#/memberships?sku=${encodeURIComponent(intendedSku)}`
+                : "/#/home";
+          window.history.replaceState(null, "", nextHash);
           if (target !== "/home") onNavigate(target);
           setAccountPage(false);
         }}
@@ -392,6 +400,7 @@ export function HomePage({
 
       </section>
       <SubscriptionLines lines={lines} token={subToken} refresh={onRefresh} />
+      <CommunityGroupCard compact />
       <AccountPassword key={subToken} subToken={subToken} loginName={loginName} onSignIn={onSignIn} />
 
       {/* Clean Recent Orders */}

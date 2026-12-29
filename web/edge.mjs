@@ -10,6 +10,7 @@ const pages = new Set([
   "/campus/account.css",
   "/campus/account.js",
   "/",
+  "/ai/",
   "/apps/zh/",
   "/apps/en/",
   "/guides/",
@@ -59,6 +60,7 @@ export default {
           pathname === "/campus" ||
           pathname === "/downloads" ||
           pathname === "/setup" ||
+          pathname === "/ai" ||
           pathname === "/guides" ||
           /^\/guides\/(ai-proxy|ai-steam-pricing|chatgpt-claude-fix|clash-ai-routing|moji-manga|lyco-music|lilyco-app|ai-studio|topup-membership|market-campus|developer-api)$/.test(pathname))
       )
@@ -153,12 +155,26 @@ export default {
           .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${t}">`)
           .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${d}">`)
           .replace(/<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="https://lilyco42.top/downloads/">');
+      } else if (accountPage || queryPage) {
+        body = body.replace(
+          "</head>",
+          '<meta name="robots" content="noindex, nofollow" /></head>',
+        );
+        if (accountPage) {
+          body = body.replace(
+            /<link rel="canonical" href="[^"]*">/,
+            '<link rel="canonical" href="https://lilyco42.top/account/">',
+          );
+        }
       }
       const output = new Response(request.method === "HEAD" ? null : body, {
         status: response.status,
         statusText: response.statusText,
         headers: response.headers,
       });
+      if (accountPage || queryPage) {
+        output.headers.set("X-Robots-Tag", "noindex, nofollow");
+      }
       if (etag) output.headers.set("ETag", etag);
       else output.headers.delete("ETag");
       output.headers.set("Content-Length", String(new TextEncoder().encode(body).length));
@@ -166,6 +182,13 @@ export default {
       output.headers.set("X-Content-Type-Options", "nosniff");
       output.headers.set("X-Frame-Options", "DENY");
       output.headers.set("Referrer-Policy", "no-referrer");
+    if (
+      pathname === "/campus/routes.html" ||
+      pathname === "/campus/account.html" ||
+      pathname === "/campus/referral.html"
+    ) {
+      output.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
       output.headers.set("Cache-Control", "private, max-age=60, stale-while-revalidate=600");
       return output;
     }
@@ -209,6 +232,13 @@ export default {
         "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
       );
     output.headers.set("Referrer-Policy", "no-referrer");
+    if (
+      pathname === "/campus/routes.html" ||
+      pathname === "/campus/account.html" ||
+      pathname === "/campus/referral.html"
+    ) {
+      output.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
     output.headers.set(
       "Cache-Control",
       immutable && response.ok

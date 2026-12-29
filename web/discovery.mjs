@@ -616,6 +616,7 @@ const homeFaq = {
 
 const sitemapEntries = [
   { loc: origin + "/", priority: "1.0" },
+  { loc: origin + "/ai/", priority: "0.95" },
   { loc: origin + "/guides/", priority: "0.95" },
   { loc: origin + "/setup/", priority: "0.9" },
   { loc: origin + "/downloads/", priority: "0.9" },
@@ -872,6 +873,149 @@ ${g.sections
   );
 }
 
+mkdirSync("dist/ai", { recursive: true });
+{
+  const aiTitle = "国内免代理 AI 对话与绘图工作台 · Gemini 4 / 3.1 Pro / Nano Banana 3 浏览器直用 | Lilyco";
+  const aiDesc = "无需代理、无需海外银行卡：国内浏览器直接对话 Google Gemini 4 Hydrogen / 3.1 Pro / 3.8 Flash，使用 Nano Banana 3 与 GPT Image 高清生图抠图，并支持 OpenAI /v1 Key 接入 Cursor。每日 5 次免费试聊，7 天体验仅 ¥4.9，月卡 ¥19.9。";
+  const aiUrl = `${origin}/ai/`;
+  const aiSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Lilyco AI 对话与绘图工作台",
+    applicationCategory: "ProductivityApplication",
+    operatingSystem: "Web",
+    url: aiUrl,
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "CNY",
+      lowPrice: "4.9",
+      highPrice: "119",
+      offerCount: "4",
+    },
+  };
+  write(
+    "ai/index.html",
+    `<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escape(aiTitle)}</title>
+${branding}
+<meta name="description" content="${escape(aiDesc)}">
+<meta name="keywords" content="国内免代理 AI,Gemini 4 中文直连,Gemini 3.1 Pro,Nano Banana 3 生图,Cursor API,国内直连 AI 绘图,GPT Image,Lilyco AI">
+<link rel="canonical" href="${aiUrl}">
+<meta property="og:title" content="${escape(aiTitle)}">
+<meta property="og:url" content="${aiUrl}">
+<meta property="og:type" content="website">
+<meta property="og:description" content="${escape(aiDesc)}">
+<script type="application/ld+json">${JSON.stringify(aiSchema).replaceAll("<", "\\u003c")}</script>
+${baseStyle}
+<style>
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:.85rem;margin-block:1rem}
+.ai-tier{display:flex;flex-direction:column;gap:.5rem;padding:1.1rem;border-radius:16px;background:light-dark(#f0f4f9,#1e1f20);border:1px solid light-dark(rgba(28,28,28,.1),rgba(255,255,255,.12))}
+.ai-tier.hot{border-color:light-dark(#1157ce,#a1c9ff);box-shadow:0 6px 24px light-dark(rgba(17,87,206,.12),rgba(161,201,255,.1))}
+.ai-badge{display:inline-block;width:fit-content;font-size:.76rem;font-weight:600;padding:.15rem .55rem;border-radius:999px;background:light-dark(#dbeafe,#1e3a5f);color:light-dark(#1157ce,#a1c9ff)}
+.ai-price{font-size:1.65rem;font-weight:700;letter-spacing:-.02em;margin:.2rem 0}
+.ai-price span{font-size:.85rem;font-weight:400;opacity:.75}
+.ai-tier ul{margin:.2rem 0 .6rem;padding-left:1.15rem;font-size:.88rem}
+.ai-tier .btn{margin-top:auto;justify-content:center}
+</style>
+</head><body>
+<nav><a href="/">← Lilyco 首页</a><span><a href="/#/vpn/plans?plan=trial_3d">¥1.9 AI 专线体验</a> · <a href="/#/memberships">应用会员</a> · <a href="/downloads/">客户端下载</a> · <a href="/docs">OpenAPI</a></span></nav>
+<main>
+<h1>国内免代理 · 浏览器直接用 Gemini 4 对话 + Nano Banana 3 生图</h1>
+<p>不用折腾代理客户端、不用海外手机号和外币卡：打开浏览器即可直接用 Google Vertex AI 旗舰模型写代码、读论文、生成商业海报与透明抠图，还支持一键签发 OpenAI <code>/v1</code> Key 接入 Cursor / Cherry Studio。每天自带 <strong>5 次免费试聊</strong>，微信 / 支付宝 10 秒自动开通。</p>
+<div class="cta-row">
+  <a class="btn btn-primary" href="/#/memberships?sku=ai_trial_7d">🔥 ¥4.9 体验 7 天全功能 →</a>
+  <a class="btn" href="https://draw.lilyco42.top/" target="_blank" rel="noreferrer">先免费试聊 5 次（浏览器直开）↗</a>
+  <a class="btn" href="/#/vpn/plans?plan=trial_3d">需要 ChatGPT/Claude 专线？¥1.9 试 3 天</a>
+</div>
+
+<section class="card">
+  <h2>为什么大家直接用 Lilyco AI 工作台？</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>对比维度</th><th>自己折腾海外官方会员</th><th>Lilyco 国内直连 AI 工作台</th></tr></thead>
+    <tbody>
+      <tr><td>月均开销</td><td>¥140–¥160 / 月 + 代理费</td><td><strong>¥4.9 体验 7 天 · 月卡仅 ¥19.9</strong></td></tr>
+      <tr><td>网络与门槛</td><td>需海外卡、手机号、防封环境</td><td><strong>国内浏览器直接打开即用，零配置</strong></td></tr>
+      <tr><td>核心能力</td><td>单一对话，生图常限流</td><td><strong>Gemini 4 + 3.1 Pro + Nano Banana 3 生图 + 抠图 + TTS</strong></td></tr>
+      <tr><td>开发者接入</td><td>需另购官方 API 额度</td><td><strong>内置 OpenAI /v1 Key，直连 Cursor / Cherry Studio</strong></td></tr>
+      <tr><td>支付方式</td><td>外币信用卡 / 代充易封号</td><td><strong>微信 / 支付宝扫码 10 秒自动生效</strong></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<h2 style="margin-top:1.5rem">选择适合你的 AI 会员档位（微信 / 支付宝一步直购）</h2>
+<div class="ai-grid">
+  <div class="ai-tier hot">
+    <span class="ai-badge">新客破冰 · 推荐先试</span>
+    <strong>AI 7 天尝鲜体验卡</strong>
+    <div class="ai-price">¥4.9 <span>/ 7 天</span></div>
+    <ul>
+      <li>每日 80 次 Gemini 3.8 Flash</li>
+      <li>每日 10 次 Gemini 4 / 3.1 Pro</li>
+      <li>每日 3 张免费 Nano Banana 3 生图</li>
+      <li>自带 OpenAI /v1 Key + 语音合成</li>
+    </ul>
+    <a class="btn btn-primary" href="/#/memberships?sku=ai_trial_7d">¥4.9 微信/支付宝体验 →</a>
+  </div>
+  <div class="ai-tier">
+    <span class="ai-badge">日常主力 · 高性价比</span>
+    <strong>AI Go 轻享月卡</strong>
+    <div class="ai-price">¥19.9 <span>/ 30 天</span></div>
+    <ul>
+      <li>每日 80 次 Gemini 3.8 Flash</li>
+      <li>每日 10 次 Gemini 4 / 3.1 Pro</li>
+      <li>每日 3 张免费生图 + 超额 8 折</li>
+      <li>每日 100 次语音 + OpenAI /v1 Key</li>
+    </ul>
+    <a class="btn" href="/#/memberships?sku=ai_go_1m">¥19.9 立即开通 →</a>
+  </div>
+  <div class="ai-tier hot">
+    <span class="ai-badge">主推爆款 · 写代码/设计</span>
+    <strong>AI Pro 旗舰月卡</strong>
+    <div class="ai-price">¥49.9 <span>/ 30 天</span></div>
+    <ul>
+      <li>每日 300 次 Gemini 3.8 Flash</li>
+      <li>每日 50 次 Gemini 4 / 3.1 Pro</li>
+      <li>每日 10 张免费生图 + 超额 6 折</li>
+      <li>每日 300 次语音 + OpenAI /v1 Key</li>
+    </ul>
+    <a class="btn btn-primary" href="/#/memberships?sku=ai_pro_1m">¥49.9 立即开通 →</a>
+  </div>
+  <div class="ai-tier">
+    <span class="ai-badge">重度工作室 · 生图 5 折</span>
+    <strong>AI Max 工作室月卡</strong>
+    <div class="ai-price">¥119 <span>/ 30 天</span></div>
+    <ul>
+      <li>每日 1000 次 Gemini 3.8 Flash</li>
+      <li>每日 200 次 Gemini 4 / 3.1 Pro</li>
+      <li>每日 30 张免费生图 + 超额 5 折</li>
+      <li>每日 500 次语音 + 高并发 /v1 Key</li>
+    </ul>
+    <a class="btn" href="/#/memberships?sku=ai_max_1m">¥119 立即开通 →</a>
+  </div>
+</div>
+
+<section class="card">
+  <h2>30 秒上手步骤</h2>
+  <ul>
+    <li><strong>第 1 步</strong>：点击上方「¥4.9 体验 7 天」或「先免费试聊 5 次」，用邮箱 10 秒注册/登录 Lilyco 统一账号。</li>
+    <li><strong>第 2 步</strong>：微信或支付宝扫码付款，系统 10 秒自动到账并激活你的 AI 会员权益。</li>
+    <li><strong>第 3 步</strong>：直接访问 <a href="https://draw.lilyco42.top/" target="_blank" rel="noreferrer">draw.lilyco42.top</a> 开聊 Gemini 4 / 生图，或在页面右上角生成 <code>sk-lilyco-*</code> 填入 Cursor / Cherry Studio。</li>
+  </ul>
+</section>
+
+<footer>
+  <a href="/">Lilyco 首页</a>
+  <a href="/#/vpn/plans?plan=trial_3d">¥1.9 代理专线体验</a>
+  <a href="https://draw.lilyco42.top/" target="_blank" rel="noreferrer">进入 AI 工作台 ↗</a>
+  <a href="https://draw.lilyco42.top/docs" target="_blank" rel="noreferrer">AI OpenAPI 文档 ↗</a>
+  <a href="/guides/">全部使用指南</a>
+</footer>
+</main></body></html>\n`,
+  );
+}
+
 write(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -913,6 +1057,7 @@ write(
 write("llms.txt", summary);
 
 const crawlerLinks = [
+  '<a href="/ai/">国内免代理 AI 对话与绘图工作台</a>',
   '<a href="/guides/">全功能使用引导中心</a>',
   '<a href="/guides/ai-proxy/">ChatGPT / Claude / Gemini 代理加速指南</a>',
   '<a href="/guides/ai-steam-pricing/">2026 AI 会员与 Steam 各区价格对比指南</a>',

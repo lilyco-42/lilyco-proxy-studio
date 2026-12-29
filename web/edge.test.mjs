@@ -15,6 +15,7 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   );
   assert.deepEqual(links, [
     origin + "/",
+    origin + "/ai/",
     origin + "/guides/",
     origin + "/setup/",
     origin + "/downloads/",
@@ -50,10 +51,14 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   }
   assert.ok(read("robots.txt").includes("Sitemap: " + origin + "/sitemap.xml"));
   assert.ok(!read("robots.txt").includes("Disallow: /downloads/\n"));
+  assert.ok(read("ai/index.html").includes('rel="canonical" href="https://lilyco42.top/ai/"'));
+  assert.ok(read("public-skus.json").includes('"ai_trial_7d"'));
+  assert.ok(read("public-skus.json").includes('"ai_go_1m"'));
   assert.doesNotMatch(read("llms.txt"), /wallet|account\/|\/sub\/|\/api\//);
   assert.deepEqual(
     readdirSync(new URL("./dist-edge/", import.meta.url)).sort(),
     [
+      "ai",
       "apps",
       "assets",
       "campus",
