@@ -442,6 +442,19 @@ export function PortalMoji({
             {t.app_dl_btn}
           </StudioButton>
           <StudioButton
+            href="/hub/"
+            icon={Sparkles}
+          >
+            {state.language === "en" ? "Creative Hub · Free 60–120 pts" : "🎁 创意广场 · 领 60–120 体验点"}
+          </StudioButton>
+          <StudioButton
+            variant="tonal"
+            href="/tools/"
+            icon={Layers}
+          >
+            {state.language === "en" ? "15 Free Tools & Games" : "🧰 15合1 免费工具 & 小游戏"}
+          </StudioButton>
+          <StudioButton
             variant="ghost"
             href="/setup/"
             data-ly-journey=""

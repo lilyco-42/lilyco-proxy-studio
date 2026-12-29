@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { API_BASE } from "../../api";
 import { resourcesCatalog as catalog } from "../../lib/resources";
 import { Card, CardContent, CardHeader } from "../../components/ui";
+import { EcosystemActivationCard } from "../../components/EcosystemActivationCard";
 
 type AccountStatus = "account_pending" | "account_ready" | "account_guest" | "account_error";
 
@@ -63,6 +64,7 @@ export function ResourcesPage({ onSignOut, ...account }: PasswordProps & { onSig
         <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#/memberships">兑换与激活会员</a>
       </nav>
       {status === "account_ready" && <p className="text-sm text-[var(--lyco-sys-on-surface-variant)]">首次关联前，请确认应用中已有的账号属于你。如需切换账号，请先退出原账号。</p>}
+      <EcosystemActivationCard signedIn={status === "account_ready"} />
       <div className="grid gap-3 md:grid-cols-3">
         {catalog.items.map(item => (
           <Card key={item.name} className="min-w-0">

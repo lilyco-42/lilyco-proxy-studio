@@ -24,6 +24,7 @@ import { SubscriberExtras } from "./SubscriberExtras";
 import { EmailAccountAccess, type AccessMode } from "./EmailAccountAccess";
 import { clientGuide } from "../../lib/clientGuide";
 import { CommunityGroupCard } from "../../components/CommunityGroupCard";
+import { EcosystemActivationCard } from "../../components/EcosystemActivationCard";
 
 interface HomePageProps {
   subToken: string;
@@ -399,6 +400,7 @@ export function HomePage({
         </div>
 
       </section>
+      <EcosystemActivationCard signedIn />
       <SubscriptionLines lines={lines} token={subToken} refresh={onRefresh} />
       <CommunityGroupCard compact />
       <AccountPassword key={subToken} subToken={subToken} loginName={loginName} onSignIn={onSignIn} />

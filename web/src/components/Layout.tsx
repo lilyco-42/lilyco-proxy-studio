@@ -2,9 +2,12 @@ import { useNavigation } from "../lib/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Activity,
+  BookOpen,
   ClipboardList,
   ExternalLink,
+  Gamepad2,
   House,
+  Layers,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -18,6 +21,7 @@ import {
   Sun,
   Users,
   Wallet,
+  Wrench,
 } from "lucide-react";
 import { SiteCommands } from "../portal/SiteCommands";
 import type { usePreferences } from "../portal/preferences";
@@ -144,12 +148,38 @@ export function Layout({
         ))}
       </StudioNavGroup>
 
-      <StudioNavGroup title="创作工坊">
+      <StudioNavGroup title="创作与免费工具">
+        <StudioNavItem
+          href="/hub/"
+          icon={Layers}
+          label="创意广场首页"
+          onClick={() => setDrawerOpen(false)}
+        />
+        <StudioNavItem
+          href="https://draw.lilyco42.top/?tab=story"
+          icon={BookOpen}
+          label="AI 交互小说"
+          badge="60-120点"
+          external
+          onClick={() => setDrawerOpen(false)}
+        />
         <StudioNavItem
           href="https://draw.lilyco42.top/"
           icon={Sparkles}
           label="AI 绘图"
           external
+          onClick={() => setDrawerOpen(false)}
+        />
+        <StudioNavItem
+          href="/tools/"
+          icon={Wrench}
+          label="15合1 免费工具"
+          onClick={() => setDrawerOpen(false)}
+        />
+        <StudioNavItem
+          href="/games/"
+          icon={Gamepad2}
+          label="离线小游戏"
           onClick={() => setDrawerOpen(false)}
         />
       </StudioNavGroup>
