@@ -137,6 +137,7 @@ test("only public GET/HEAD use assets and only fingerprinted chunks are immutabl
     "/hub/",
     "/tools/",
     "/tools/?tool=cover",
+    "/tools/?tool=cursor",
     "/games/",
     "/llm/",
     "/guides/",

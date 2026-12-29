@@ -1,9 +1,11 @@
-// 1:1 2x.nz/tools/ Full 15-in-1 Free Browser Utility Toolkit (/tools/)
-// Wrapped in the unified 2x.nz-inspired hub shell. Zero proxy/VPN mentions, 100% local processing.
+// 1:1 2x.nz/tools/ Full 16-in-1 Free Browser Utility Toolkit (/tools/)
+// Wrapped in the unified 2x.nz-inspired hub shell. Zero proxy mentions, 100% local processing.
 
 import { renderHubShell } from "./hub-shell.mjs";
+import { getCursorCodecInlineJs } from "./cursor-codec.mjs";
 
 const TOOL_CARDS = [
+  { id: "cursor", cat: "image", ic: "🐾", name: "宠物/OC 鼠标指针制作", desc: "上传宠物或原创透明图，精准设点击热区、网页实时试滑，导出 .cur / .ani 动图与 Windows 一键安装 ZIP。" },
   { id: "cover", cat: "image", ic: "🎨", name: "封面生成器", desc: "自由组合文字、角标与配色/底图，实时导出 3:4 小红书、16:9 B站与 1:1 封面。" },
   { id: "bili", cat: "rankvideo", ic: "📺", name: "B站封面提取", desc: "输入 B 站视频链接或 BV 号，一键获取超高清未裁剪原图封面与四维数据。" },
   { id: "tier", cat: "rankvideo", ic: "🏆", name: "从夯到拉", desc: "上传图片或文字卡拖入不同梯队，按自己的标准排出一张可保存的高清分级长图。" },
@@ -22,13 +24,13 @@ const TOOL_CARDS = [
 ];
 
 export function buildToolsHtml({ origin, branding, escape }) {
-  const title = "实用工具箱（15合1）· 封面生成器、B站封面提取、从夯到拉、图片压缩裁切加水印、九宫格、JSON | Lilyco";
+  const title = "实用工具箱（16合1）· 宠物鼠标指针(.cur/.ani)、封面生成器、B站封面提取、从夯到拉、九宫格、JSON | Lilyco";
   const description =
-    "免费免登录、纯本地浏览器运行的 15 合 1 实用工具箱：封面生成器、B站高清封面提取、从夯到拉排行榜、图片裁切/压缩/加水印/九宫格/格式转换、字数统计、二维码、取色器、JSON 格式化、随机密码与时间戳。";
+    "免费免登录、纯本地浏览器运行的 16 合 1 实用工具箱：宠物/OC 鼠标指针皮肤制作(.cur/.ani + Windows Install.inf 打包)、封面生成器、B站高清封面提取、从夯到拉排行榜、图片裁切/压缩/加水印/九宫格/格式转换、字数统计、二维码、取色器、JSON 格式化、随机密码与时间戳。";
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "Lilyco 15合1 免费实用工具箱",
+    name: "Lilyco 16合1 免费实用工具箱",
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Web",
     url: `${origin}/tools/`,
@@ -80,20 +82,37 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .out-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
 .out-card{padding:10px;border-radius:12px;background:var(--muted);border:1px solid var(--bd);display:flex;flex-direction:column;gap:6px;font-size:12px}
 .out-card img{width:100%;height:120px;object-fit:contain;border-radius:8px;background:var(--surface)}
+/* Cursor Skin Maker */
+.cur-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:14px;background:linear-gradient(120deg,rgba(234,88,12,.12),rgba(245,158,11,.10),rgba(99,102,241,.09));border:1px solid rgba(234,88,12,.28);margin-bottom:14px;font-size:13px}
+.cur-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.cur-slot{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;text-align:left;transition:.14s}
+.cur-slot:hover,.cur-slot.active{border-color:var(--acc);background:var(--surface)}
+.cur-slot.active{box-shadow:0 0 0 2px rgba(234,88,12,.22)}
+.cur-thumb{width:40px;height:40px;border-radius:8px;border:1px solid var(--bd);background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0;background-color:#f8fafc;flex-shrink:0;image-rendering:pixelated}
+.cur-slot b{display:block;font-size:13px}
+.cur-slot span{font-size:11px;color:var(--sub)}
+.cur-stage-wrap{display:inline-block;position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--bd);background-image:linear-gradient(45deg,#d1d5db 25%,transparent 25%),linear-gradient(-45deg,#d1d5db 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d1d5db 75%),linear-gradient(-45deg,transparent 75%,#d1d5db 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;cursor:crosshair;touch-action:none}
+.cur-frames{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.cur-frame-chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;font-size:11px}
+.cur-frame-chip.active{border-color:var(--acc);background:var(--surface)}
+.cur-frame-chip img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;border-radius:6px;background:#fff}
+.cur-pad{border-radius:14px;border:1px dashed var(--acc);padding:16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.85) 50%,rgba(15,23,42,.88) 50%);min-height:170px;justify-content:center;align-items:center;text-align:center}
+.cur-pad-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.cur-steps{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--muted);font-size:12.5px;color:var(--sub);line-height:1.7}
 </style>`;
 
   const mainHtml = `
 <div id="toolsDirectory">
   <div class="t-hero">
     <div>
-      <h1>🧰 实用工具（15合1）</h1>
+      <h1>🧰 实用工具（16合1）</h1>
       <p class="sub" style="margin:4px 0 0">全部免费免登录、纯本地浏览器完成，零弹窗广告。</p>
     </div>
-    <input id="toolSearch" class="t-search" type="text" placeholder="搜索 15 款工具（如 九宫格 / JSON / 水印）">
+    <input id="toolSearch" class="t-search" type="text" placeholder="搜索 16 款工具（如 鼠标指针 / 九宫格 / JSON / 水印）">
   </div>
   <div class="cat-row" id="catRow">
-    <button class="cat-pill active" data-cat="all" type="button">全部 (15)</button>
-    <button class="cat-pill" data-cat="image" type="button">图片工具 (6)</button>
+    <button class="cat-pill active" data-cat="all" type="button">全部 (16)</button>
+    <button class="cat-pill" data-cat="image" type="button">图片工具 (7)</button>
     <button class="cat-pill" data-cat="rankvideo" type="button">排名与 B 站 (2)</button>
     <button class="cat-pill" data-cat="eff" type="button">效率工具 (3)</button>
     <button class="cat-pill" data-cat="dev" type="button">开发工具 (2)</button>
@@ -111,8 +130,9 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 
 <div id="toolWorkbench" style="display:none">
   <div class="wb-bar">
-    <button class="btn" id="backToGridBtn" type="button">← 返回全部 15 款工具</button>
+    <button class="btn" id="backToGridBtn" type="button">← 返回全部 16 款工具</button>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="pill-btn" data-open-tool="cursor" type="button">🐾 鼠标指针</button>
       <button class="pill-btn" data-open-tool="tier" type="button">🏆 从夯到拉</button>
       <button class="pill-btn" data-open-tool="bili" type="button">📺 B站封面</button>
       <button class="pill-btn" data-open-tool="cover" type="button">🎨 封面生成</button>
@@ -391,11 +411,98 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
     <video id="vfVideo" controls style="width:100%;max-height:360px;border-radius:14px;background:#000;display:none"></video>
     <div id="vfOut" class="out-grid"></div>
   </section>
+
+  <!-- 16. 宠物/OC 鼠标指针制作器 -->
+  <section id="panel-cursor" class="panel">
+    <h2 style="margin:0 0 6px">🐾 宠物 / OC 鼠标指针皮肤制作器（.cur / .ani + 一键安装 ZIP）</h2>
+    <p class="sub">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置一键去白底、点击热区红十字定位、网页实时试滑与 Install.inf 打包。</p>
+
+    <div class="cur-banner">
+      <div>
+        <strong>✨ 没有透明底素材？上传你家宠物照 → AI 一键出 4 动作指针图</strong>
+        <div style="font-size:12px;color:var(--sub);margin-top:2px">每日登录 AI 绘图可免费抽领 60–120 当日体验点，内置「正常箭头 / 伸爪指路 / 工字文本 / 趴睡吹泡泡」专属模板！</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
+        <a class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-acc" id="curLoadDemoBtn" type="button">🐱 载入内置「橘猫 4 动作」示例</button>
+      <label class="btn" style="cursor:pointer">📷 上传图片到当前槽位（可多选做动图）<input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
+      <button class="btn" id="curClearSlotBtn" type="button">清空当前槽位</button>
+      <span id="curStatusMsg" style="font-size:12.5px;color:var(--sub)"></span>
+    </div>
+
+    <div class="cur-slots" id="curSlotGrid"></div>
+
+    <div class="two-col">
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px">① 点击画布定位「实际点击热区（红十字）」</div>
+        <div class="cur-stage-wrap">
+          <canvas id="curStageCanvas" width="256" height="256" style="display:block;width:256px;height:256px"></canvas>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <span style="font-size:12.5px;font-weight:700">热区坐标：(<span id="curHotX">2</span>, <span id="curHotY">2</span>) / 32px</span>
+          <button class="pill-btn" id="curHotTopLeft" type="button">↖ 尖端(2,2)</button>
+          <button class="pill-btn" id="curHotPaw" type="button">👆 指尖(9,2)</button>
+          <button class="pill-btn" id="curHotCenter" type="button">🎯 居中(16,16)</button>
+        </div>
+        <label class="field">边缘智能去白底/纯色背景容差：<b id="curBgTolVal">0</b>（AI 白底图推荐调到 28–45，透明 PNG 保持 0）
+          <input id="curBgTol" type="range" min="0" max="90" value="0">
+        </label>
+        <div class="row" style="margin-bottom:6px">
+          <label style="font-size:12.5px">动图帧间隔(ms)：<input id="curDelayMs" type="number" value="260" min="50" max="2000" step="20" style="width:82px"></label>
+          <button class="btn" id="curPlayBtn" type="button">▶️ 播放/暂停动效</button>
+        </div>
+        <div style="font-size:12px;color:var(--sub)">当前槽位帧序列（上传 ≥2 张图自动导出为 .ani 动态光标）：</div>
+        <div class="cur-frames" id="curFramesRow"></div>
+      </div>
+
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px">② 网页实时试滑（把鼠标移入下方区域测试点击准度）</div>
+        <div class="cur-pad" id="curPreviewPad">
+          <div style="background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700">👇 移动鼠标到这里，实时预览当前指针（浅色+深色双底）</div>
+          <div class="cur-pad-inner">
+            <button class="btn btn-acc" id="curTestClickBtn" type="button">点我测试准度 (0)</button>
+            <input type="text" placeholder="悬停测试文本输入" style="width:155px;background:#fff;color:#0f172a">
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--muted)">
+          <div style="font-size:13.5px;font-weight:800;margin-bottom:10px">③ 导出 Windows 光标文件与一键安装包</div>
+          <label class="field">主题方案名（建议英文/拼音，防止中文 Windows Install.inf 乱码）
+            <input id="curThemeName" type="text" value="LilycoPetCat" maxlength="36">
+          </label>
+          <label class="field">输出分辨率模式
+            <select id="curDpiMode">
+              <option value="multi">多尺寸高 DPI 合一（32+48+64px，Win11 缩放最清晰 · 推荐）</option>
+              <option value="32">标准 32×32 px（经典像素风）</option>
+              <option value="48">高清 48×48 px（150% 缩放清晰）</option>
+              <option value="64">超大 64×64 px（4K 屏 / 可爱大图标）</option>
+            </select>
+          </label>
+          <div class="row" style="margin-top:10px;margin-bottom:0">
+            <button class="btn" id="curExportOneBtn" type="button">⬇️ 导出当前槽位 (.cur / .ani)</button>
+            <button class="btn btn-acc" id="curExportZipBtn" type="button">📦 一键导出完整主题安装包 (.zip)</button>
+          </div>
+        </div>
+
+        <div class="cur-steps">
+          <b>Windows 10 / 11 三步安装与还原指南：</b><br>
+          1. 解压下载的 <code>.zip</code>（务必先解压，不要在压缩包内直接点）；<br>
+          2. 右键 <code>Install.inf</code> →（Win11 先点「显示更多选项」）→ 点 <b>安装</b>；<br>
+          3. 打开「设置 → 蓝牙和其他设备 → 鼠标 → 其他鼠标设置 → 指针」→ 在「方案」下拉框选中你的主题名点确定！随时可切回「Windows 默认」一键还原。
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 `;
 
   // Use String.raw so regexes and newlines inside JS stay 100% literal!
-  const extraScript = String.raw`
+  const extraScript = getCursorCodecInlineJs() + "\n" + String.raw`
 // === Directory & Workbench routing ===
 const dirEl = document.getElementById('toolsDirectory');
 const wbEl = document.getElementById('toolWorkbench');
@@ -411,6 +518,7 @@ function openTool(id){
   if(id === 'cover') drawCover();
   if(id === 'qrcode') renderQr();
   if(id === 'color') syncColorFromHex(document.getElementById('colHex').value);
+  if(id === 'cursor') initCursorTool();
   history.replaceState(null, '', '/tools/?tool=' + encodeURIComponent(id));
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1088,6 +1196,460 @@ document.getElementById('vfSheetBtn').onclick = async ()=>{
   document.getElementById('vfOut').prepend(d);
 };
 
+// === 16. 宠物 / OC 鼠标指针皮肤制作器 ===
+const CUR_SLOTS = [
+  { role: 'Arrow', label: '正常选择', fileBase: 'Normal', defHot: [2, 2], hint: '左上角箭头 + 宠物扒边' },
+  { role: 'Hand', label: '链接选择', fileBase: 'Link', defHot: [9, 2], hint: '伸爪指路 / 悬停链接' },
+  { role: 'IBeam', label: '文本选择', fileBase: 'Text', defHot: [16, 16], hint: '工字光标 / 探出半张脸' },
+  { role: 'Wait', label: '系统忙碌(可动)', fileBase: 'Busy', defHot: [16, 16], hint: '趴睡吹泡泡 · 支持多帧 .ani' },
+  { role: 'AppStarting', label: '后台运行', fileBase: 'AppStarting', defHot: [2, 2], hint: '箭头旁小沙漏/转圈' },
+  { role: 'Unavailable', label: '不可用', fileBase: 'Unavailable', defHot: [16, 16], hint: '叉号 / 委屈表情' },
+];
+const curState = {
+  inited: false,
+  activeRole: 'Arrow',
+  playing: true,
+  animIdx: 0,
+  animTimer: null,
+  clickCount: 0,
+  slots: {},
+};
+for(const s of CUR_SLOTS){
+  curState.slots[s.role] = { frames: [], hotX: s.defHot[0], hotY: s.defHot[1], bgTol: 0, delayMs: 260, activeFrame: 0 };
+}
+
+function curDownloadBytes(bytes, filename, mime){
+  const blob = new Blob([bytes], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+function curRenderSourceToCanvas(srcImg, size, bgTol){
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  const scale = Math.min(size / srcImg.width, size / srcImg.height);
+  const dw = Math.max(1, Math.round(srcImg.width * scale));
+  const dh = Math.max(1, Math.round(srcImg.height * scale));
+  const dx = Math.floor((size - dw) / 2);
+  const dy = Math.floor((size - dh) / 2);
+  ctx.imageSmoothingEnabled = size >= 48;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcImg, dx, dy, dw, dh);
+  if(bgTol > 0){
+    const imgData = ctx.getImageData(0, 0, size, size);
+    const cleaned = removeEdgeBackground(imgData.data, size, size, bgTol);
+    imgData.data.set(cleaned);
+    ctx.putImageData(imgData, 0, 0);
+  }
+  return cv;
+}
+
+function curGetSizes(){
+  const mode = document.getElementById('curDpiMode').value;
+  if(mode === 'multi') return [32, 48, 64];
+  const n = Number(mode) || 32;
+  return [n];
+}
+
+function curBuildSlotBinary(role){
+  const slotMeta = CUR_SLOTS.find(s=>s.role===role);
+  const st = curState.slots[role];
+  if(!st || !st.frames.length) return null;
+  const sizes = curGetSizes();
+  const buildSizeFrames = (frameObj)=>sizes.map(sz=>{
+    const cv = curRenderSourceToCanvas(frameObj.img, sz, st.bgTol);
+    const rgba = cv.getContext('2d').getImageData(0, 0, sz, sz).data;
+    return {
+      size: sz,
+      xhot: Math.max(0, Math.min(sz - 1, Math.round(st.hotX * sz / 32))),
+      yhot: Math.max(0, Math.min(sz - 1, Math.round(st.hotY * sz / 32))),
+      rgba,
+    };
+  });
+  if(st.frames.length > 1){
+    const animFrames = st.frames.map(fr=>({ delayMs: st.delayMs, sizeFrames: buildSizeFrames(fr) }));
+    return { filename: slotMeta.fileBase + '.ani', bytes: encodeAni(animFrames), ext: 'ani' };
+  }
+  return { filename: slotMeta.fileBase + '.cur', bytes: encodeCur(buildSizeFrames(st.frames[0])), ext: 'cur' };
+}
+
+function curUpdatePreviewCursor(){
+  const pad = document.getElementById('curPreviewPad');
+  const st = curState.slots[curState.activeRole];
+  if(!pad || !st || !st.frames.length){
+    if(pad) pad.style.cursor = 'default';
+    return;
+  }
+  const idx = st.frames.length > 1 ? (curState.animIdx % st.frames.length) : 0;
+  const cv = curRenderSourceToCanvas(st.frames[idx].img, 32, st.bgTol);
+  const dataUrl = cv.toDataURL('image/png');
+  const hx = Math.max(0, Math.min(31, Math.round(st.hotX)));
+  const hy = Math.max(0, Math.min(31, Math.round(st.hotY)));
+  pad.style.cursor = 'url("' + dataUrl + '") ' + hx + ' ' + hy + ', auto';
+}
+
+function curRenderStage(){
+  const stage = document.getElementById('curStageCanvas');
+  if(!stage) return;
+  const ctx = stage.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  const st = curState.slots[curState.activeRole];
+  if(st && st.frames.length){
+    const idx = Math.min(st.activeFrame, st.frames.length - 1);
+    const cv64 = curRenderSourceToCanvas(st.frames[idx].img, 64, st.bgTol);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cv64, 0, 0, 256, 256);
+  } else {
+    ctx.fillStyle = 'rgba(100,116,139,0.55)';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('请上传图片或点击上方「橘猫示例」', 128, 124);
+    ctx.font = '12px sans-serif';
+    ctx.fillText('点击此处设置精准点击热区', 128, 148);
+  }
+  // Subtle 32x32 grid every 8px (256/32 = 8)
+  ctx.strokeStyle = 'rgba(15,23,42,0.08)';
+  ctx.lineWidth = 1;
+  for(let g=8;g<256;g+=8){
+    ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(256, g); ctx.stroke();
+  }
+  // Hotspot crosshair (red + white outline)
+  if(st){
+    const cx = st.hotX * 8 + 4;
+    const cy = st.hotY * 8 + 4;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx - 14, cy); ctx.lineTo(cx + 14, cy); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy + 14); ctx.stroke();
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx - 14, cy); ctx.lineTo(cx + 14, cy); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy + 14); ctx.stroke();
+    ctx.strokeRect(st.hotX * 8, st.hotY * 8, 8, 8);
+    document.getElementById('curHotX').textContent = st.hotX;
+    document.getElementById('curHotY').textContent = st.hotY;
+    document.getElementById('curBgTol').value = st.bgTol;
+    document.getElementById('curBgTolVal').textContent = st.bgTol;
+    document.getElementById('curDelayMs').value = st.delayMs;
+  }
+  curUpdatePreviewCursor();
+}
+
+function curRenderSlotsUI(){
+  const grid = document.getElementById('curSlotGrid');
+  if(!grid) return;
+  grid.innerHTML = '';
+  for(const meta of CUR_SLOTS){
+    const st = curState.slots[meta.role];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cur-slot' + (curState.activeRole === meta.role ? ' active' : '');
+    const thumb = document.createElement('canvas');
+    thumb.width = 40; thumb.height = 40; thumb.className = 'cur-thumb';
+    if(st.frames.length){
+      const mini = curRenderSourceToCanvas(st.frames[0].img, 40, st.bgTol);
+      thumb.getContext('2d').drawImage(mini, 0, 0);
+    }
+    const info = document.createElement('div');
+    const tag = st.frames.length === 0 ? '未设置' : (st.frames.length > 1 ? ('动态 .ani · ' + st.frames.length + '帧') : '静态 .cur');
+    info.innerHTML = '<b>' + meta.label + '</b><span>' + tag + '</span>';
+    btn.appendChild(thumb);
+    btn.appendChild(info);
+    btn.onclick = ()=>{
+      curState.activeRole = meta.role;
+      curState.animIdx = 0;
+      curRenderAll();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function curRenderFramesUI(){
+  const row = document.getElementById('curFramesRow');
+  if(!row) return;
+  row.innerHTML = '';
+  const st = curState.slots[curState.activeRole];
+  if(!st.frames.length){
+    row.innerHTML = '<span style="font-size:12px;color:var(--sub)">暂无帧：点击上方「上传图片」添加 1 张（静态 .cur）或多张（动态 .ani）</span>';
+    return;
+  }
+  st.frames.forEach((fr, idx)=>{
+    const chip = document.createElement('div');
+    chip.className = 'cur-frame-chip' + (idx === st.activeFrame ? ' active' : '');
+    const cv = curRenderSourceToCanvas(fr.img, 48, st.bgTol);
+    const im = document.createElement('img');
+    im.src = cv.toDataURL('image/png');
+    const lbl = document.createElement('span');
+    lbl.textContent = '帧 ' + (idx + 1);
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'pill-btn'; del.textContent = '删';
+    del.style.padding = '2px 7px'; del.style.fontSize = '11px';
+    del.onclick = (ev)=>{
+      ev.stopPropagation();
+      st.frames.splice(idx, 1);
+      st.activeFrame = Math.max(0, Math.min(st.activeFrame, st.frames.length - 1));
+      curRenderAll();
+    };
+    chip.onclick = ()=>{ st.activeFrame = idx; curRenderAll(); };
+    chip.appendChild(im); chip.appendChild(lbl); chip.appendChild(del);
+    row.appendChild(chip);
+  });
+}
+
+function curRenderAll(){
+  curRenderSlotsUI();
+  curRenderFramesUI();
+  curRenderStage();
+}
+
+function curRestartAnimLoop(){
+  if(curState.animTimer) clearInterval(curState.animTimer);
+  const st = curState.slots[curState.activeRole];
+  const delay = Math.max(60, Math.min(2000, Number(st?.delayMs) || 260));
+  curState.animTimer = setInterval(()=>{
+    const curSlot = curState.slots[curState.activeRole];
+    if(!curState.playing || !curSlot || curSlot.frames.length <= 1) return;
+    curState.animIdx = (curState.animIdx + 1) % curSlot.frames.length;
+    curSlot.activeFrame = curState.animIdx;
+    curRenderStage();
+  }, delay);
+}
+
+// Built-in 100% original procedural pixel-art Orange Cat 4-pose starter pack!
+function curMakeDemoCanvas(drawFn){
+  const cv = document.createElement('canvas');
+  cv.width = 64; cv.height = 64;
+  drawFn(cv.getContext('2d'));
+  return cv;
+}
+function curDrawCatHead(ctx, cx, cy, sleeping){
+  // Ears
+  ctx.fillStyle = '#3b2416';
+  ctx.beginPath(); ctx.moveTo(cx-12,cy-4); ctx.lineTo(cx-14,cy-18); ctx.lineTo(cx-3,cy-12); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx+12,cy-4); ctx.lineTo(cx+14,cy-18); ctx.lineTo(cx+3,cy-12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.moveTo(cx-10,cy-6); ctx.lineTo(cx-11,cy-15); ctx.lineTo(cx-4,cy-11); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx+10,cy-6); ctx.lineTo(cx+11,cy-15); ctx.lineTo(cx+4,cy-11); ctx.closePath(); ctx.fill();
+  // Head outline + fill
+  ctx.fillStyle = '#3b2416';
+  ctx.beginPath(); ctx.ellipse(cx, cy, 16, 14, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.ellipse(cx, cy, 13.5, 11.5, 0, 0, Math.PI*2); ctx.fill();
+  // Forehead tabby stripes
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(cx-1.5, cy-11, 3, 5);
+  ctx.fillRect(cx-6, cy-10, 2.5, 4);
+  ctx.fillRect(cx+3.5, cy-10, 2.5, 4);
+  // Cheeks
+  ctx.fillStyle = '#fda4af';
+  ctx.beginPath(); ctx.arc(cx-7.5, cy+3, 2.4, 0, Math.PI*2); ctx.arc(cx+7.5, cy+3, 2.4, 0, Math.PI*2); ctx.fill();
+  // Eyes & mouth
+  ctx.strokeStyle = '#29150b'; ctx.fillStyle = '#29150b'; ctx.lineWidth = 2;
+  if(sleeping){
+    ctx.beginPath(); ctx.moveTo(cx-8, cy); ctx.quadraticCurveTo(cx-5, cy+3, cx-2, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx+2, cy); ctx.quadraticCurveTo(cx+5, cy+3, cx+8, cy); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(cx-5.5, cy-1, 2.3, 0, Math.PI*2); ctx.arc(cx+5.5, cy-1, 2.3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(cx-6.2, cy-1.8, 0.9, 0, Math.PI*2); ctx.arc(cx+4.8, cy-1.8, 0.9, 0, Math.PI*2); ctx.fill();
+  }
+  // Tiny nose + w mouth
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath(); ctx.arc(cx, cy+2, 1.5, 0, Math.PI*2); ctx.fill();
+}
+
+function curLoadOrangeCatDemo(){
+  // 1. Arrow: classic white arrow + chibi orange cat hugging right edge
+  const arrowCv = curMakeDemoCanvas((ctx)=>{
+    curDrawCatHead(ctx, 41, 38, false);
+    // White arrow pointing strictly to (4, 4) = (2, 2) in 32px
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(5, 5); ctx.lineTo(5, 45); ctx.lineTo(16, 35); ctx.lineTo(25, 51); ctx.lineTo(32, 47); ctx.lineTo(23, 32); ctx.lineTo(37, 30);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Two cute paws hugging arrow edge
+    ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(27, 34, 4.5, 3.5, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(31, 44, 4.5, 3.5, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+  // 2. Hand / Link: cat extending cute paw upward-left
+  const linkCv = curMakeDemoCanvas((ctx)=>{
+    curDrawCatHead(ctx, 36, 40, false);
+    // Pointing paw to (18, 6) = (9, 3) in 32px
+    ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(14, 5, 11, 28, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.arc(19.5, 11, 2.8, 0, Math.PI*2); ctx.fill();
+  });
+  // 3. IBeam / Text: crisp white I-beam + cat peeking on right
+  const textCv = curMakeDemoCanvas((ctx)=>{
+    curDrawCatHead(ctx, 43, 33, false);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(20, 8); ctx.lineTo(44, 8); ctx.lineTo(44, 15); ctx.lineTo(35, 15);
+    ctx.lineTo(35, 49); ctx.lineTo(44, 49); ctx.lineTo(44, 56); ctx.lineTo(20, 56);
+    ctx.lineTo(20, 49); ctx.lineTo(29, 49); ctx.lineTo(29, 15); ctx.lineTo(20, 15);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  // 4. Busy (.ani 2 frames): sleeping cat blowing small -> big translucent bubble!
+  const busyF1 = curMakeDemoCanvas((ctx)=>{
+    ctx.fillStyle = '#3b2416'; ctx.beginPath(); ctx.ellipse(32, 42, 22, 14, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.ellipse(32, 42, 19, 11, 0, 0, Math.PI*2); ctx.fill();
+    curDrawCatHead(ctx, 26, 34, true);
+    ctx.fillStyle = 'rgba(125,211,252,0.75)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(16, 37, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+  const busyF2 = curMakeDemoCanvas((ctx)=>{
+    ctx.fillStyle = '#3b2416'; ctx.beginPath(); ctx.ellipse(32, 42, 22, 14, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.ellipse(32, 42, 19, 11, 0, 0, Math.PI*2); ctx.fill();
+    curDrawCatHead(ctx, 26, 34, true);
+    ctx.fillStyle = 'rgba(125,211,252,0.85)'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(13, 35, 10, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(10, 32, 2.5, 0, Math.PI*2); ctx.fill();
+  });
+  curState.slots.Arrow = { frames: [{ img: arrowCv }], hotX: 2, hotY: 2, bgTol: 0, delayMs: 260, activeFrame: 0 };
+  curState.slots.Hand = { frames: [{ img: linkCv }], hotX: 9, hotY: 3, bgTol: 0, delayMs: 260, activeFrame: 0 };
+  curState.slots.IBeam = { frames: [{ img: textCv }], hotX: 16, hotY: 16, bgTol: 0, delayMs: 260, activeFrame: 0 };
+  curState.slots.Wait = { frames: [{ img: busyF1 }, { img: busyF2 }], hotX: 16, hotY: 16, bgTol: 0, delayMs: 360, activeFrame: 0 };
+  curState.activeRole = 'Arrow';
+  document.getElementById('curStatusMsg').textContent = '✅ 已载入 4 套原创橘猫指针（含「系统忙碌」2 帧吹泡泡动图 .ani）！快移入右侧试滑区体验';
+  curRenderAll();
+  curRestartAnimLoop();
+}
+
+function initCursorTool(){
+  if(curState.inited){ curRenderAll(); return; }
+  curState.inited = true;
+
+  const stage = document.getElementById('curStageCanvas');
+  const setHotFromEvent = (ev)=>{
+    const rect = stage.getBoundingClientRect();
+    const x = Math.max(0, Math.min(31, Math.floor((ev.clientX - rect.left) * 32 / rect.width)));
+    const y = Math.max(0, Math.min(31, Math.floor((ev.clientY - rect.top) * 32 / rect.height)));
+    const st = curState.slots[curState.activeRole];
+    st.hotX = x; st.hotY = y;
+    curRenderStage();
+  };
+  let draggingHot = false;
+  stage.addEventListener('pointerdown', (ev)=>{ draggingHot = true; setHotFromEvent(ev); });
+  window.addEventListener('pointerup', ()=>{ draggingHot = false; });
+  stage.addEventListener('pointermove', (ev)=>{ if(draggingHot) setHotFromEvent(ev); });
+
+  document.getElementById('curHotTopLeft').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 2; s.hotY = 2; curRenderStage(); };
+  document.getElementById('curHotPaw').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 9; s.hotY = 2; curRenderStage(); };
+  document.getElementById('curHotCenter').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 16; s.hotY = 16; curRenderStage(); };
+
+  document.getElementById('curBgTol').oninput = (e)=>{
+    const s = curState.slots[curState.activeRole];
+    s.bgTol = Number(e.target.value) || 0;
+    document.getElementById('curBgTolVal').textContent = s.bgTol;
+    curRenderAll();
+  };
+  document.getElementById('curDelayMs').onchange = (e)=>{
+    const s = curState.slots[curState.activeRole];
+    s.delayMs = Math.max(50, Math.min(2000, Number(e.target.value) || 260));
+    curRestartAnimLoop();
+  };
+  document.getElementById('curPlayBtn').onclick = ()=>{
+    curState.playing = !curState.playing;
+    document.getElementById('curStatusMsg').textContent = curState.playing ? '▶️ 动图预览播放中' : '⏸️ 动图预览已暂停';
+  };
+  document.getElementById('curTestClickBtn').onclick = ()=>{
+    curState.clickCount++;
+    document.getElementById('curTestClickBtn').textContent = '点我测试准度 (' + curState.clickCount + ')';
+  };
+  document.getElementById('curLoadDemoBtn').onclick = curLoadOrangeCatDemo;
+  document.getElementById('curClearSlotBtn').onclick = ()=>{
+    const meta = CUR_SLOTS.find(s=>s.role===curState.activeRole);
+    curState.slots[curState.activeRole] = { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 260, activeFrame: 0 };
+    curRenderAll();
+  };
+
+  document.getElementById('curFileInput').onchange = async (e)=>{
+    const files = Array.from(e.target.files || []);
+    if(!files.length) return;
+    const st = curState.slots[curState.activeRole];
+    for(const f of files){
+      const url = URL.createObjectURL(f);
+      const im = await new Promise((res, rej)=>{
+        const img = new Image();
+        img.onload = ()=>{ URL.revokeObjectURL(url); res(img); };
+        img.onerror = rej;
+        img.src = url;
+      });
+      st.frames.push({ img: im });
+    }
+    st.activeFrame = st.frames.length - 1;
+    // If uploaded image has opaque corners (e.g. white-bg AI output) and bgTol is 0, hint user gently
+    try {
+      const probe = curRenderSourceToCanvas(st.frames[0].img, 32, 0).getContext('2d').getImageData(0, 0, 32, 32).data;
+      if(probe[3] > 240 && st.bgTol === 0){
+        st.bgTol = 32;
+        document.getElementById('curStatusMsg').textContent = '✨ 检测到纯色背景，已自动开启「边缘去白底(容差 32)」，可在左侧微调！';
+      } else {
+        document.getElementById('curStatusMsg').textContent = '✅ 已添加 ' + files.length + ' 帧到「' + CUR_SLOTS.find(s=>s.role===curState.activeRole).label + '」';
+      }
+    } catch {}
+    e.target.value = '';
+    curRenderAll();
+    curRestartAnimLoop();
+  };
+
+  document.getElementById('curExportOneBtn').onclick = ()=>{
+    const built = curBuildSlotBinary(curState.activeRole);
+    if(!built){ document.getElementById('curStatusMsg').textContent = '请先为当前槽位上传图片或载入橘猫示例'; return; }
+    curDownloadBytes(built.bytes, built.filename, 'application/octet-stream');
+    document.getElementById('curStatusMsg').textContent = '✅ 已导出 ' + built.filename + '（' + (built.bytes.length/1024).toFixed(1) + ' KB）';
+  };
+
+  document.getElementById('curExportZipBtn').onclick = ()=>{
+    const rawTheme = document.getElementById('curThemeName').value;
+    const safeTheme = sanitizeAsciiThemeName(rawTheme);
+    const entries = [];
+    const roleMap = {};
+    for(const meta of CUR_SLOTS){
+      const built = curBuildSlotBinary(meta.role);
+      if(!built) continue;
+      entries.push({ name: built.filename, data: built.bytes });
+      roleMap[meta.role] = built.filename;
+    }
+    if(!entries.length){
+      document.getElementById('curStatusMsg').textContent = '请先至少设置 1 个光标槽位（或点击「载入橘猫示例」）';
+      return;
+    }
+    const infText = buildInstallInf(safeTheme, roleMap);
+    const readmeText = [
+      '=== ' + safeTheme + ' Windows 鼠标指针皮肤包 ===',
+      '由 Lilyco 免费宠物/OC 鼠标指针制作器生成：https://lilyco42.top/tools/?tool=cursor',
+      '',
+      '【安装步骤（Windows 10 / 11）】',
+      '1. 请先右键此 ZIP 压缩包选择「全部解压缩」到任意文件夹（不要在压缩包里直接安装）。',
+      '2. 打开解压后的文件夹，右键 Install.inf ->（Win11 先点「显示更多选项」）-> 点击「安装」。',
+      '3. 打开「设置 -> 蓝牙和其他设备 -> 鼠标 -> 其他鼠标设置 -> 指针」。',
+      '4. 在「方案」下拉列表中选择 "' + safeTheme + '"，点击「应用」和「确定」即可生效！',
+      '',
+      '【如何恢复默认鼠标】',
+      '在「鼠标属性 -> 指针 -> 方案」下拉列表中选回「Windows 默认（系统方案）」点确定即可秒还原。',
+      '',
+      '【常见问题排错】',
+      '- 若重启后指针变回白色：请在鼠标属性中勾选/保存一次方案，或关闭「启用指针阴影」。',
+      '- 想用自家猫猫狗狗照片生成 4 动作指针图：访问 https://draw.lilyco42.top/?template=pet-cursor-normal',
+      '',
+    ].join('\r\n');
+    const te = new TextEncoder();
+    entries.push({ name: 'Install.inf', data: te.encode(infText) });
+    entries.push({ name: '使用说明.txt', data: te.encode(readmeText) });
+    const zipBytes = buildStoreZip(entries);
+    curDownloadBytes(zipBytes, safeTheme + '_Windows_CursorPack.zip', 'application/zip');
+    document.getElementById('curStatusMsg').textContent = '🎉 已打包 ' + Object.keys(roleMap).length + ' 个光标 + Install.inf + 使用说明.txt（' + (zipBytes.length/1024).toFixed(1) + ' KB）';
+  };
+
+  curLoadOrangeCatDemo();
+}
+
 // Deep link ?tool=...
 const initTool = new URLSearchParams(location.search).get('tool');
 if(initTool && document.getElementById('panel-' + initTool)) openTool(initTool);
@@ -1097,7 +1659,7 @@ if(initTool && document.getElementById('panel-' + initTool)) openTool(initTool);
     activeNav: "tools",
     title,
     description,
-    keywords: "实用工具箱,封面生成器,B站封面提取,从夯到拉,图片裁切,图片压缩,图片加水印,九宫格切图,二维码生成,取色器,JSON格式化,随机密码,时间戳转换",
+    keywords: "实用工具箱,宠物鼠标指针,鼠标皮肤制作,cur生成,ani动图光标,Install.inf,封面生成器,B站封面提取,从夯到拉,图片裁切,图片压缩,九宫格切图,二维码生成,JSON格式化",
     canonicalPath: "/tools/",
     origin,
     branding,
@@ -1106,6 +1668,6 @@ if(initTool && document.getElementById('panel-' + initTool)) openTool(initTool);
     extraHead,
     mainHtml,
     extraScript,
-    pageHeading: "实用工具 · 15 合 1",
+    pageHeading: "实用工具 · 16 合 1",
   });
 }

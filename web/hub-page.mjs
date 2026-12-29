@@ -5,9 +5,9 @@
 import { renderHubShell } from "./hub-shell.mjs";
 
 export function buildHubHtml({ origin, branding, escape }) {
-  const title = "Lilyco 创意广场 · AI 绘图、交互小说、大模型 API、15合1免费工具与离线小游戏";
+  const title = "Lilyco 创意广场 · AI 绘图、交互小说、大模型 API、16合1免费工具与离线小游戏";
   const description =
-    "创作 · 游玩 · 开发一站式聚合站：每日登录随机抽领 60–120 当日有效体验点，畅玩 AI 交互小说、Nano Banana 3 绘图、OpenAI 兼容大模型 API、15 款免登录免费实用工具与 3 款离线小游戏。";
+    "创作 · 游玩 · 开发一站式聚合站：每日登录随机抽领 60–120 当日有效体验点，畅玩 AI 交互小说、Nano Banana 3 绘图、OpenAI 兼容大模型 API、16 款免登录免费实用工具（含宠物/OC鼠标指针制作器）与 3 款离线小游戏。";
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -96,12 +96,12 @@ export function buildHubHtml({ origin, branding, escape }) {
 
 <div class="sec-head">
   <h3>更多功能</h3>
-  <a href="/tools/">查看全部 15 款工具 →</a>
+  <a href="/tools/">查看全部 16 款工具 →</a>
 </div>
 <section class="more-grid">
   <a class="more-card" href="/tools/">
     <span class="more-ic">🧰</span>
-    <div><b>实用工具（15合1）</b><span>图片裁切压缩加水印、九宫格、二维码、JSON、从夯到拉等</span></div>
+    <div><b>实用工具（16合1）</b><span>宠物鼠标指针(.cur/.ani)、图片裁切压缩加水印、九宫格、二维码、JSON、从夯到拉等</span></div>
   </a>
   <a class="more-card" href="/games/">
     <span class="more-ic">🎮</span>
@@ -127,9 +127,10 @@ export function buildHubHtml({ origin, branding, escape }) {
 
 <div class="sec-head">
   <h3>常用工具</h3>
-  <a href="/tools/">全部 15 个 →</a>
+  <a href="/tools/">全部 16 个 →</a>
 </div>
 <div class="chip-row">
+  <a class="chip" href="/tools/?tool=cursor">🐾 宠物鼠标指针</a>
   <a class="chip" href="/tools/?tool=cover">🎨 封面生成器</a>
   <a class="chip" href="/tools/?tool=bili">📺 B站封面提取</a>
   <a class="chip" href="/tools/?tool=tier">🏆 从夯到拉</a>
