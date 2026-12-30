@@ -182,11 +182,11 @@ export function EcosystemActivationCard({ signedIn = true }: { signedIn?: boolea
                   <span className="truncate text-xs font-semibold text-[var(--lyco-sys-on-surface)] group-hover:text-[var(--lyco-sys-accent)]">
                     {item.title}
                   </span>
-                  <span className="shrink-0 rounded-full bg-[var(--lyco-sys-surface-container-high)] px-2 py-0.5 text-[10px] font-medium text-[var(--lyco-sys-on-surface-variant)]">
+                  <span className="shrink-0 rounded-full bg-[var(--lyco-sys-surface-container-high)] px-2 py-0.5 text-xs font-medium text-[var(--lyco-sys-on-surface-variant)]">
                     {item.tag}
                   </span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--lyco-sys-on-surface-variant)]">
+                <p className="mt-1 line-clamp-2 text-xs leading-snug text-[var(--lyco-sys-on-surface-variant)]">
                   {item.desc}
                 </p>
               </div>

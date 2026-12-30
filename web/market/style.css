@@ -169,7 +169,7 @@ nav {
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
+  @media (min-width: 751px) and (not (prefers-reduced-transparency: reduce)) {
     nav {
       -webkit-backdrop-filter: blur(14px) saturate(125%);
       backdrop-filter: blur(14px) saturate(125%);
@@ -342,9 +342,9 @@ header,
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
 }
 
 h1 {
@@ -898,34 +898,42 @@ header {
 
 @media (max-width: 750px) {
   body {
-    padding-block-end: 84px;
+    padding-block-end: calc(84px + env(safe-area-inset-bottom));
   }
   .bar {
-    min-block-size: auto;
-    padding-block: 10px;
-    flex-wrap: wrap;
-    gap: 7px;
+    min-block-size: 56px;
+    max-block-size: 64px;
+    padding-block: 6px;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
   .brand {
-    font-size: 21px;
+    font-size: 18px;
+    flex-shrink: 0;
   }
   .brand span {
-    inline-size: 34px;
-    block-size: 34px;
+    inline-size: 32px;
+    block-size: 32px;
   }
   .marketTitle {
-    display: block;
-    font-size: 16px;
+    display: none;
   }
   .post {
     margin-inline-start: auto;
+    min-block-size: 44px;
     padding-block: 8px;
     padding-inline: 14px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .search {
-    order: 3;
-    flex: 0 0 100%;
+    min-inline-size: 0;
+    flex: 1 1 auto;
     margin: 0;
+    min-block-size: 44px;
+  }
+  .search input {
+    font-size: 16px;
   }
   .tabs {
     position: fixed;
@@ -934,12 +942,13 @@ header {
     justify-content: space-around;
     background: var(--m-surface);
     border-block-start: 1px solid var(--b);
-    padding-block: 7px calc(7px + env(safe-area-inset-bottom));
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom));
     padding-inline: 0;
     z-index: 20;
   }
   .tabs button {
     flex: 1;
+    min-block-size: 48px;
   }
   .hero {
     block-size: 176px;
@@ -952,8 +961,8 @@ header {
     mask-image: linear-gradient(to right, transparent, #000 27%);
   }
   .eyebrow {
-    font-size: 8px;
-    letter-spacing: 1px;
+    font-size: 12px;
+    letter-spacing: 0.8px;
   }
   h1 {
     font-size: clamp(24px, 6vw, 34px);

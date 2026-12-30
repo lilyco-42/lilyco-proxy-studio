@@ -311,21 +311,56 @@ body {
   }
 }
 @media (max-width: 750px) {
+  .tutorial-wrap {
+    padding-block: 8px calc(56px + env(safe-area-inset-bottom));
+    padding-inline: 12px;
+  }
+  .tutorial nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    min-block-size: 56px;
+    max-block-size: 64px;
+    padding-block: 4px;
+    gap: 8px;
+  }
+  .tutorial nav::-webkit-scrollbar {
+    display: none;
+  }
+  .tutorial nav > *,
+  .tutorial nav .lyco-preferences {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .tutorial nav a,
+  .tutorial nav button,
+  .tutorial nav select {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-block-size: 44px;
+  }
   .tutorial article {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .tutorial button {
     font-size: 14px;
+    min-block-size: 48px;
     padding-block: 6px;
     padding-inline: 12px;
   }
+  .tutorial a.tutorial-link-cta,
+  .tutorial a.tutorial-link-btn {
+    min-block-size: 48px;
+  }
   .tutorial .lyco-preferences select {
     font-size: 14px;
-    max-inline-size: 44vw;
+    max-inline-size: 140px;
   }
   .tutorial h1 {
-    margin-block-start: 24px;
+    margin-block-start: 18px;
   }
   .tutorial .tutorial-options {
     gap: 6px;

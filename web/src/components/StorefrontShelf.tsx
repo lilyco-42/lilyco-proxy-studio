@@ -231,7 +231,7 @@ export function StorefrontShelf({
                     {prod.name}
                   </span>
                   {sku.badge && (
-                    <span className="rounded-full bg-[var(--lyco-sys-accent-container)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--lyco-sys-on-accent-container)]">
+                    <span className="rounded-full bg-[var(--lyco-sys-accent-container)] px-2.5 py-0.5 text-xs font-semibold text-[var(--lyco-sys-on-accent-container)]">
                       {sku.badge}
                     </span>
                   )}

@@ -50,7 +50,7 @@ export function Stat({ label, value, subtext, icon, tone = "indigo" }: StatProps
             {value}
           </div>
           {subtext && (
-            <div className="mt-1 text-[11px] text-[var(--lyco-sys-on-surface-muted)]">
+            <div className="mt-1 text-xs text-[var(--lyco-sys-on-surface-muted)]">
               {subtext}
             </div>
           )}

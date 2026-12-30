@@ -12,7 +12,7 @@ export function Table({ children, className = "" }: { children: ReactNode; class
 
 export function TableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="border-b border-[var(--lyco-sys-outline-subtle)] bg-[var(--lyco-sys-surface-container)] text-[11px] font-semibold tracking-wider text-[var(--lyco-sys-on-surface-variant)] uppercase">
+    <thead className="border-b border-[var(--lyco-sys-outline-subtle)] bg-[var(--lyco-sys-surface-container)] text-xs font-semibold tracking-wider text-[var(--lyco-sys-on-surface-variant)] uppercase">
       {children}
     </thead>
   );

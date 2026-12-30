@@ -27,7 +27,7 @@ export function buildHubHtml({ origin, branding, escape }) {
 .flag-ic{width:42px;height:42px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;background:var(--muted);margin-bottom:4px}
 .flag-card h2{margin:0;font-size:18px;font-weight:800}
 .flag-card p{margin:0;font-size:13px;color:var(--sub)}
-.flag-tag{position:absolute;top:16px;right:16px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--acc-bg);color:var(--acc-fg)}
+.flag-tag{position:absolute;top:16px;right:16px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--acc-bg);color:var(--acc-fg)}
 .bonus-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-radius:18px;background:linear-gradient(120deg,rgba(234,88,12,.14),rgba(245,158,11,.12),rgba(99,102,241,.1));border:1px solid rgba(234,88,12,.3);margin-bottom:26px}
 .bonus-bar strong{font-size:15px;display:block}
 .bonus-bar span{font-size:12.5px;color:var(--sub)}
@@ -46,7 +46,7 @@ export function buildHubHtml({ origin, branding, escape }) {
 .ann-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
 .ann-card{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--bd);display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.14s}
 .ann-card:hover{border-color:var(--acc)}
-.ann-meta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub2)}
+.ann-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub2)}
 .ann-pill{padding:1px 8px;border-radius:999px;background:var(--acc-bg);color:var(--acc-fg);font-weight:700}
 .ann-card h4{margin:2px 0 0;font-size:14.5px;font-weight:800;line-height:1.4}
 .ann-card p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.55}

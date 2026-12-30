@@ -55,11 +55,13 @@ export function buildToolsHtml({ origin, branding, escape }) {
 .t-ic{width:36px;height:36px;border-radius:11px;background:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;flex-shrink:0}
 .t-card strong{font-size:14.5px;font-weight:800}
 .t-card p{margin:0;font-size:12px;color:var(--sub);line-height:1.5}
-.wb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.panel{display:none;background:var(--surface);border:1px solid var(--bd);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.wb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;position:relative}
+.wb-switch-toggle{display:none}
+.wb-quick-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.panel{display:none;background:var(--surface);border:1px solid var(--bd);border-radius:20px;padding:20px;box-shadow:var(--shadow);min-width:0;max-width:100%;overflow-x:clip}
 .panel.active{display:block}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-input[type="text"],input[type="number"],select,textarea{background:var(--muted);color:var(--fg);border:1px solid var(--bd);border-radius:11px;padding:8px 12px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;min-width:0;max-width:100%}
+input[type="text"],input[type="number"],select,textarea{background:var(--muted);color:var(--fg);border:1px solid var(--bd);border-radius:11px;padding:8px 12px;font-size:13px;max-width:100%;min-width:0}
 input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
 .sub{margin:0 0 12px;color:var(--sub);font-size:13px}
 .two-col{display:grid;grid-template-columns:1fr;gap:16px}
@@ -93,65 +95,115 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-slot.active{box-shadow:0 0 0 2px rgba(234,88,12,.22)}
 .cur-thumb{width:40px;height:40px;border-radius:8px;border:1px solid var(--bd);background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%);background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0;background-color:#f8fafc;flex-shrink:0;image-rendering:pixelated}
 .cur-slot b{display:block;font-size:13px}
-.cur-slot span{font-size:11px;color:var(--sub)}
-.cur-stage-wrap{display:inline-block;position:relative;max-width:100%;border-radius:14px;overflow:hidden;border:2px solid var(--bd);background-image:linear-gradient(45deg,#d1d5db 25%,transparent 25%),linear-gradient(-45deg,#d1d5db 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d1d5db 75%),linear-gradient(-45deg,transparent 75%,#d1d5db 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;cursor:crosshair;touch-action:none}
+.cur-slot span{font-size:12px;color:var(--sub)}
+.cur-stage-wrap{display:inline-block;position:relative;max-width:100%;border-radius:14px;overflow:hidden;border:2px solid var(--bd);background-image:linear-gradient(45deg,#d1d5db 25%,transparent 25%),linear-gradient(-45deg,#d1d5db 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d1d5db 75%),linear-gradient(-45deg,transparent 75%,#d1d5db 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;cursor:crosshair;touch-action:pan-y}
 .cur-stage-wrap canvas{display:block;width:min(256px,calc(100vw - 68px));height:min(256px,calc(100vw - 68px))}
-@media(max-width:480px){.panel{padding:14px}.cur-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.cur-frames{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.cur-frame-chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;font-size:11px}
+.cur-primary-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px}
+.cur-status-msg{font-size:12px;color:var(--sub);min-width:0;flex:1 1 100%;line-height:1.45}
+.cur-status-msg:empty{display:none}
+.cur-fold{margin-top:12px;border:1px solid var(--bd);border-radius:15px;background:var(--surface);overflow:hidden;min-width:0;max-width:100%}
+.cur-fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;font-size:13.5px;font-weight:800;background:var(--muted);user-select:none;min-height:46px}
+.cur-fold > summary::-webkit-details-marker{display:none}
+.cur-fold > summary::after{content:"展开 ▾";font-size:12px;font-weight:700;color:var(--sub);flex-shrink:0}
+.cur-fold[open] > summary::after{content:"收起 ▴"}
+.cur-fold > summary .cur-fold-sub{font-size:12px;font-weight:600;color:var(--sub);margin-left:auto;margin-right:4px;white-space:nowrap}
+.cur-fold-body{padding:12px;min-width:0;max-width:100%}
+.cur-fold-body .cur-banner,.cur-fold-body .cur-pay-strip,.cur-fold-body .cur-ai-studio,.cur-fold-body .cur-pub-box,.cur-fold-body .cur-ugc-card,.cur-fold-body .cur-guide-card{margin:0;border:none;padding:0;background:transparent}
+.cur-export-card{margin-top:12px;padding:13px;border-radius:14px;border:1px solid rgba(234,88,12,.28);background:linear-gradient(135deg,rgba(234,88,12,.06),var(--muted) 65%)}
+.cur-export-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cur-frames{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cur-frame-chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;font-size:12px}
 .cur-frame-chip.active{border-color:var(--acc);background:var(--surface)}
 .cur-frame-chip img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;border-radius:6px;background:#fff}
-.cur-pad{border-radius:14px;border:1px dashed var(--acc);padding:16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.85) 50%,rgba(15,23,42,.88) 50%);min-height:170px;justify-content:center;align-items:center;text-align:center}
-.cur-pad-inner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
-.cur-steps{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--muted);font-size:12.5px;color:var(--sub);line-height:1.7}
-.cur-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin:0 0 14px}
-.cur-theme-card{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:13px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;text-align:left;transition:.14s;position:relative}
+.cur-pad{border-radius:14px;border:1px dashed var(--acc);padding:14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.85) 50%,rgba(15,23,42,.88) 50%);min-height:140px;justify-content:center;align-items:center;text-align:center}
+.cur-pad-inner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:100%}
+.cur-steps{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--muted);font-size:12px;color:var(--sub);line-height:1.65;overflow-wrap:anywhere}
+.cur-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin:0}
+.cur-theme-card{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:13px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;text-align:left;transition:.14s;min-width:0;max-width:100%;overflow:hidden}
 .cur-theme-card:hover,.cur-theme-card.active{border-color:var(--acc);background:var(--surface)}
 .cur-theme-card.active{box-shadow:0 0 0 2px rgba(234,88,12,.22)}
-.cur-theme-card canvas{width:40px;height:40px;border-radius:9px;border:1px solid var(--bd);background:#fff;flex-shrink:0;image-rendering:pixelated}
-.cur-theme-card b{display:block;font-size:12.5px;line-height:1.25;padding-right:46px}
-.cur-theme-card span{display:block;font-size:11px;color:var(--sub);line-height:1.3}
-.cur-tier-tag{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,.16);color:#047857}
+.cur-theme-top{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0}
+.cur-theme-card canvas,.cur-theme-card img.cur-ai-thumb{width:38px;height:38px;border-radius:9px;border:1px solid var(--bd);background:#fff;flex-shrink:0;object-fit:contain}
+.cur-theme-card canvas{image-rendering:pixelated}
+.cur-theme-txt{min-width:0;width:100%}
+.cur-theme-card b{display:block;font-size:12.5px;line-height:1.25;overflow-wrap:anywhere}
+.cur-theme-card span.cur-theme-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:var(--sub);line-height:1.35;margin-top:2px}
+.cur-tier-tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.16);color:#047857;white-space:nowrap;flex-shrink:0}
 .cur-tier-tag.pro{background:var(--acc-bg);color:var(--acc-fg)}
-.cur-pay-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-radius:14px;background:linear-gradient(125deg,rgba(234,88,12,.14),rgba(236,72,153,.09),var(--surface) 75%);border:1px solid rgba(234,88,12,.34);margin-bottom:14px;font-size:13px}
+.cur-pay-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-radius:14px;background:linear-gradient(125deg,rgba(234,88,12,.14),rgba(236,72,153,.09),var(--surface) 75%);border:1px solid rgba(234,88,12,.34);margin-bottom:12px;font-size:13px}
 .pay-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(6px);z-index:95;align-items:center;justify-content:center;padding:14px}
 .pay-bg.open{display:flex}
-.pay-box{width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;background:var(--surface);border:1px solid var(--bd);border-radius:20px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.38)}
+.pay-box{width:100%;max-width:480px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);border:1px solid var(--bd);border-radius:20px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.38)}
 .pay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .pay-tier{padding:11px;border-radius:13px;border:1px solid var(--bd);background:var(--muted);cursor:pointer;text-align:left;transition:.14s}
 .pay-tier.active{border-color:var(--acc);background:var(--surface);box-shadow:0 0 0 2px rgba(234,88,12,.2)}
 .pay-tier b{display:block;font-size:16px;color:var(--acc)}
-.pay-tier span{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
+.pay-tier span{display:block;font-size:12px;color:var(--sub);margin-top:2px}
 .cur-cat-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.cur-cat-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--bd);background:var(--surface);color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;transition:.14s}
+.cur-cat-btn{padding:5px 11px;border-radius:999px;border:1px solid var(--bd);background:var(--surface);color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;transition:.14s;min-height:36px}
 .cur-cat-btn.active{background:var(--fg);color:var(--bg);border-color:transparent}
-.cur-theme-card img.cur-ai-thumb{width:40px;height:40px;border-radius:9px;border:1px solid var(--bd);background:#fff;flex-shrink:0;object-fit:contain}
-.cur-guide-card{margin-top:18px;padding:16px 18px;border-radius:16px;border:1px solid var(--bd);background:var(--muted)}
+.cur-guide-card{margin-top:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--bd);background:var(--muted);min-width:0;max-width:100%}
 .cur-guide-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.cur-guide-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.cur-guide-tab{padding:7px 13px;border-radius:11px;border:1px solid var(--bd);background:var(--surface);color:var(--sub);font-size:12.5px;font-weight:700;cursor:pointer;transition:.14s}
+.cur-guide-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cur-guide-tab{padding:7px 11px;border-radius:11px;border:1px solid var(--bd);background:var(--surface);color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;transition:.14s;min-height:40px}
 .cur-guide-tab.active{border-color:var(--acc);background:var(--acc-bg);color:var(--acc-fg)}
-.cur-guide-pane{display:none;background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7}
+.cur-guide-pane{display:none;background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.65;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .cur-guide-pane.active{display:block}
 .cur-step-list{margin:8px 0 10px;padding-left:20px}
 .cur-step-list li{margin-bottom:6px}
-.cur-cmd-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:var(--muted);border:1px solid var(--bd);margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
-.cur-cmd-box code{white-space:pre;overflow-x:auto;min-width:0;flex:1;color:var(--fg)}
-.cur-copy-btn{flex-shrink:0;padding:4px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);font-size:11.5px;font-weight:700;cursor:pointer}
+.cur-cmd-box{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--muted);border:1px solid var(--bd);margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;max-width:100%;min-width:0}
+.cur-cmd-box code{white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0;flex:1;color:var(--fg)}
+.cur-copy-btn{flex-shrink:0;padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);font-size:12px;font-weight:700;cursor:pointer;min-height:36px}
 .cur-copy-btn:hover{border-color:var(--acc);color:var(--acc)}
-.cur-ai-studio{margin:14px 0;padding:16px 18px;border-radius:16px;border:1px solid rgba(234,88,12,.34);background:linear-gradient(135deg,rgba(234,88,12,.09),rgba(99,102,241,.07),var(--surface) 75%)}
-.cur-cluster-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
-.cur-cpill{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--muted);border:1px solid var(--bd);color:var(--fg)}
+.cur-ai-studio{margin:12px 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(234,88,12,.34);background:linear-gradient(135deg,rgba(234,88,12,.09),rgba(99,102,241,.07),var(--surface) 75%);min-width:0;max-width:100%}
+.cur-cluster-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.cur-cpill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--muted);border:1px solid var(--bd);color:var(--fg);max-width:100%;overflow-wrap:anywhere}
 .cur-cpill.ok{border-color:rgba(16,185,129,.45);color:#047857;background:rgba(16,185,129,.1)}
 [data-theme="dark"] .cur-cpill.ok{color:#6ee7b7}
-.cur-ugc-card{margin-top:18px;padding:16px 18px;border-radius:16px;border:1px solid var(--bd);background:var(--muted)}
-.cur-ugc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
-.cur-ugc-item{padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--surface);display:flex;flex-direction:column;gap:8px}
-.cur-ugc-top{display:flex;align-items:center;gap:10px}
-.cur-ugc-top img{width:48px;height:48px;border-radius:10px;border:1px solid var(--bd);background:#fff;object-fit:contain;flex-shrink:0}
-.cur-ugc-meta{font-size:11.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.cur-pub-box{margin-top:14px;padding:14px;border-radius:14px;border:1px dashed var(--acc);background:var(--surface)}
-@media(max-width:480px){.cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.cur-guide-card,.cur-ai-studio,.cur-ugc-card{padding:12px}.cur-ugc-grid{grid-template-columns:1fr}}
+.cur-ugc-card{margin-top:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--bd);background:var(--muted);min-width:0;max-width:100%}
+.cur-ugc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px;min-width:0}
+.cur-ugc-item{padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--surface);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;overflow:hidden}
+.cur-ugc-top{display:flex;align-items:center;gap:10px;min-width:0}
+.cur-ugc-top img{width:46px;height:46px;border-radius:10px;border:1px solid var(--bd);background:#fff;object-fit:contain;flex-shrink:0}
+.cur-ugc-meta{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.cur-pub-box{margin-top:12px;padding:14px;border-radius:14px;border:1px dashed var(--acc);background:var(--surface);min-width:0;max-width:100%}
+@media(max-width:767px){
+  .panel{padding:12px;border-radius:16px}
+  .panel h2{font-size:18px;line-height:1.3}
+  .wb-bar{flex-wrap:nowrap;margin-bottom:10px;gap:6px}
+  .wb-bar .btn{padding:6px 10px;font-size:12.5px;white-space:nowrap}
+  .wb-switch-toggle{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .wb-quick-pills{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:10px;box-shadow:0 12px 32px rgba(0,0,0,.16);z-index:25;gap:6px}
+  .wb-bar.open .wb-quick-pills{display:flex}
+  .wb-quick-pills .pill-btn{flex:1 1 calc(50% - 3px);font-size:12.5px}
+  #curSubtitle{font-size:12.5px;line-height:1.45;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cur-primary-bar{gap:6px;margin:8px 0 10px}
+  .cur-primary-bar .btn{flex:1 1 calc(50% - 3px);padding:8px 10px;font-size:13px;min-height:42px;text-align:center}
+  .cur-primary-bar label.btn-acc{flex:1 1 100%;font-size:13.5px;min-height:44px}
+  .cur-primary-bar .btn-clear-slot{flex:1 1 calc(50% - 3px);min-height:42px}
+  .cur-slots{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:6px;padding-bottom:6px;margin-bottom:10px}
+  .cur-slot{flex:0 0 auto;width:132px;padding:7px 8px;gap:7px;scroll-snap-align:start;min-height:54px}
+  .cur-thumb{width:34px;height:34px}
+  .cur-slot b{font-size:12px;line-height:1.2}
+  .cur-slot span{font-size:12px;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cur-stage-wrap{display:flex;justify-content:center;width:100%}
+  .cur-stage-wrap canvas{width:min(240px,calc(100vw - 56px));height:min(240px,calc(100vw - 56px))}
+  .cur-export-actions .btn{flex:1 1 100%;min-height:44px}
+  .cur-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .cur-cat-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:4px}
+  .cur-cat-btn{flex:0 0 auto;white-space:nowrap}
+  .cur-ugc-grid{grid-template-columns:minmax(0,1fr)}
+  .panel .row input[type="text"],.panel .row select,.cur-ugc-card input[type="text"],.cur-pub-box input[type="text"],.cur-pub-box select{min-width:0!important;width:100%}
+  .cur-ai-studio .row select{flex:1 1 100%}
+  .cur-fold > summary{font-size:13px;padding:11px 12px}
+  .cur-fold > summary .cur-fold-sub{display:none}
+  .cur-guide-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .cur-guide-tab{flex:0 0 auto;white-space:nowrap}
+}
+@media(min-width:901px){
+  .cur-fold-body{padding:14px 16px}
+  .cur-fold > summary{padding:12px 16px}
+}
 </style>`;
 
   const mainHtml = `
@@ -182,9 +234,10 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 </div>
 
 <div id="toolWorkbench" style="display:none">
-  <div class="wb-bar">
+  <div class="wb-bar" id="wbBar">
     <button class="btn" id="backToGridBtn" type="button">← 返回全部 16 款工具</button>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn wb-switch-toggle" id="wbSwitchToggleBtn" type="button" aria-expanded="false">切换工具 ▾</button>
+    <div class="wb-quick-pills" id="wbQuickPills">
       <button class="pill-btn" data-open-tool="cursor" type="button">🐾 鼠标指针</button>
       <button class="pill-btn" data-open-tool="tier" type="button">🏆 从夯到拉</button>
       <button class="pill-btn" data-open-tool="bili" type="button">📺 B站封面</button>
@@ -467,76 +520,14 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 
   <!-- 16. 宠物/OC 鼠标指针制作器 -->
   <section id="panel-cursor" class="panel">
-    <h2 id="curHeading" style="margin:0 0 6px">🐾 宠物 / OC 鼠标指针皮肤制作器（Windows + Linux 双端导出）</h2>
-    <p id="curSubtitle" class="sub">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 与 Linux (KDE/GNOME/Wayland/X11) 专属动态鼠标皮肤！纯本地生成 32 位高 DPI 多尺寸光标，内置一键去白底、点击热区红十字定位、网页实时试滑与双端一键安装包。</p>
+    <h2 id="curHeading" style="margin:0 0 4px">🐾 宠物 / OC 鼠标指针皮肤制作器</h2>
+    <p id="curSubtitle" class="sub" style="margin:0 0 8px">把自家猫猫狗狗或原创 OC 做成 Windows 10/11 与 Linux 专属动态鼠标皮肤，纯本地生成、支持去白底与热区校准。</p>
 
-    <div class="cur-banner">
-      <div>
-        <strong id="curBannerTitle">✨ 没有透明底素材？上传你家宠物照 → AI 一键出 4 动作指针图</strong>
-        <div id="curBannerDesc" style="font-size:12px;color:var(--sub);margin-top:2px">每日登录 AI 绘图可免费抽领 60–120 当日体验点，内置「正常箭头 / 伸爪指路 / 工字文本 / 趴睡吹泡泡」专属模板！</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a id="curAiDrawLink" class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
-        <a id="curCutoutLink" class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
-        <a class="btn" href="#curDesktopGuide">🖥️ 一键切换客户端 (AppImage / MSI) ↓</a>
-      </div>
-    </div>
-
-    <div class="cur-pay-strip">
-      <div>
-        <strong>🛍️ 鼠标主题商店 · 10 套原创动态皮肤（含 Google AI 96px 超清萌宠 · 3 套免费导出 + 7 套 Pro 含 10 合 1 打包）</strong>
-        <div id="curProBadgeLine" style="font-size:12px;color:var(--sub);margin-top:2px">AI 软萌布偶猫 / 摸鱼胖橘 / 像素恐龙直接免费导！¥1 尝鲜赞助永久解锁全套 10 款（含 AI 奶油柯基等）+ 10 AI 绘图积分；¥5 送 50 积分可定制自家宠物！</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-acc" id="curOpenPayBtn" type="button">⚡ ¥1 / ¥5 解锁全套 10 款 + 领 AI 积分</button>
-        <button class="btn" id="curExportAll8Btn" type="button">🎁 一键打包 10 合 1 豪华合集 (.zip)</button>
-      </div>
-    </div>
-
-    <div class="cur-cat-bar" id="curStoreCatBar">
-      <button class="cur-cat-btn active" type="button" data-cur-cat="all">全部商店 (10)</button>
-      <button class="cur-cat-btn" type="button" data-cur-cat="ai">✨ AI 精绘超清 (2)</button>
-      <button class="cur-cat-btn" type="button" data-cur-cat="cat">🐱 猫猫党 (3)</button>
-      <button class="cur-cat-btn" type="button" data-cur-cat="dog">🐶 汪星人 (1)</button>
-      <button class="cur-cat-btn" type="button" data-cur-cat="fun">🎮 极客 & 梗图 (4)</button>
-    </div>
-    <div class="cur-gallery" id="curThemeGallery"></div>
-
-    <!-- Serverless AI Reference-Image Cursor Generator (Multi-PEM SSH Workers + GCloud Overflow + VIP Priority Queue) -->
-    <div id="curAiGenStudio" class="cur-ai-studio">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
-        <div>
-          <strong style="font-size:15px">🤖 AI 参考图一键生成专属鼠标套图（Serverless 分布式引擎 · VIP 优先插队）</strong>
-          <div style="font-size:12px;color:var(--sub);margin-top:2px">上传你喜欢的角色/宠物参考图 + 一句话描述，分布式 Agent 自动生成 <b>正常箭头 / 伸爪指路 / 工字文本 / 2帧吹泡泡动图</b> + 自动抠图校准点击热区！</div>
-        </div>
-        <span class="cur-cpill" id="curVipTierHint">⚡ VIP 会员优先插队 · 5 积分/套（标准 10 积分，失败全额退）</span>
-      </div>
-      <div class="cur-cluster-pills" id="curClusterPills">
-        <span class="cur-cpill">⏳ 正在探测分布式算力引擎…</span>
-      </div>
-      <div class="row" style="margin-bottom:8px">
-        <label class="btn" style="cursor:pointer">🖼️ 上传参考图（可选·推荐）<input id="curAiRefInput" type="file" accept="image/*" hidden></label>
-        <img id="curAiRefThumb" alt="参考图预览" style="display:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);object-fit:cover;background:#fff">
-        <button class="pill-btn" id="curAiRefClearBtn" type="button" style="display:none">清除参考图</button>
-        <select id="curAiStyle" aria-label="生成画风">
-          <option value="chibi_sticker">✨ 日系 Q 版贴纸（粗描边最清晰 · 推荐）</option>
-          <option value="pastel_watercolor">🌸 奶油粉彩软萌萌宠</option>
-          <option value="pixel_16bit">🎮 16-bit 复古像素风</option>
-          <option value="cyber_neon">🔮 赛博霓虹机甲风</option>
-        </select>
-      </div>
-      <div class="row" style="margin-bottom:6px">
-        <input id="curAiPrompt" type="text" maxlength="240" placeholder="描述你想做的鼠标主角，如：粉发双丸子头水手服Q版少女 / 圆滚滚银渐层小猫 / 戴墨镜的柴犬" style="flex:1;min-width:220px">
-        <button class="btn btn-acc" id="curAiGenBtn" type="button">🚀 一键生成 4 动作动态鼠标</button>
-      </div>
-      <div id="curAiJobStatus" style="font-size:12.5px;color:var(--sub);min-height:18px"></div>
-    </div>
-
-    <div class="row">
-      <button class="btn btn-acc" id="curLoadDemoBtn" type="button">🐱 载入内置「橘猫 4 动作」示例</button>
-      <label class="btn" style="cursor:pointer"><span id="curUploadLbl">📷 上传图片到当前槽位（可多选做动图）</span><input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
-      <button class="btn" id="curClearSlotBtn" type="button">清空当前槽位</button>
-      <span id="curStatusMsg" style="font-size:12.5px;color:var(--sub)"></span>
+    <div class="cur-primary-bar">
+      <label class="btn btn-acc" style="cursor:pointer"><span id="curUploadLbl">📷 上传图片到当前槽位（可多选做动图）</span><input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
+      <button class="btn" id="curLoadDemoBtn" type="button">🐱 载入「橘猫」示例</button>
+      <button class="btn btn-clear-slot" id="curClearSlotBtn" type="button">清空槽位</button>
+      <span id="curStatusMsg" class="cur-status-msg"></span>
     </div>
 
     <div class="cur-slots" id="curSlotGrid"></div>
@@ -547,8 +538,8 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
         <div class="cur-stage-wrap">
           <canvas id="curStageCanvas" width="256" height="256"></canvas>
         </div>
-        <div class="row" style="margin-top:10px">
-          <span style="font-size:12.5px;font-weight:700"><span id="curHotLbl">热区坐标</span>：(<span id="curHotX">2</span>, <span id="curHotY">2</span>) / 32px</span>
+        <div class="row" style="margin-top:10px;gap:6px">
+          <span style="font-size:12px;font-weight:700"><span id="curHotLbl">热区坐标</span>：(<span id="curHotX">2</span>, <span id="curHotY">2</span>) / 32px</span>
           <button class="pill-btn" id="curHotTopLeft" type="button">↖ 尖端(2,2)</button>
           <button class="pill-btn" id="curHotPaw" type="button">👆 指尖(9,2)</button>
           <button class="pill-btn" id="curHotCenter" type="button">🎯 居中(16,16)</button>
@@ -557,7 +548,7 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
           <input id="curBgTol" type="range" min="0" max="90" value="0">
         </label>
         <div class="row" style="margin-bottom:6px">
-          <label style="font-size:12.5px"><span id="curDelayLbl">动图帧间隔(ms)：</span><input id="curDelayMs" type="number" value="260" min="50" max="2000" step="20" style="width:88px"></label>
+          <label style="font-size:12px"><span id="curDelayLbl">动图帧间隔(ms)：</span><input id="curDelayMs" type="number" value="260" min="50" max="2000" step="20" style="width:88px"></label>
           <button class="btn" id="curPlayBtn" type="button">▶️ 播放/暂停动效</button>
         </div>
         <div id="curFramesHint" style="font-size:12px;color:var(--sub)">当前槽位帧序列（上传 ≥2 张图自动导出为动态光标）：</div>
@@ -565,17 +556,8 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
       </div>
 
       <div style="min-width:0">
-        <div id="curStep2Title" style="font-size:13px;font-weight:700;margin-bottom:8px">② 网页实时试滑（把鼠标移入下方区域测试点击准度）</div>
-        <div class="cur-pad" id="curPreviewPad">
-          <div id="curPadHint" style="background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700">👇 移动鼠标到这里，实时预览当前指针（浅色+深色双底）</div>
-          <div class="cur-pad-inner">
-            <button class="btn btn-acc" id="curTestClickBtn" type="button">点我测试准度 (0)</button>
-            <input id="curPadInput" type="text" placeholder="悬停测试文本输入" style="width:155px;max-width:100%;background:#fff;color:#0f172a">
-          </div>
-        </div>
-
-        <div style="margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--muted)">
-          <div id="curStep3Title" style="font-size:13.5px;font-weight:800;margin-bottom:10px">③ 导出光标文件与双端一键安装包（Windows + Linux）</div>
+        <div class="cur-export-card">
+          <div id="curStep3Title" style="font-size:13.5px;font-weight:800;margin-bottom:8px">② 导出光标文件与双端安装包（Windows + Linux）</div>
           <label class="field"><span id="curThemeLbl">主题方案名（建议英文/拼音，防止中文 Windows Install.inf 乱码）</span>
             <input id="curThemeName" type="text" value="LilycoPetCat" maxlength="36" style="width:100%">
           </label>
@@ -587,16 +569,110 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
               <option value="64">超大 64×64 px（4K 屏 / 可爱大图标）</option>
             </select>
           </label>
-          <div class="row" style="margin-top:10px;margin-bottom:0">
-            <button class="btn" id="curExportOneBtn" type="button">⬇️ 导出当前槽位 (.cur / .ani)</button>
+          <div class="cur-export-actions">
             <button class="btn btn-acc" id="curExportZipBtn" type="button">🪟 导出 Windows 安装包 (.zip)</button>
             <button class="btn" id="curExportLinuxBtn" type="button">🐧 导出 Linux 主题包 (.tar.gz)</button>
+            <button class="btn" id="curExportOneBtn" type="button">⬇️ 导出当前槽位 (.cur / .ani)</button>
           </div>
         </div>
 
-        <!-- One-Click Publish to Community Cursor Marketplace (5% Creator Royalty!) -->
+        <div style="margin-top:12px">
+          <div id="curStep2Title" style="font-size:13px;font-weight:700;margin-bottom:6px">③ 网页实时试滑（移动鼠标至下方区域体验）</div>
+          <div class="cur-pad" id="curPreviewPad">
+            <div id="curPadHint" style="background:rgba(255,255,255,.92);color:#0f172a;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700">👇 移动鼠标到这里，实时预览当前指针（浅色+深色双底）</div>
+            <div class="cur-pad-inner">
+              <button class="btn btn-acc" id="curTestClickBtn" type="button">点我测试准度 (0)</button>
+              <input id="curPadInput" type="text" placeholder="悬停测试文本输入" style="width:155px;max-width:100%;background:#fff;color:#0f172a">
+            </div>
+          </div>
+        </div>
+
+        <div class="cur-steps">
+          <b id="curWinGuideTitle">🪟 Windows 10 / 11 安装与还原：</b><span id="curWinGuideBody">解压 <code>.zip</code> → 右键 <code>Install.inf</code> 点<b>安装</b> → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。</span><br>
+          <b id="curLinuxGuideTitle">🐧 Linux (KDE / GNOME / Wayland / X11) 安装：</b><span id="curLinuxGuideBody">KDE 系统设置 → 光标 → 点「从文件安装…」直接选中 <code>.tar.gz</code>；或终端执行 <code>tar -xzf 包名.tar.gz -C ~/.local/share/icons/</code> 后在系统设置切换！</span>
+        </div>
+      </div>
+    </div>
+
+    <details class="cur-fold" id="curStoreFold">
+      <summary><span>🛍️ 主题商店（10 套原创动态皮肤）</span><span class="cur-fold-sub">3 套免费 · 含 AI 精绘</span></summary>
+      <div class="cur-fold-body">
+        <div class="cur-cat-bar" id="curStoreCatBar">
+          <button class="cur-cat-btn active" type="button" data-cur-cat="all">全部商店 (10)</button>
+          <button class="cur-cat-btn" type="button" data-cur-cat="ai">✨ AI 精绘超清 (2)</button>
+          <button class="cur-cat-btn" type="button" data-cur-cat="cat">🐱 猫猫党 (3)</button>
+          <button class="cur-cat-btn" type="button" data-cur-cat="dog">🐶 汪星人 (1)</button>
+          <button class="cur-cat-btn" type="button" data-cur-cat="fun">🎮 极客 &amp; 梗图 (4)</button>
+        </div>
+        <div class="cur-gallery" id="curThemeGallery"></div>
+        <div class="cur-pay-strip" style="margin-top:12px;margin-bottom:0">
+          <div>
+            <strong>⚡ 解锁全套 10 款皮肤 + 10 合 1 豪华打包</strong>
+            <div id="curProBadgeLine" style="font-size:12px;color:var(--sub);margin-top:2px">AI 软萌布偶猫 / 摸鱼胖橘 / 像素恐龙直接免费导！¥1 尝鲜赞助永久解锁全套 10 款（含 AI 奶油柯基等）+ 10 AI 绘图积分；¥5 送 50 积分可定制自家宠物！</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-acc" id="curOpenPayBtn" type="button">⚡ ¥1 / ¥5 解锁全套 10 款 + 领 AI 积分</button>
+            <button class="btn" id="curExportAll8Btn" type="button">🎁 一键打包 10 合 1 豪华合集 (.zip)</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="cur-fold" id="curAiGenFold">
+      <summary><span>🤖 AI 参考图生成专属鼠标套图</span><span class="cur-fold-sub">Serverless · VIP 优先</span></summary>
+      <div class="cur-fold-body">
+        <div id="curAiGenStudio" class="cur-ai-studio">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+            <div>
+              <strong style="font-size:14.5px">上传参考图 + 一句话描述，自动生成 4 动作动态鼠标</strong>
+              <div style="font-size:12px;color:var(--sub);margin-top:2px">分布式 Agent 自动生成 <b>正常箭头 / 伸爪指路 / 工字文本 / 2帧吹泡泡动图</b> + 自动抠图校准点击热区！</div>
+            </div>
+            <span class="cur-cpill" id="curVipTierHint">⚡ VIP 会员优先插队 · 5 积分/套（标准 10 积分，失败全额退）</span>
+          </div>
+          <div class="cur-cluster-pills" id="curClusterPills">
+            <span class="cur-cpill">⏳ 正在探测分布式算力引擎…</span>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <label class="btn" style="cursor:pointer">🖼️ 上传参考图（可选·推荐）<input id="curAiRefInput" type="file" accept="image/*" hidden></label>
+            <img id="curAiRefThumb" alt="参考图预览" style="display:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);object-fit:cover;background:#fff">
+            <button class="pill-btn" id="curAiRefClearBtn" type="button" style="display:none">清除参考图</button>
+            <select id="curAiStyle" aria-label="生成画风">
+              <option value="chibi_sticker">✨ 日系 Q 版贴纸（粗描边最清晰 · 推荐）</option>
+              <option value="pastel_watercolor">🌸 奶油粉彩软萌萌宠</option>
+              <option value="pixel_16bit">🎮 16-bit 复古像素风</option>
+              <option value="cyber_neon">🔮 赛博霓虹机甲风</option>
+            </select>
+          </div>
+          <div class="row" style="margin-bottom:6px">
+            <input id="curAiPrompt" type="text" maxlength="240" placeholder="描述你想做的鼠标主角，如：粉发双丸子头水手服Q版少女 / 圆滚滚银渐层小猫 / 戴墨镜的柴犬" style="flex:1;min-width:220px">
+            <button class="btn btn-acc" id="curAiGenBtn" type="button">🚀 一键生成 4 动作动态鼠标</button>
+          </div>
+          <div id="curAiJobStatus" style="font-size:12.5px;color:var(--sub);min-height:18px"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="cur-fold" id="curAiBannerFold">
+      <summary><span>✨ 没有透明底素材？AI 生图 / 发丝抠图</span><span class="cur-fold-sub">外部辅助工具</span></summary>
+      <div class="cur-fold-body">
+        <div class="cur-banner">
+          <div>
+            <strong id="curBannerTitle">✨ 没有透明底素材？上传你家宠物照 → AI 一键出 4 动作指针图</strong>
+            <div id="curBannerDesc" style="font-size:12px;color:var(--sub);margin-top:2px">每日登录 AI 绘图可免费抽领 60–120 当日体验点，内置「正常箭头 / 伸爪指路 / 工字文本 / 趴睡吹泡泡」专属模板！</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a id="curAiDrawLink" class="btn btn-acc" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer">🎨 AI 生成宠物指针图 ↗</a>
+            <a id="curCutoutLink" class="btn" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer">✂️ AI 发丝级抠图 ↗</a>
+            <a class="btn" href="#curDesktopGuide" id="curJumpDesktopGuide">🖥️ 一键切换客户端 (AppImage / MSI) ↓</a>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="cur-fold" id="curPubFold">
+      <summary><span>🌍 发布到社区商店 · 赚 5% 积分分成</span><span class="cur-fold-sub">原创分享</span></summary>
+      <div class="cur-fold-body">
         <div class="cur-pub-box">
-          <div style="font-size:13.5px;font-weight:800;margin-bottom:6px">🌍 ④ 发布到社区鼠标商店 · 赚取 5% 永久积分分成</div>
           <div style="font-size:12px;color:var(--sub);margin-bottom:8px">把你的原创或 AI 作品挂到全站商店获流！他人消耗积分下载时，<b>原作者自动实时获得 5% 积分分成</b>（最低 1 积分），可直接在全站生图或兑换服务。</div>
           <div class="row" style="margin-bottom:8px">
             <input id="curPubTitle" type="text" maxlength="40" placeholder="给你的主题起个吸睛名字（如：星空软萌布偶猫）" style="flex:1;min-width:170px">
@@ -621,94 +697,98 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
             <span id="curPubStatus" style="font-size:12px;color:var(--sub)"></span>
           </div>
         </div>
+      </div>
+    </details>
 
-        <div class="cur-steps">
-          <b id="curWinGuideTitle">🪟 Windows 10 / 11 安装与还原：</b><span id="curWinGuideBody">解压 <code>.zip</code> → 右键 <code>Install.inf</code> 点<b>安装</b> → 鼠标属性「指针」下拉选中你的方案（随时可切回 Windows 默认）。</span><br>
-          <b id="curLinuxGuideTitle">🐧 Linux (KDE / GNOME / Wayland / X11) 安装：</b><span id="curLinuxGuideBody">KDE 系统设置 → 光标 → 点「从文件安装…」直接选中 <code>.tar.gz</code>；或终端执行 <code>tar -xzf 包名.tar.gz -C ~/.local/share/icons/</code> 后在系统设置切换！</span>
+    <details class="cur-fold" id="curUgcFold">
+      <summary><span>🌐 社区创作者鼠标主题广场</span><span class="cur-fold-sub">积分下载 · 5% 分成</span></summary>
+      <div class="cur-fold-body">
+        <div id="curCommunityMarket" class="cur-ugc-card">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+            <div>
+              <strong style="font-size:14.5px">发作品享全站流量曝光，已购主题永久免费重复下载！</strong>
+              <div id="curCreatorStatsLine" style="font-size:12px;color:var(--sub);margin-top:2px">每次积分下载实时入账原作者 5% 积分！</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:100%">
+              <input id="curUgcSearch" type="text" placeholder="搜索社区皮肤 / 作者 / 标签…" style="width:190px;max-width:100%">
+              <button class="pill-btn" id="curUgcRefreshBtn" type="button">🔄 刷新广场</button>
+            </div>
+          </div>
+          <div class="cur-cat-bar" id="curUgcTabs" style="margin-top:10px">
+            <button class="cur-cat-btn active" type="button" data-ugc-sort="hot">🔥 热门下载</button>
+            <button class="cur-cat-btn" type="button" data-ugc-sort="new">🆕 最新发布</button>
+            <button class="cur-cat-btn" type="button" data-ugc-sort="free">🆓 免费分享</button>
+            <button class="cur-cat-btn" type="button" data-ugc-sort="mine">👤 我的发布 &amp; 5% 收益</button>
+          </div>
+          <div class="cur-ugc-grid" id="curUgcGrid">
+            <div style="font-size:12.5px;color:var(--sub)">正在加载社区创作者作品…</div>
+          </div>
         </div>
       </div>
-    </div>
+    </details>
 
-    <!-- Community UGC Cursor Marketplace (Browse, Live Preview, Points Download -> 5% Creator Royalty) -->
-    <div id="curCommunityMarket" class="cur-ugc-card">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-        <div>
-          <strong style="font-size:15.5px">🌐 社区创作者鼠标主题广场（积分下载 · 原作者自动获 5% 分成）</strong>
-          <div id="curCreatorStatsLine" style="font-size:12px;color:var(--sub);margin-top:2px">发作品享全站流量曝光，每次积分下载实时入账原作者 5% 积分；已购主题永久免费重复下载！</div>
+    <details class="cur-fold" id="curGuideFold">
+      <summary><span>🖥️ 桌面端 App（${escape(DESKTOP_REL.version)}）与安装教程</span><span class="cur-fold-sub">Windows MSI / Linux AppImage</span></summary>
+      <div class="cur-fold-body">
+        <!-- Desktop App Download & One-Click Install Tutorial (Windows MSI + Linux AppImage + Manual ZIP/TAR.GZ) -->
+        <div id="curDesktopGuide" class="cur-guide-card">
+          <div class="cur-guide-head">
+            <div>
+              <strong style="font-size:14.5px">不想折腾 Install.inf 或命令行？用桌面端一键切换本机鼠标</strong>
+              <div style="font-size:12px;color:var(--sub);margin-top:2px">选好主题点一下「一键安装并切换本机鼠标」即刻生效，也支持随时一键还原系统默认指针！</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <a class="btn btn-acc" href="${escape(DESKTOP_REL.win_msi_url)}" target="_blank" rel="noreferrer">🪟 下载 Windows 安装包 (.msi · 1.2 MB)</a>
+              <a class="btn btn-acc" href="${escape(DESKTOP_REL.linux_appimage_url)}" target="_blank" rel="noreferrer">🐧 下载 Linux AppImage (.AppImage · 2.6 MB)</a>
+              <a class="btn" href="${escape(DESKTOP_REL.releases_url)}" target="_blank" rel="noreferrer">📦 全部版本 &amp; SHA-256 ↗</a>
+            </div>
+          </div>
+
+          <div class="cur-guide-tabs" id="curGuideTabs">
+            <button class="cur-guide-tab active" type="button" data-guide-tab="win-msi">🪟 Windows 10/11（MSI 一键安装）</button>
+            <button class="cur-guide-tab" type="button" data-guide-tab="linux-appimage">🐧 Linux（AppImage · KDE / GNOME）</button>
+            <button class="cur-guide-tab" type="button" data-guide-tab="manual-pack">📦 纯网页导出包手动安装（ZIP / TAR.GZ）</button>
+          </div>
+
+          <div class="cur-guide-pane active" data-guide-pane="win-msi">
+            <strong>🪟 Windows 10 / 11 使用 MSI 安装器一键换鼠标（约 30 秒）</strong>
+            <ol class="cur-step-list">
+              <li>点击上方 <b>「下载 Windows 安装包 (.msi)」</b>，下载 <code>${escape(DESKTOP_REL.win_msi_name)}</code>（体积仅 1.2 MB，原生 Rust + WebView2 无需额外运行库）。</li>
+              <li>双击 <code>.msi</code> 按向导完成安装。若 Windows Defender SmartScreen 弹出「已保护你的电脑」，点击 <b>「更多信息」→「仍要运行」</b> 即可（开源项目未购商业签名属正常现象，可在 Releases 核对 SHA-256）。</li>
+              <li>从开始菜单打开 <b>Lilyco Cursor Studio</b> → 点击任意内置萌宠皮肤（或上传你自己的宠物透明图）→ 点击顶部橙色按钮 <b>「⚡ 一键安装并切换本机鼠标」</b>，系统会通过 Win32 <code>SystemParametersInfoW</code> 实时切换，无需重启电脑！</li>
+              <li><b>随时恢复默认鼠标</b>：在软件顶部点 <b>「↩️ 恢复系统默认」</b>，或打开 <code>控制面板 → 鼠标 → 指针 → 方案</code> 选回「Windows 默认（系统方案）」。</li>
+            </ol>
+            <div class="cur-cmd-box"><code>winget / MSI 静默安装可选命令：msiexec /i "${escape(DESKTOP_REL.win_msi_name)}" /qb</code><button class="cur-copy-btn" type="button" data-copy-cmd='msiexec /i "${escape(DESKTOP_REL.win_msi_name)}" /qb'>复制</button></div>
+          </div>
+
+          <div class="cur-guide-pane" data-guide-pane="linux-appimage">
+            <strong>🐧 Linux（Arch / Ubuntu / Fedora · KDE Plasma 6 / GNOME / Hyprland）运行 AppImage 教程</strong>
+            <ol class="cur-step-list">
+              <li>点击上方 <b>「下载 Linux AppImage」</b>，获取免安装单文件 <code>${escape(DESKTOP_REL.linux_appimage_name)}</code>（无需 root 权限、不污染系统目录）。</li>
+              <li>赋予可执行权限并启动（也可右键文件 → 属性 → 权限 → 勾选「允许作为程序执行」后双击打开）：
+                <div class="cur-cmd-box"><code>chmod +x ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)} &amp;&amp; ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)}</code><button class="cur-copy-btn" type="button" data-copy-cmd="chmod +x ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)} && ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)}">复制</button></div>
+              </li>
+              <li>打开软件后：下方选主题点 <b>「⚡ 一键安装并切换本机鼠标」</b> 会自动写入 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接，同时调用 <code>plasma-apply-cursortheme</code> / <code>gsettings</code> 秒切换！顶部「已安装主题」一排胶囊也可一键切换本机已装的所有光标（刚装的新主题点「刷新主题」即可看到）。</li>
+              <li><b>让二次元/萌宠大图更清晰（推荐 36–48px）</b>：在 KDE <code>系统设置 → 颜色和主题 → 鼠标指针</code> 中将大小设为 <b>36 或 48</b>（内置 32/48/64/96px 四档高清不模糊）。</li>
+              <li><b>一键还原系统默认光标</b>：在软件里点「恢复系统默认」，或终端执行：
+                <div class="cur-cmd-box"><code>plasma-apply-cursortheme breeze_cursors</code><button class="cur-copy-btn" type="button" data-copy-cmd="plasma-apply-cursortheme breeze_cursors">复制</button></div>
+              </li>
+            </ol>
+            <div style="font-size:12px;color:var(--sub)">💡 提示：若 Ubuntu 22.04/24.04 首次运行 AppImage 提示缺少 FUSE，运行 <code>sudo apt install libfuse2</code> 或加上 <code>--appimage-extract-and-run</code> 即可免 FUSE 直接运行。</div>
+          </div>
+
+          <div class="cur-guide-pane" data-guide-pane="manual-pack">
+            <strong>📦 不装桌面端：直接用网页导出的 .zip / .tar.gz 手动安装</strong>
+            <ol class="cur-step-list">
+              <li><b>Windows 手动安装 (.zip)</b>：务必先右键压缩包选择 <b>「全部解压缩」</b>（切勿在压缩包预览窗口里点安装）→ 右键 <code>Install.inf</code>（Win11 先点「显示更多选项」）→ 点 <b>「安装」</b> → 打开 <code>设置 → 蓝牙和其他设备 → 鼠标 → 其他鼠标设置 → 指针</code>，在「方案」下拉选中主题并点「确定」。</li>
+              <li><b>Linux 手动安装 (.tar.gz)</b>：解压到 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接（KDE Plasma 6 识别必需）：
+                <div class="cur-cmd-box"><code>mkdir -p ~/.local/share/icons ~/.icons &amp;&amp; tar -xzf 主题包.tar.gz -C ~/.local/share/icons/ &amp;&amp; ln -sfn ~/.local/share/icons/主题名 ~/.icons/主题名 &amp;&amp; plasma-apply-cursortheme 主题名</code><button class="cur-copy-btn" type="button" data-copy-cmd="mkdir -p ~/.local/share/icons ~/.icons && tar -xzf 主题包.tar.gz -C ~/.local/share/icons/ && ln -sfn ~/.local/share/icons/主题名 ~/.icons/主题名 && plasma-apply-cursortheme 主题名">复制</button></div>
+              </li>
+            </ol>
+          </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <input id="curUgcSearch" type="text" placeholder="搜索社区皮肤 / 作者 / 标签…" style="width:190px;max-width:100%">
-          <button class="pill-btn" id="curUgcRefreshBtn" type="button">🔄 刷新广场</button>
-        </div>
       </div>
-      <div class="cur-cat-bar" id="curUgcTabs" style="margin-top:10px">
-        <button class="cur-cat-btn active" type="button" data-ugc-sort="hot">🔥 热门下载</button>
-        <button class="cur-cat-btn" type="button" data-ugc-sort="new">🆕 最新发布</button>
-        <button class="cur-cat-btn" type="button" data-ugc-sort="free">🆓 免费分享</button>
-        <button class="cur-cat-btn" type="button" data-ugc-sort="mine">👤 我的发布 &amp; 5% 收益</button>
-      </div>
-      <div class="cur-ugc-grid" id="curUgcGrid">
-        <div style="font-size:12.5px;color:var(--sub)">正在加载社区创作者作品…</div>
-      </div>
-    </div>
-
-    <!-- Desktop App Download & One-Click Install Tutorial (Windows MSI + Linux AppImage + Manual ZIP/TAR.GZ) -->
-    <div id="curDesktopGuide" class="cur-guide-card">
-      <div class="cur-guide-head">
-        <div>
-          <strong style="font-size:15px">🖥️ Lilyco Cursor Studio 桌面应用（${escape(DESKTOP_REL.version)}）· 一键安装与使用教程</strong>
-          <div style="font-size:12.5px;color:var(--sub);margin-top:2px">不想折腾 <code>Install.inf</code> 或命令行？直接装桌面端，选好主题点一下「一键安装并切换本机鼠标」即刻生效，也支持随时一键还原系统默认指针！</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="btn btn-acc" href="${escape(DESKTOP_REL.win_msi_url)}" target="_blank" rel="noreferrer">🪟 下载 Windows 安装包 (.msi · 1.2 MB)</a>
-          <a class="btn btn-acc" href="${escape(DESKTOP_REL.linux_appimage_url)}" target="_blank" rel="noreferrer">🐧 下载 Linux AppImage (.AppImage · 2.6 MB)</a>
-          <a class="btn" href="${escape(DESKTOP_REL.releases_url)}" target="_blank" rel="noreferrer">📦 全部版本 & SHA-256 ↗</a>
-        </div>
-      </div>
-
-      <div class="cur-guide-tabs" id="curGuideTabs">
-        <button class="cur-guide-tab active" type="button" data-guide-tab="win-msi">🪟 Windows 10/11（MSI 一键安装）</button>
-        <button class="cur-guide-tab" type="button" data-guide-tab="linux-appimage">🐧 Linux（AppImage · KDE / GNOME）</button>
-        <button class="cur-guide-tab" type="button" data-guide-tab="manual-pack">📦 纯网页导出包手动安装（ZIP / TAR.GZ）</button>
-      </div>
-
-      <div class="cur-guide-pane active" data-guide-pane="win-msi">
-        <strong>🪟 Windows 10 / 11 使用 MSI 安装器一键换鼠标（约 30 秒）</strong>
-        <ol class="cur-step-list">
-          <li>点击上方 <b>「下载 Windows 安装包 (.msi)」</b>，下载 <code>${escape(DESKTOP_REL.win_msi_name)}</code>（体积仅 1.2 MB，原生 Rust + WebView2 无需额外运行库）。</li>
-          <li>双击 <code>.msi</code> 按向导完成安装。若 Windows Defender SmartScreen 弹出「已保护你的电脑」，点击 <b>「更多信息」→「仍要运行」</b> 即可（开源项目未购商业签名属正常现象，可在 Releases 核对 SHA-256）。</li>
-          <li>从开始菜单打开 <b>Lilyco Cursor Studio</b> → 点击任意内置萌宠皮肤（或上传你自己的宠物透明图）→ 点击顶部橙色按钮 <b>「⚡ 一键安装并切换本机鼠标」</b>，系统会通过 Win32 <code>SystemParametersInfoW</code> 实时切换，无需重启电脑！</li>
-          <li><b>随时恢复默认鼠标</b>：在软件顶部点 <b>「↩️ 恢复系统默认」</b>，或打开 <code>控制面板 → 鼠标 → 指针 → 方案</code> 选回「Windows 默认（系统方案）」。</li>
-        </ol>
-        <div class="cur-cmd-box"><code>winget / MSI 静默安装可选命令：msiexec /i "${escape(DESKTOP_REL.win_msi_name)}" /qb</code><button class="cur-copy-btn" type="button" data-copy-cmd='msiexec /i "${escape(DESKTOP_REL.win_msi_name)}" /qb'>复制</button></div>
-      </div>
-
-      <div class="cur-guide-pane" data-guide-pane="linux-appimage">
-        <strong>🐧 Linux（Arch / Ubuntu / Fedora · KDE Plasma 6 / GNOME / Hyprland）运行 AppImage 教程</strong>
-        <ol class="cur-step-list">
-          <li>点击上方 <b>「下载 Linux AppImage」</b>，获取免安装单文件 <code>${escape(DESKTOP_REL.linux_appimage_name)}</code>（无需 root 权限、不污染系统目录）。</li>
-          <li>赋予可执行权限并启动（也可右键文件 → 属性 → 权限 → 勾选「允许作为程序执行」后双击打开）：
-            <div class="cur-cmd-box"><code>chmod +x ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)} &amp;&amp; ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)}</code><button class="cur-copy-btn" type="button" data-copy-cmd="chmod +x ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)} && ~/Downloads/${escape(DESKTOP_REL.linux_appimage_name)}">复制</button></div>
-          </li>
-          <li>打开软件后：下方选主题点 <b>「⚡ 一键安装并切换本机鼠标」</b> 会自动写入 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接，同时调用 <code>plasma-apply-cursortheme</code> / <code>gsettings</code> 秒切换！顶部「已安装主题」一排胶囊也可一键切换本机已装的所有光标（刚装的新主题点「刷新主题」即可看到）。</li>
-          <li><b>让二次元/萌宠大图更清晰（推荐 36–48px）</b>：在 KDE <code>系统设置 → 颜色和主题 → 鼠标指针</code> 中将大小设为 <b>36 或 48</b>（内置 32/48/64/96px 四档高清不模糊）。</li>
-          <li><b>一键还原系统默认光标</b>：在软件里点「恢复系统默认」，或终端执行：
-            <div class="cur-cmd-box"><code>plasma-apply-cursortheme breeze_cursors</code><button class="cur-copy-btn" type="button" data-copy-cmd="plasma-apply-cursortheme breeze_cursors">复制</button></div>
-          </li>
-        </ol>
-        <div style="font-size:12px;color:var(--sub)">💡 提示：若 Ubuntu 22.04/24.04 首次运行 AppImage 提示缺少 FUSE，运行 <code>sudo apt install libfuse2</code> 或加上 <code>--appimage-extract-and-run</code> 即可免 FUSE 直接运行。</div>
-      </div>
-
-      <div class="cur-guide-pane" data-guide-pane="manual-pack">
-        <strong>📦 不装桌面端：直接用网页导出的 .zip / .tar.gz 手动安装</strong>
-        <ol class="cur-step-list">
-          <li><b>Windows 手动安装 (.zip)</b>：务必先右键压缩包选择 <b>「全部解压缩」</b>（切勿在压缩包预览窗口里点安装）→ 右键 <code>Install.inf</code>（Win11 先点「显示更多选项」）→ 点 <b>「安装」</b> → 打开 <code>设置 → 蓝牙和其他设备 → 鼠标 → 其他鼠标设置 → 指针</code>，在「方案」下拉选中主题并点「确定」。</li>
-          <li><b>Linux 手动安装 (.tar.gz)</b>：解压到 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接（KDE Plasma 6 识别必需）：
-            <div class="cur-cmd-box"><code>mkdir -p ~/.local/share/icons ~/.icons &amp;&amp; tar -xzf 主题包.tar.gz -C ~/.local/share/icons/ &amp;&amp; ln -sfn ~/.local/share/icons/主题名 ~/.icons/主题名 &amp;&amp; plasma-apply-cursortheme 主题名</code><button class="cur-copy-btn" type="button" data-copy-cmd="mkdir -p ~/.local/share/icons ~/.icons && tar -xzf 主题包.tar.gz -C ~/.local/share/icons/ && ln -sfn ~/.local/share/icons/主题名 ~/.icons/主题名 && plasma-apply-cursortheme 主题名">复制</button></div>
-          </li>
-        </ol>
-      </div>
-    </div>
+    </details>
   </section>
 
   <!-- In-Page 1-Click WeChat QR + Alipay Instant Checkout Modal -->
@@ -751,9 +831,28 @@ const wbEl = document.getElementById('toolWorkbench');
 const allPanels = document.querySelectorAll('.panel');
 let currentCat = 'all';
 
+const wbBarEl = document.getElementById('wbBar');
+const wbSwitchBtn = document.getElementById('wbSwitchToggleBtn');
+function closeWbSwitch(){
+  if(wbBarEl) wbBarEl.classList.remove('open');
+  if(wbSwitchBtn) wbSwitchBtn.setAttribute('aria-expanded', 'false');
+}
+if(wbSwitchBtn){
+  wbSwitchBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const next = !wbBarEl.classList.contains('open');
+    wbBarEl.classList.toggle('open', next);
+    wbSwitchBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e)=>{
+    if(wbBarEl && wbBarEl.classList.contains('open') && !wbBarEl.contains(e.target)) closeWbSwitch();
+  });
+}
+
 function openTool(id){
   const target = document.getElementById('panel-' + id);
   if(!target) return;
+  closeWbSwitch();
   dirEl.style.display = 'none';
   wbEl.style.display = 'block';
   allPanels.forEach(p=>p.classList.toggle('active', p === target));
@@ -762,7 +861,7 @@ function openTool(id){
   if(id === 'color') syncColorFromHex(document.getElementById('colHex').value);
   if(id === 'cursor') initCursorTool();
   history.replaceState(null, '', '/tools/?tool=' + encodeURIComponent(id));
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 function showDir(){
   wbEl.style.display = 'none';
@@ -1833,9 +1932,35 @@ function initCursorTool(){
     curRenderStage();
   };
   let draggingHot = false;
-  stage.addEventListener('pointerdown', (ev)=>{ draggingHot = true; setHotFromEvent(ev); });
+  stage.addEventListener('pointerdown', (ev)=>{
+    if(ev.pointerType === 'mouse'){ draggingHot = true; setHotFromEvent(ev); }
+  });
   window.addEventListener('pointerup', ()=>{ draggingHot = false; });
-  stage.addEventListener('pointermove', (ev)=>{ if(draggingHot) setHotFromEvent(ev); });
+  window.addEventListener('pointercancel', ()=>{ draggingHot = false; });
+  stage.addEventListener('pointermove', (ev)=>{ if(draggingHot && ev.pointerType === 'mouse') setHotFromEvent(ev); });
+  stage.addEventListener('click', (ev)=>{ setHotFromEvent(ev); });
+
+  // Desktop (>=901px): expand all secondary sections by default for full workbench view.
+  // Mobile (<=900px): keep secondary promo/store/AI/UGC/guide collapsed to focus on core maker.
+  const syncFoldByViewport = ()=>{
+    const isDesktop = window.matchMedia && window.matchMedia('(min-width: 901px)').matches;
+    document.querySelectorAll('#panel-cursor details.cur-fold').forEach(d=>{
+      if(isDesktop && !d.dataset.userToggled) d.open = true;
+    });
+  };
+  document.querySelectorAll('#panel-cursor details.cur-fold').forEach(d=>{
+    d.addEventListener('toggle', ()=>{ d.dataset.userToggled = '1'; });
+  });
+  syncFoldByViewport();
+  const jumpGuide = document.getElementById('curJumpDesktopGuide');
+  if(jumpGuide){
+    jumpGuide.addEventListener('click', (e)=>{
+      const gf = document.getElementById('curGuideFold');
+      if(gf){ gf.open = true; }
+      const target = document.getElementById('curDesktopGuide');
+      if(target){ e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  }
 
   document.getElementById('curHotTopLeft').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 2; s.hotY = 2; curRenderStage(); };
   document.getElementById('curHotPaw').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 9; s.hotY = 2; curRenderStage(); };
@@ -2049,11 +2174,14 @@ function initCursorTool(){
     curRenderThemeGallery();
   }
 
-  // Silently check if logged-in Lilyco user already has paid wallet balance
-  fetch('/api/v1/ecosystem/wallet', { credentials: 'include' })
-    .then(r=>r.ok ? r.json() : null)
-    .then(d=>{ if(d && (Number(d.paid_points) > 0 || Number(d.total_points) >= 10)) curMarkProUnlocked('检测到已登录付费/积分会员，已自动解锁全部 10 套原创动态皮肤导出！'); })
-    .catch(()=>{});
+  // Only check wallet balance when a Bearer session token exists (prevents anonymous 401 console noise)
+  const walletAuthHeaders = curAuthHeaders();
+  if(walletAuthHeaders.Authorization){
+    fetch('/api/v1/ecosystem/wallet', { credentials: 'include', headers: walletAuthHeaders })
+      .then(r=>r.ok ? r.json() : null)
+      .then(d=>{ if(d && (Number(d.paid_points) > 0 || Number(d.total_points) >= 10)) curMarkProUnlocked('检测到已登录付费/积分会员，已自动解锁全部 10 套原创动态皮肤导出！'); })
+      .catch(()=>{});
+  }
 
   function curCanExportCurrent(){
     if(curUserUploaded || curProUnlocked) return true;
@@ -2099,26 +2227,30 @@ function initCursorTool(){
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'cur-theme-card' + (curActiveThemeId === item.id ? ' active' : '');
+      const top = document.createElement('div');
+      top.className = 'cur-theme-top';
       if(item.imageTheme && item.sprites && item.sprites.Arrow){
         const img = document.createElement('img');
         img.className = 'cur-ai-thumb';
         img.src = item.sprites.Arrow.urls[0];
         img.alt = isEn ? item.nameEn : item.nameZh;
-        card.appendChild(img);
+        top.appendChild(img);
       } else {
         const pack = curBuildThemePackById(item.id);
         const thumb = document.createElement('canvas');
         thumb.width = 40; thumb.height = 40;
         thumb.getContext('2d').drawImage(pack.Arrow.frames[0], 0, 0, 40, 40);
-        card.appendChild(thumb);
+        top.appendChild(thumb);
       }
-      const txt = document.createElement('div');
-      txt.innerHTML = '<b>' + item.icon + ' ' + (isEn ? item.nameEn : item.nameZh) + '</b><span>' + (isEn ? item.descEn : item.descZh) + '</span>';
       const badge = document.createElement('span');
       const unlocked = item.tier === 'free' || curProUnlocked;
       badge.className = 'cur-tier-tag' + (unlocked ? '' : ' pro');
       badge.textContent = unlocked ? (item.imageTheme ? (isEn ? 'AI Free' : 'AI免费') : (isEn ? 'Free' : '已解锁')) : (isEn ? item.tagEn : item.tagZh);
-      card.appendChild(txt); card.appendChild(badge);
+      top.appendChild(badge);
+      const txt = document.createElement('div');
+      txt.className = 'cur-theme-txt';
+      txt.innerHTML = '<b>' + item.icon + ' ' + (isEn ? item.nameEn : item.nameZh) + '</b><span class="cur-theme-desc">' + (isEn ? item.descEn : item.descZh) + '</span>';
+      card.appendChild(top); card.appendChild(txt);
       card.onclick = ()=>{ void curLoadThemeById(item.id); };
       g.appendChild(card);
     }

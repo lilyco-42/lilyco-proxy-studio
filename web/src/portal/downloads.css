@@ -251,7 +251,7 @@ body {
   border-radius: var(--lyco-sys-corner-full);
   background: var(--lyco-sys-surface-elevated);
   border: 1px solid var(--lyco-sys-outline-card);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .dl-meta {
@@ -267,7 +267,7 @@ body {
   border-radius: var(--lyco-sys-corner-full);
   background: var(--lyco-sys-surface-elevated);
   border: 1px solid var(--lyco-sys-outline-subtle);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .dl-chip-opt {
@@ -319,7 +319,7 @@ body {
   padding-block-start: 6px;
   border-block-start: 1px solid var(--lyco-sys-outline-subtle);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--lyco-sys-on-surface-variant);
 }
 .dl-sha-btn {
@@ -359,4 +359,68 @@ body {
   color: var(--lyco-sys-on-surface-variant);
   border-radius: var(--lyco-sys-corner-lg);
   border: 1px dashed var(--lyco-sys-outline-card);
+}
+@media (max-width: 599px) {
+  .dl-wrap {
+    padding-block: 8px calc(56px + env(safe-area-inset-bottom));
+    padding-inline: 12px;
+  }
+  .dl-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+    min-block-size: 56px;
+    max-block-size: 64px;
+    padding-block: 4px;
+    align-items: center;
+  }
+  .dl-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .dl-nav-left,
+  .dl-nav .lyco-preferences {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+  .dl-nav a,
+  .dl-nav button,
+  .dl-nav select {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-block-size: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .dl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dl-pill-link,
+  .dl-pill-btn,
+  .dl-tab,
+  .dl-btn-primary,
+  .dl-btn-mirror,
+  .dl-sha-btn {
+    min-block-size: 48px;
+  }
+  .dl-search {
+    min-block-size: 48px;
+    font-size: 16px;
+  }
+  .dl-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .dl-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
