@@ -668,28 +668,71 @@ fn extract_token_from_headers(headers: &HeaderMap) -> Option<String> {
     None
 }
 
+fn extract_account_cookie(headers: &HeaderMap) -> Option<String> {
+    let cookie = headers.get(header::COOKIE).and_then(|v| v.to_str().ok())?;
+    for part in cookie.split(';') {
+        if let Some(v) = part.trim().strip_prefix("__Host-lilyco_account=") {
+            let val = v.trim();
+            if !val.is_empty() {
+                return Some(val.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn sha256_bytes(raw: &str) -> Vec<u8> {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(raw.as_bytes()).to_vec()
+}
+
 fn resolve_optional_user(
     store: &Store,
     headers: &HeaderMap,
 ) -> Result<Option<AuthUser>, MarketError> {
-    let Some(token) = extract_token_from_headers(headers) else {
-        return Ok(None);
-    };
     let conn = store.lock_conn()?;
-    let row: Option<(i64, String, String, Option<i64>)> = conn
-        .query_row(
-            "SELECT id, COALESCE(username, ''), COALESCE(email, ''), expire_at
-             FROM users WHERE sub_token = ?1 AND enabled = 1
-             AND NOT (username = 'demo' AND email = 'demo@lilyco.dev')",
-            [token],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-        )
-        .optional()?;
+    let now = Utc::now().timestamp();
+    let mut row: Option<(i64, String, String, Option<i64>)> = None;
+    if let Some(token) = extract_token_from_headers(headers) {
+        row = conn
+            .query_row(
+                "SELECT id, COALESCE(username, ''), COALESCE(email, ''), expire_at
+                 FROM users WHERE sub_token = ?1 AND enabled = 1
+                 AND NOT (username = 'demo' AND email = 'demo@lilyco.dev')",
+                [token],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?;
+    }
+    if row.is_none() {
+        if let Some(acc_cookie) = extract_account_cookie(headers) {
+            let has_rs: bool = conn
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='resource_sessions')",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap_or(false);
+            if has_rs {
+                let hash = sha256_bytes(&acc_cookie);
+                row = conn
+                    .query_row(
+                        "SELECT u.id, COALESCE(u.username, ''), COALESCE(u.email, ''), u.expire_at
+                         FROM resource_sessions s
+                         JOIN users u ON u.id = s.user_id
+                         WHERE s.token_hash = ?1 AND s.expires_at > ?2 AND u.enabled = 1
+                           AND NOT (u.username = 'demo' AND u.email = 'demo@lilyco.dev')",
+                        params![hash, now],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                    )
+                    .optional()?;
+            }
+        }
+    }
     let Some((id, username, email, expire_at)) = row else {
         return Ok(None);
     };
     let paid = query_spendable_points(&conn, id)?;
-    let now = Utc::now().timestamp();
     let active_sub = expire_at.is_some_and(|exp| exp > now);
     let display_name = if !username.trim().is_empty() {
         username.trim().to_string()
