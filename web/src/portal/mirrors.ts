@@ -10,6 +10,7 @@ export const QUARK_CAMPUS_URL = "https://pan.quark.cn/s/b5c7aaddf366";
 
 const QUARK_BY_ROUTE: Record<string, string> = {
   "/downloads/lilyco-link-android.apk": QUARK_LINK_URL,
+  "/downloads/lilyco-link-0.9.11-android-arm64.apk": QUARK_LINK_URL,
   "/downloads/lilyco-link-0.9.10-android-arm64.apk": QUARK_LINK_URL,
   "/downloads/lilyco-link-0.9.9-android-arm64.apk": QUARK_LINK_099_URL,
   "/downloads/lilyco-link-0.9.8-android-arm64.apk": QUARK_LINK_099_URL,
