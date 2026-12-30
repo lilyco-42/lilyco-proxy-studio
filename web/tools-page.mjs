@@ -734,12 +734,12 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
         <div id="curDesktopGuide" class="cur-guide-card">
           <div class="cur-guide-head">
             <div>
-              <strong style="font-size:14.5px">不想折腾 Install.inf 或命令行？用桌面端一键切换本机鼠标</strong>
-              <div style="font-size:12px;color:var(--sub);margin-top:2px">选好主题点一下「一键安装并切换本机鼠标」即刻生效，也支持随时一键还原系统默认指针！</div>
+              <strong style="font-size:14.5px">不想折腾 Install.inf 或命令行？用桌面端一键 OAuth 登录、预览并切换本机鼠标</strong>
+              <div style="font-size:12px;color:var(--sub);margin-top:2px">v0.4.1 已打通 lilyco42.top OAuth 浏览器一键登录、社区皮肤免费试滑预览、微信/支付宝扫码购买（原作者享 5% 积分分成）与一键切系统鼠标！</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn btn-acc" href="${escape(DESKTOP_REL.win_msi_url)}" target="_blank" rel="noreferrer">🪟 下载 Windows 安装包 (.msi · 1.2 MB)</a>
-              <a class="btn btn-acc" href="${escape(DESKTOP_REL.linux_appimage_url)}" target="_blank" rel="noreferrer">🐧 下载 Linux AppImage (.AppImage · 2.6 MB)</a>
+              <a class="btn btn-acc" href="${escape(DESKTOP_REL.win_msi_url)}" target="_blank" rel="noreferrer">🪟 下载 Windows 安装包 (.msi · 2.3 MB)</a>
+              <a class="btn btn-acc" href="${escape(DESKTOP_REL.linux_appimage_url)}" target="_blank" rel="noreferrer">🐧 下载 Linux AppImage (.AppImage · 4.2 MB)</a>
               <a class="btn" href="${escape(DESKTOP_REL.releases_url)}" target="_blank" rel="noreferrer">📦 全部版本 &amp; SHA-256 ↗</a>
             </div>
           </div>
@@ -753,7 +753,7 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
           <div class="cur-guide-pane active" data-guide-pane="win-msi">
             <strong>🪟 Windows 10 / 11 使用 MSI 安装器一键换鼠标（约 30 秒）</strong>
             <ol class="cur-step-list">
-              <li>点击上方 <b>「下载 Windows 安装包 (.msi)」</b>，下载 <code>${escape(DESKTOP_REL.win_msi_name)}</code>（体积仅 1.2 MB，原生 Rust + WebView2 无需额外运行库）。</li>
+              <li>点击上方 <b>「下载 Windows 安装包 (.msi)」</b>，下载 <code>${escape(DESKTOP_REL.win_msi_name)}</code>（体积仅 2.3 MB，原生 Rust + WebView2 无需额外运行库）。</li>
               <li>双击 <code>.msi</code> 按向导完成安装。若 Windows Defender SmartScreen 弹出「已保护你的电脑」，点击 <b>「更多信息」→「仍要运行」</b> 即可（开源项目未购商业签名属正常现象，可在 Releases 核对 SHA-256）。</li>
               <li>从开始菜单打开 <b>Lilyco Cursor Studio</b> → 点击任意内置萌宠皮肤（或上传你自己的宠物透明图）→ 点击顶部橙色按钮 <b>「⚡ 一键安装并切换本机鼠标」</b>，系统会通过 Win32 <code>SystemParametersInfoW</code> 实时切换，无需重启电脑！</li>
               <li><b>随时恢复默认鼠标</b>：在软件顶部点 <b>「↩️ 恢复系统默认」</b>，或打开 <code>控制面板 → 鼠标 → 指针 → 方案</code> 选回「Windows 默认（系统方案）」。</li>
