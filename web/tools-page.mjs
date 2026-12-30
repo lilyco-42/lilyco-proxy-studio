@@ -179,8 +179,10 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 .cur-prompt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .cur-pchip{padding:5px 10px;border-radius:999px;border:1px solid var(--bd);background:var(--surface);color:var(--fg);font-size:12px;font-weight:700;cursor:pointer}
 .cur-pchip:hover{border-color:var(--acc);color:var(--acc)}
-.cur-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 16px;border-radius:16px;border:2px dashed var(--acc);background:linear-gradient(135deg,rgba(234,88,12,.08),var(--muted) 70%);text-align:center;cursor:pointer;transition:.15s;margin-bottom:12px}
-.cur-dropzone.dragover{background:rgba(234,88,12,.16);transform:scale(1.005)}
+.cur-dropzone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 16px;border-radius:16px;border:2px dashed var(--acc);background:linear-gradient(135deg,rgba(234,88,12,.08),var(--muted) 70%);text-align:center;cursor:pointer;transition:.15s;margin-bottom:12px}
+.cur-dropzone.dragover,.cur-ai-studio.dragover{background:rgba(234,88,12,.16);border-color:var(--acc);box-shadow:0 0 0 3px rgba(234,88,12,.22)}
+.cur-file-btn{position:relative;overflow:hidden;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cur-file-overlay{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .cur-up-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0 14px}
 .cur-up-slot{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;border:1px solid var(--bd);background:var(--muted);min-width:0}
 .cur-up-slot img{width:38px;height:38px;border-radius:8px;border:1px solid var(--bd);background:#fff;object-fit:contain;flex-shrink:0}
@@ -579,7 +581,7 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
           <span class="cur-cpill">⏳ 正在探测分布式算力引擎…</span>
         </div>
         <div class="row" style="margin-bottom:8px">
-          <label class="btn" style="cursor:pointer">🖼️ 上传参考图（可选 · 保持角色一致推荐）<input id="curAiRefInput" type="file" accept="image/*" hidden></label>
+          <label class="btn cur-file-btn">🖼️ 上传参考图（支持点击 / 拖拽 / Ctrl+V 粘贴）<input id="curAiRefInput" class="cur-file-overlay" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif,image/*"></label>
           <img id="curAiRefThumb" alt="参考图预览" style="display:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);object-fit:cover;background:#fff">
           <button class="pill-btn" id="curAiRefClearBtn" type="button" style="display:none">清除参考图</button>
           <select id="curAiStyle" aria-label="生成画风">
@@ -622,13 +624,15 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
 
     <!-- VIEW 2: 独立上传 / 发布皮肤页（支持 .zip / .cur / .ani / PNG 一键解析发布！） -->
     <div class="cur-view-pane" data-cur-pane="upload" id="curPaneUpload">
-      <label class="cur-dropzone" id="curPackDropzone">
+      <div class="cur-dropzone" id="curPackDropzone">
         <div style="font-size:30px;line-height:1">📦</div>
-        <strong style="font-size:15px">点击或拖入你的鼠标皮肤文件（自动识别全部槽位与动图！）</strong>
-        <div style="font-size:12.5px;color:var(--sub)">支持 <b>Windows 皮肤包 (.zip)</b>、单文件 <b>.cur / .ani</b>、或 <b>多张透明 PNG 图片</b>（如 <code>Normal.cur</code> / <code>Busy.ani</code> 自动对应 6 槽位）</div>
-        <span class="btn btn-acc" style="pointer-events:none">📂 选择皮肤压缩包 (.zip) / .cur / .ani / PNG</span>
-        <input id="curPackFileInput" type="file" accept=".zip,.cur,.ani,image/*" multiple hidden>
-      </label>
+        <strong style="font-size:15px">点击选择、拖入或 Ctrl+V 粘贴你的鼠标皮肤文件（自动识别 6 槽位与动图！）</strong>
+        <div style="font-size:12.5px;color:var(--sub)">支持 <b>Windows 皮肤包 (.zip)</b>、单文件 <b>.cur / .ani</b>、或 <b>多张透明 PNG / JPG / WebP 图片</b>（如 <code>Normal.cur</code> / <code>Busy.ani</code> 自动对应 6 槽位）</div>
+        <div class="row" style="justify-content:center;margin:4px 0 0">
+          <label class="btn btn-acc cur-file-btn">📦 选择皮肤包 (.zip / .cur / .ani)<input id="curPackFileInput" class="cur-file-overlay" type="file" accept=".zip,.cur,.ani,application/zip,application/octet-stream,*/*" multiple></label>
+          <label class="btn cur-file-btn">🖼️ 直接上传图片 (PNG / JPG / WebP)<input id="curPackImgInput" class="cur-file-overlay" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif,image/*" multiple></label>
+        </div>
+      </div>
       <div id="curPackParseMsg" style="font-size:12.5px;color:var(--sub);margin-bottom:8px"></div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px">
@@ -697,7 +701,7 @@ input[type="text"]:focus,select:focus,textarea:focus{outline:2px solid var(--acc
     <!-- VIEW 4: 手动热区精修 & 10 套官方皮肤 & 桌面端 v0.4.1 -->
     <div class="cur-view-pane" data-cur-pane="studio" id="curPaneStudio">
     <div class="cur-primary-bar">
-      <label class="btn btn-acc" style="cursor:pointer"><span id="curUploadLbl">📷 上传图片到当前槽位（可多选做动图）</span><input id="curFileInput" type="file" accept="image/*" multiple hidden></label>
+      <label class="btn btn-acc cur-file-btn"><span id="curUploadLbl">📷 上传图片到当前槽位（可多选做动图）</span><input id="curFileInput" class="cur-file-overlay" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif,image/*" multiple></label>
       <button class="btn" id="curLoadDemoBtn" type="button">🐱 载入「橘猫」示例</button>
       <button class="btn btn-clear-slot" id="curClearSlotBtn" type="button">清空槽位</button>
       <button class="btn" id="curStudioGoUploadBtn" type="button">📤 发布当前作品赚 5%</button>
@@ -2257,16 +2261,26 @@ function initCursorTool(){
           nextSlots[role] = { frames: [{ img: parsed.cv }], hotX: parsed.hotX, hotY: parsed.hotY, bgTol: 0, delayMs: 260, activeFrame: 0 };
         }
       } else {
-        const blobUrl = URL.createObjectURL(new Blob([it.bytes]));
-        const cv = await curLoadImageToCanvas(blobUrl);
-        URL.revokeObjectURL(blobUrl);
+        const mime = low.endsWith('.jpg') || low.endsWith('.jpeg') ? 'image/jpeg' : (low.endsWith('.webp') ? 'image/webp' : (low.endsWith('.gif') ? 'image/gif' : 'image/png'));
+        const dataUrl = await new Promise((res, rej)=>{
+          const fr = new FileReader();
+          fr.onload = ()=>res(String(fr.result || ''));
+          fr.onerror = ()=>rej(new Error('图片读取失败'));
+          fr.readAsDataURL(new Blob([it.bytes], { type: mime }));
+        });
+        const cv = await curLoadImageToCanvas(dataUrl);
+        let autoTol = 0;
+        try {
+          const probe = curRenderSourceToCanvas(cv, 32, 0).getContext('2d').getImageData(0, 0, 32, 32).data;
+          if(probe[3] > 240) autoTol = CURSOR_STUDIO_CONFIG.meta.auto_bg_tolerance;
+        } catch {}
         const meta = CUR_SLOTS.find(s=>s.role===role) || CUR_SLOTS[0];
-        if(!nextSlots[role]) nextSlots[role] = { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 260, activeFrame: 0 };
+        if(!nextSlots[role]) nextSlots[role] = { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: autoTol, delayMs: 260, activeFrame: 0 };
         nextSlots[role].frames.push({ img: cv });
       }
     }
     const loadedRoles = Object.keys(nextSlots);
-    if(!loadedRoles.length){ msgEl.textContent = '❌ 解析失败，请确认文件为有效的 .zip / .cur / .ani 或透明 PNG'; return; }
+    if(!loadedRoles.length){ msgEl.textContent = '❌ 解析失败，请确认文件为有效的 .zip / .cur / .ani 或图片'; return; }
     for(const meta of CUR_SLOTS){
       curState.slots[meta.role] = nextSlots[meta.role] || { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 260, activeFrame: 0 };
     }
@@ -2274,7 +2288,10 @@ function initCursorTool(){
     curState.activeRole = nextSlots.Arrow ? 'Arrow' : loadedRoles[0];
     if(inferredName){
       const titleInp = document.getElementById('curPubTitle');
-      if(titleInp && !titleInp.value.trim()) titleInp.value = inferredName.slice(0, 40);
+      if(titleInp && (!titleInp.value.trim() || titleInp.dataset.autoFilled === '1')){
+        titleInp.value = inferredName.slice(0, 40);
+        titleInp.dataset.autoFilled = '1';
+      }
       document.getElementById('curThemeName').value = sanitizeAsciiThemeName(inferredName);
     }
     curRenderAll();
@@ -2284,18 +2301,30 @@ function initCursorTool(){
     msgEl.textContent = '✅ 解析成功！已自动载入 ' + loadedRoles.length + ' 个槽位（共 ' + totalFrames + ' 帧，含动图与热区），直接在下方填写信息即可发布赚 5% 积分！';
   }
 
+  const titleInpEl = document.getElementById('curPubTitle');
+  if(titleInpEl) titleInpEl.addEventListener('input', ()=>{ titleInpEl.dataset.autoFilled = '0'; });
+
+  const handlePackPicked = (e)=>{
+    const picked = Array.from(e.target.files || []);
+    e.target.value = '';
+    if(!picked.length) return;
+    void curImportCursorFiles(picked).catch(err=>{
+      document.getElementById('curPackParseMsg').textContent = '❌ ' + (err && err.message ? err.message : String(err));
+    });
+  };
   const packInput = document.getElementById('curPackFileInput');
+  const packImgInput = document.getElementById('curPackImgInput');
   const dropzone = document.getElementById('curPackDropzone');
-  if(packInput){
-    packInput.onchange = (e)=>{ void curImportCursorFiles(e.target.files).catch(err=>{ document.getElementById('curPackParseMsg').textContent = '❌ ' + err.message; }); e.target.value = ''; };
-  }
+  if(packInput) packInput.onchange = handlePackPicked;
+  if(packImgInput) packImgInput.onchange = handlePackPicked;
   if(dropzone){
     dropzone.addEventListener('dragover', (e)=>{ e.preventDefault(); dropzone.classList.add('dragover'); });
     dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('dragover'));
     dropzone.addEventListener('drop', (e)=>{
       e.preventDefault(); dropzone.classList.remove('dragover');
-      if(e.dataTransfer?.files?.length){
-        void curImportCursorFiles(e.dataTransfer.files).catch(err=>{ document.getElementById('curPackParseMsg').textContent = '❌ ' + err.message; });
+      const dropped = Array.from(e.dataTransfer?.files || []);
+      if(dropped.length){
+        void curImportCursorFiles(dropped).catch(err=>{ document.getElementById('curPackParseMsg').textContent = '❌ ' + (err && err.message ? err.message : String(err)); });
       }
     });
   }
@@ -2335,32 +2364,41 @@ function initCursorTool(){
 
   document.getElementById('curFileInput').onchange = async (e)=>{
     const files = Array.from(e.target.files || []);
+    e.target.value = '';
     if(!files.length) return;
     const st = curState.slots[curState.activeRole];
-    for(const f of files){
-      const url = URL.createObjectURL(f);
-      const im = await new Promise((res, rej)=>{
-        const img = new Image();
-        img.onload = ()=>{ URL.revokeObjectURL(url); res(img); };
-        img.onerror = rej;
-        img.src = url;
-      });
-      st.frames.push({ img: im });
-    }
-    st.activeFrame = st.frames.length - 1;
-    // If uploaded image has opaque corners (e.g. white-bg AI output) and bgTol is 0, hint user gently
     try {
-      const probe = curRenderSourceToCanvas(st.frames[0].img, 32, 0).getContext('2d').getImageData(0, 0, 32, 32).data;
-      if(probe[3] > 240 && st.bgTol === 0){
-        st.bgTol = CURSOR_STUDIO_CONFIG.meta.auto_bg_tolerance;
-        document.getElementById('curStatusMsg').textContent = curT('msg_auto_bg');
-      } else {
-        document.getElementById('curStatusMsg').textContent = '✅ +' + files.length + ' (' + curSlotLabel(CUR_SLOTS.find(s=>s.role===curState.activeRole)) + ')';
+      for(const f of files){
+        const dataUrl = await new Promise((res, rej)=>{
+          const fr = new FileReader();
+          fr.onload = ()=>res(String(fr.result || ''));
+          fr.onerror = ()=>rej(new Error('文件读取失败'));
+          fr.readAsDataURL(f);
+        });
+        const im = await new Promise((res, rej)=>{
+          const img = new Image();
+          img.onload = ()=>res(img);
+          img.onerror = ()=>rej(new Error('不支持的图片格式'));
+          img.src = dataUrl;
+        });
+        st.frames.push({ img: im });
       }
-    } catch {}
-    e.target.value = '';
-    curRenderAll();
-    curRestartAnimLoop();
+      st.activeFrame = st.frames.length - 1;
+      try {
+        const probe = curRenderSourceToCanvas(st.frames[0].img, 32, 0).getContext('2d').getImageData(0, 0, 32, 32).data;
+        if(probe[3] > 240 && st.bgTol === 0){
+          st.bgTol = CURSOR_STUDIO_CONFIG.meta.auto_bg_tolerance;
+          document.getElementById('curStatusMsg').textContent = curT('msg_auto_bg');
+        } else {
+          document.getElementById('curStatusMsg').textContent = '✅ +' + files.length + ' (' + curSlotLabel(CUR_SLOTS.find(s=>s.role===curState.activeRole)) + ')';
+        }
+      } catch {}
+      curRenderAll();
+      if(typeof curRenderUploadStrip === 'function') curRenderUploadStrip();
+      curRestartAnimLoop();
+    } catch (err) {
+      document.getElementById('curStatusMsg').textContent = '❌ 上传图片失败：' + (err && err.message ? err.message : String(err));
+    }
   };
 
   document.getElementById('curExportOneBtn').onclick = ()=>{
@@ -2777,12 +2815,23 @@ function initCursorTool(){
   }
 
   let curAiRefB64 = '';
-  document.getElementById('curAiRefInput').onchange = async (e)=>{
-    const file = e.target.files && e.target.files[0];
+  async function curLoadAiRefFile(file){
+    const stEl = document.getElementById('curAiJobStatus');
     if(!file) return;
-    const url = URL.createObjectURL(file);
+    stEl.textContent = '⏳ 正在读取参考图…';
     try {
-      const img = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = url; });
+      const dataUrl = await new Promise((res, rej)=>{
+        const fr = new FileReader();
+        fr.onload = ()=>res(String(fr.result || ''));
+        fr.onerror = ()=>rej(new Error('文件读取失败'));
+        fr.readAsDataURL(file);
+      });
+      const img = await new Promise((res, rej)=>{
+        const i = new Image();
+        i.onload = ()=>res(i);
+        i.onerror = ()=>rej(new Error('不支持的图片格式（请使用 PNG / JPG / WebP）'));
+        i.src = dataUrl;
+      });
       const maxDim = 512;
       const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
       const cv = document.createElement('canvas');
@@ -2793,16 +2842,45 @@ function initCursorTool(){
       const th = document.getElementById('curAiRefThumb');
       th.src = curAiRefB64; th.style.display = 'inline-block';
       document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
-      document.getElementById('curAiJobStatus').textContent = '✅ 参考图已就绪（' + cv.width + '×' + cv.height + '），输入描述即可生成同角色 4 动作鼠标！';
-    } finally {
-      URL.revokeObjectURL(url);
-      e.target.value = '';
+      stEl.textContent = '✅ 参考图已就绪（' + (file.name || '剪贴板图片') + ' · ' + cv.width + '×' + cv.height + '），输入描述即可生成同角色 4 动作鼠标！';
+    } catch (err) {
+      stEl.textContent = '❌ 参考图上传失败：' + (err && err.message ? err.message : String(err));
     }
+  }
+  document.getElementById('curAiRefInput').onchange = (e)=>{
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(file) void curLoadAiRefFile(file);
   };
+  const aiBoxEl = document.getElementById('curAiGenStudio');
+  if(aiBoxEl){
+    aiBoxEl.addEventListener('dragover', (e)=>{ e.preventDefault(); aiBoxEl.classList.add('dragover'); });
+    aiBoxEl.addEventListener('dragleave', ()=>aiBoxEl.classList.remove('dragover'));
+    aiBoxEl.addEventListener('drop', (e)=>{
+      e.preventDefault(); aiBoxEl.classList.remove('dragover');
+      const file = Array.from(e.dataTransfer?.files || []).find(f=>/^image\//i.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name));
+      if(file) void curLoadAiRefFile(file);
+    });
+  }
+  document.addEventListener('paste', (e)=>{
+    const panel = document.getElementById('panel-cursor');
+    if(!panel || !panel.classList.contains('active')) return;
+    const files = Array.from(e.clipboardData?.files || []).filter(f=>/^image\//i.test(f.type));
+    if(!files.length) return;
+    const activePane = document.querySelector('.cur-view-pane.active')?.dataset?.curPane || 'ai';
+    if(activePane === 'ai'){
+      e.preventDefault();
+      void curLoadAiRefFile(files[0]);
+    } else if(activePane === 'upload'){
+      e.preventDefault();
+      void curImportCursorFiles(files).catch(err=>{ document.getElementById('curPackParseMsg').textContent = '❌ ' + (err && err.message ? err.message : String(err)); });
+    }
+  });
   document.getElementById('curAiRefClearBtn').onclick = ()=>{
     curAiRefB64 = '';
     document.getElementById('curAiRefThumb').style.display = 'none';
     document.getElementById('curAiRefClearBtn').style.display = 'none';
+    document.getElementById('curAiJobStatus').textContent = '';
   };
 
   async function curRefreshClusterStatus(){
