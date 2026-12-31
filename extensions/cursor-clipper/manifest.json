@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Lilyco Cursor Clipper — 网页截图一键做动态鼠标皮肤",
+  "short_name": "Lilyco Cursor",
+  "version": "1.0.0",
+  "description": "框选任意网页区域、截取整页，或右键任意角色立绘/三视图，一键送入 Lilyco AI 鼠标皮肤工坊生成 4 动作动态光标！",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://lilyco42.top/*"
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Lilyco 截图做鼠标皮肤",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://lilyco42.top/tools/*"],
+      "js": ["content-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

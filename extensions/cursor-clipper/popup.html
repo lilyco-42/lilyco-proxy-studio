@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:320px;padding:16px;background:#12141b;color:#f4f4f5;font:13.5px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#f97316,#ea580c);display:grid;place-items:center;font-weight:900;color:#fff;font-size:15px}
+  h1{margin:0;font-size:15px;font-weight:800}
+  .sub{font-size:11.5px;color:#a1a1aa}
+  .btn{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#1c202c;color:#fff;font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;transition:.14s}
+  .btn:hover{border-color:#fb923c;background:#232838}
+  .btn.primary{background:linear-gradient(135deg,#ea580c,#f97316);border:none;box-shadow:0 6px 18px rgba(234,88,12,.3)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .sec{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+  .sec-t{font-size:11.5px;font-weight:700;color:#a1a1aa;margin-bottom:7px}
+  .links{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .links a{padding:7px 9px;border-radius:9px;background:#1a1d27;border:1px solid rgba(255,255,255,.08);color:#e4e4e7;text-decoration:none;font-size:12px;font-weight:700;text-align:center}
+  .links a:hover{border-color:#fb923c;color:#fdba74}
+  .tip{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.25);font-size:11.5px;color:#fdba74}
+  #err{font-size:11.5px;color:#fca5a5;margin-top:6px;min-height:14px}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="logo">L</div>
+    <div>
+      <h1>Lilyco 截图做鼠标皮肤</h1>
+      <div class="sub">框选角色立绘 / 三视图 → AI 自动出 4 动作</div>
+    </div>
+  </div>
+
+  <button class="btn primary" id="btnRegion" type="button">✂️ 框选当前网页区域 → 生成皮肤</button>
+  <button class="btn" id="btnFull" type="button">📸 截取当前整页画面 → 生成皮肤</button>
+  <div id="err"></div>
+
+  <div class="sec">
+    <div class="sec-t">找高清角色立绘 / 三视图常用站点：</div>
+    <div class="links">
+      <a href="https://zh.moegirl.org.cn/" target="_blank">萌娘百科 ↗</a>
+      <a href="https://safebooru.org/index.php?page=post&s=list&tags=reference_sheet" target="_blank">Safebooru 三视图 ↗</a>
+      <a href="https://bgm.tv/" target="_blank">Bangumi 番组 ↗</a>
+      <a href="https://lilyco42.top/tools/?tool=cursor&view=ai" target="_blank">打开 Lilyco 工坊 ↗</a>
+    </div>
+  </div>
+
+  <div class="tip">小技巧：看到喜欢的立绘无需下载！直接对图片 <b>右键 → 用 Lilyco 把这张图做成动态鼠标皮肤</b> 即可自动填入参考图。</div>
+  <script src="popup.js"></script>
+</body>
+</html>
