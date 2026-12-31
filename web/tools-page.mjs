@@ -1583,7 +1583,7 @@ function initCursorTool(){
   }
 
   function curSetCursorView(view){
-    const allowed = ['market', 'ai', 'upload', 'studio'];
+    const allowed = ['market', 'ai', 'mine', 'upload', 'studio'];
     const target = allowed.includes(view) ? view : 'market';
     document.querySelectorAll('#curHeroNav .cur-hero-tab').forEach(btn=>{
       const on = btn.dataset.curView === target;
@@ -1595,6 +1595,7 @@ function initCursorTool(){
     });
     if(target === 'upload') curRenderUploadStrip();
     if(target === 'market' && typeof curLoadCommunityMarket === 'function') void curLoadCommunityMarket();
+    if(target === 'mine' && typeof curLoadMyVault === 'function') void curLoadMyVault();
     try {
       const u = new URL(location.href);
       if(u.searchParams.get('tool') === 'cursor'){
@@ -1619,11 +1620,17 @@ function initCursorTool(){
   };
   wireJump('curAiGoUploadBtn', 'upload');
   wireJump('curAiGoStudioBtn', 'studio');
+  wireJump('curAiOpenMineBtn', 'mine');
+  wireJump('curMyJobsNewAiBtn', 'ai');
+  wireJump('curMyOwnedGoMarketBtn', 'market');
+  wireJump('curMyOwnedGoUploadBtn', 'upload');
   wireJump('curJumpUploadFromAi', 'upload');
   wireJump('curUploadGoStudioBtn', 'studio');
   wireJump('curUploadGoAiBtn', 'ai');
   wireJump('curMarketGoUploadBtn', 'upload');
   wireJump('curStudioGoUploadBtn', 'upload');
+  const aiDoneWinBtn = document.getElementById('curAiDoneWinBtn');
+  if(aiDoneWinBtn) aiDoneWinBtn.onclick = ()=>document.getElementById('curExportZipBtn')?.click();
 
   // Pure-JS .zip / .cur / .ani / PNG Pack Importer for the Upload & Publish Page
   async function curInflateRaw(u8){
@@ -1827,6 +1834,7 @@ function initCursorTool(){
     }
     curRenderAll();
     curRenderUploadStrip();
+    if(typeof curSaveToLocalVault === 'function') curSaveToLocalVault(inferredName || '本地导入皮肤', '本机导入');
     curRestartAnimLoop();
     const totalFrames = loadedRoles.reduce((acc, r)=>acc + curState.slots[r].frames.length, 0);
     msgEl.textContent = '✅ 解析成功！已自动载入 ' + loadedRoles.length + ' 个槽位（共 ' + totalFrames + ' 帧，含动图与热区），直接在下方填写信息即可发布赚 5% 积分！';
@@ -1979,8 +1987,11 @@ function initCursorTool(){
     entries.push({ name: 'Install.inf', data: te.encode(infText) });
     entries.push({ name: '使用说明.txt', data: te.encode(readmeText) });
     const zipBytes = buildStoreZip(entries);
-    curDownloadBytes(zipBytes, safeTheme + '_Windows_CursorPack.zip', 'application/zip');
+    const zipName = safeTheme + '_Windows_CursorPack.zip';
+    curDownloadBytes(zipBytes, zipName, 'application/zip');
+    if(curUserUploaded && typeof curSaveToLocalVault === 'function') curSaveToLocalVault(safeTheme, '已导出');
     document.getElementById('curStatusMsg').textContent = '🎉 已打包 Windows 主题：' + Object.keys(roleMap).length + ' 个光标 + Install.inf（' + (zipBytes.length/1024).toFixed(1) + ' KB）';
+    if(typeof window.curOpenInstallGuide === 'function') window.curOpenInstallGuide('win', zipName, true);
   };
 
   document.getElementById('curExportLinuxBtn').onclick = async ()=>{
@@ -2020,11 +2031,15 @@ function initCursorTool(){
       writer.close();
       const gzBuf = await new Response(cs.readable).arrayBuffer();
       const gzBytes = new Uint8Array(gzBuf);
-      curDownloadBytes(gzBytes, safeTheme + '_Linux_Xcursor.tar.gz', 'application/gzip');
+      const gzName = safeTheme + '_Linux_Xcursor.tar.gz';
+      curDownloadBytes(gzBytes, gzName, 'application/gzip');
       document.getElementById('curStatusMsg').textContent = '🐧 已导出 Linux Xcursor 主题包（' + count + ' 槽位含多帧动图与软链接，' + (gzBytes.length/1024).toFixed(1) + ' KB）';
+      if(typeof window.curOpenInstallGuide === 'function') window.curOpenInstallGuide('linux', gzName, true);
     } else {
-      curDownloadBytes(tarBytes, safeTheme + '_Linux_Xcursor.tar', 'application/x-tar');
+      const tarName = safeTheme + '_Linux_Xcursor.tar';
+      curDownloadBytes(tarBytes, tarName, 'application/x-tar');
       document.getElementById('curStatusMsg').textContent = '🐧 已导出 Linux Xcursor 主题包 (.tar，' + (tarBytes.length/1024).toFixed(1) + ' KB）';
+      if(typeof window.curOpenInstallGuide === 'function') window.curOpenInstallGuide('linux', tarName, true);
     }
   };
 
@@ -2508,7 +2523,8 @@ function initCursorTool(){
         return;
       }
       const tierBadge = d.tier === 'vip' ? '⚡ VIP 优先插队通道' : '📋 标准队列';
-      stEl.textContent = tierBadge + ' · 已入队（第 ' + d.queue_position + ' 位，消耗 ' + d.cost_points + ' 积分），等待分布式引擎接单…';
+      stEl.textContent = tierBadge + ' · 已入队（第 ' + d.queue_position + ' 位，消耗 ' + d.cost_points + ' 积分），已自动记入「我的皮肤」，可放心切换页面…';
+      void curLoadMyVault();
 
       for(let i = 0; i < 65; i++){
         await new Promise(res=>setTimeout(res, 2500));
@@ -2519,23 +2535,29 @@ function initCursorTool(){
         const pd = await pr.json().catch(()=>({}));
         if(!pr.ok || !pd.ok) continue;
         if(pd.status === 'queued'){
-          stEl.textContent = tierBadge + ' · 排队第 ' + pd.queue_position + ' 位，即将分配至分布式算力引擎…';
+          stEl.textContent = tierBadge + ' · 排队第 ' + pd.queue_position + ' 位，即将分配至算力引擎…';
         } else if(pd.status === 'running'){
-          stEl.textContent = '⚙️ 算力引擎 ' + (pd.worker_node || 'distributed-worker') + ' 正在并行生成 4 动作 + 自动抠图校准热区（约 25–45 秒）…';
+          stEl.textContent = '⚙️ 正在并行生成 4 动作 + 自动抠图校准热区（约 25–45 秒）…';
         } else if(pd.status === 'completed' && pd.result && pd.result.slots){
+          const shortTitle = prompt.slice(0, 20) || 'AI 定制皮肤';
           await curApplyGeneratedSlots(pd.result.slots, 'LilycoAI_' + Date.now().toString(36).slice(-4));
-          stEl.textContent = '🎉 生成完成（执行引擎：' + (pd.worker_node || 'serverless') + '，耗时 ' + ((pd.result.duration_ms||0)/1000).toFixed(1) + 's）！已载入工作台，点击下方按钮即可立即上传发布赚 5% 积分或精修导出！';
-          document.getElementById('curPubTitle').value = prompt.slice(0, 20);
+          if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(shortTitle);
+          curSaveToLocalVault(shortTitle, 'AI 生成');
+          stEl.textContent = '🎉 生成完成（耗时 ' + ((pd.result.duration_ms||0)/1000).toFixed(1) + 's）！已载入顶部桌面试滑并同步保存至「我的皮肤」。';
+          document.getElementById('curPubTitle').value = shortTitle;
           const after = document.getElementById('curAiAfterActions');
-          if(after) after.style.display = 'flex';
+          if(after){ after.classList.add('show'); after.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
           void curRefreshClusterStatus();
+          void curLoadMyVault();
           return;
         } else if(pd.status === 'failed'){
           stEl.textContent = '❌ ' + (pd.error || '生成失败，消耗积分已自动全额退回');
+          void curLoadMyVault();
           return;
         }
       }
-      stEl.textContent = '⏳ 生成耗时较长，请稍后刷新或重试。';
+      stEl.textContent = '⏳ 生成耗时较长，任务仍在云端运行，请到「我的皮肤」查看最新结果。';
+      void curLoadMyVault();
     } catch (err) {
       stEl.textContent = '❌ 网络异常：' + err.message;
     } finally {
@@ -2694,6 +2716,260 @@ function initCursorTool(){
     }
   }
 
+  // === My Skins Vault: Cloud AI History + Purchased/Published + Local Backup ===
+  const CUR_LOCAL_VAULT_KEY = 'lyco.cursor.local_vault_v1';
+  let curVaultPollTimer = null;
+
+  function curReadLocalVault(){
+    try {
+      const arr = JSON.parse(localStorage.getItem(CUR_LOCAL_VAULT_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function curSaveToLocalVault(title, source){
+    try {
+      const arrow = curState.slots.Arrow;
+      if(!arrow || !arrow.frames || !arrow.frames.length) return;
+      const slots = {};
+      for(const meta of CUR_SLOTS){
+        const s = curState.slots[meta.role];
+        if(!s || !s.frames || !s.frames.length) continue;
+        slots[meta.role] = {
+          frames_b64: s.frames.slice(0, 2).map(fr => curRenderSourceToCanvas(fr.img, 48, s.bgTol).toDataURL('image/png').replace(/^data:image\/png;base64,/, '')),
+          hotX: s.hotX, hotY: s.hotY, delayMs: s.delayMs,
+        };
+      }
+      const list = curReadLocalVault().filter(x => x.title !== title);
+      list.unshift({
+        id: 'loc_' + Date.now().toString(36),
+        title: String(title || '我的鼠标皮肤').slice(0, 36),
+        source: source || '本机保存',
+        savedAt: Date.now(),
+        preview: slots.Arrow.frames_b64[0],
+        slots,
+      });
+      while(list.length > 6) list.pop();
+      for(let tries = 0; tries < 4; tries++){
+        try { localStorage.setItem(CUR_LOCAL_VAULT_KEY, JSON.stringify(list)); break; }
+        catch { list.pop(); }
+      }
+      curRenderLocalVault();
+    } catch {}
+  }
+
+  function curFmtTime(tsSecOrMs){
+    const d = new Date(tsSecOrMs > 1e12 ? tsSecOrMs : tsSecOrMs * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function curUpdateVaultBadges(count){
+    const txt = count > 0 ? String(count) : '';
+    const b1 = document.getElementById('curHeroVaultBadge');
+    const b2 = document.getElementById('curTabVaultBadge');
+    if(b1) b1.textContent = txt;
+    if(b2) b2.textContent = txt;
+  }
+
+  function curRenderLocalVault(){
+    const grid = document.getElementById('curLocalVaultGrid');
+    if(!grid) return;
+    const list = curReadLocalVault();
+    if(!list.length){
+      grid.innerHTML = '<div class="cur-vault-empty" style="grid-column:1/-1"><span style="font-size:12.5px;color:var(--sub)">当前浏览器暂无本地暂存作品；AI 生成、导入皮肤包或下载后会自动在这里留底。</span></div>';
+      return;
+    }
+    grid.innerHTML = '';
+    for(const item of list){
+      const card = document.createElement('div');
+      card.className = 'cur-vault-card';
+      const src = item.preview.startsWith('data:') ? item.preview : ('data:image/png;base64,' + item.preview);
+      card.innerHTML =
+        '<div class="cur-vault-head">' +
+          '<div class="cur-vault-thumb cur-checker"><img src="' + src + '" alt=""></div>' +
+          '<div class="cur-vault-info"><b></b><div class="cur-vault-meta"><span class="cur-st-pill done"></span><span>' + curFmtTime(item.savedAt) + '</span></div></div>' +
+        '</div>' +
+        '<div class="cur-vault-acts">' +
+          '<button type="button" class="v-try">去桌面试滑</button>' +
+          '<button type="button" class="primary v-win">导出 Win</button>' +
+          '<button type="button" class="v-pub">上架赚 5%</button>' +
+        '</div>';
+      card.querySelector('b').textContent = item.title;
+      card.querySelector('.cur-st-pill').textContent = item.source;
+      card.querySelector('.v-try').onclick = async ()=>{
+        await curApplyGeneratedSlots(item.slots, item.title);
+        if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(item.title);
+        document.getElementById('curHeroPlayground')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      card.querySelector('.v-win').onclick = async ()=>{
+        await curApplyGeneratedSlots(item.slots, item.title);
+        if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(item.title);
+        document.getElementById('curExportZipBtn')?.click();
+      };
+      card.querySelector('.v-pub').onclick = async ()=>{
+        await curApplyGeneratedSlots(item.slots, item.title);
+        document.getElementById('curPubTitle').value = item.title;
+        curSetCursorView('upload');
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  async function curFetchAndLoadJob(jobId, promptTitle, afterAction){
+    const pr = await fetch('/api/v1/cursors/jobs/' + encodeURIComponent(jobId), { credentials: 'include', headers: curAuthHeaders() });
+    const pd = await pr.json().catch(()=>({}));
+    if(!pr.ok || !pd.ok || !pd.result || !pd.result.slots){
+      document.getElementById('curStatusMsg').textContent = '❌ 载入该生成记录失败，请稍后重试';
+      return;
+    }
+    const label = (promptTitle || 'AI皮肤').slice(0, 24);
+    await curApplyGeneratedSlots(pd.result.slots, 'LilycoAI_' + jobId.slice(-5));
+    if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(label);
+    curSaveToLocalVault(label, 'AI 生成');
+    if(afterAction === 'try'){
+      document.getElementById('curHeroPlayground')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if(afterAction === 'win'){
+      document.getElementById('curExportZipBtn')?.click();
+    } else if(afterAction === 'linux'){
+      document.getElementById('curExportLinuxBtn')?.click();
+    } else if(afterAction === 'publish'){
+      document.getElementById('curPubTitle').value = label;
+      curSetCursorView('upload');
+      document.getElementById('curHeroNav')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  async function curLoadMyVault(){
+    curRenderLocalVault();
+    const jobsGrid = document.getElementById('curMyJobsGrid');
+    const ownedGrid = document.getElementById('curMyOwnedGrid');
+    if(!jobsGrid || !ownedGrid) return;
+    let totalCount = curReadLocalVault().length;
+    let hasActiveJob = false;
+
+    try {
+      const jr = await fetch('/api/v1/cursors/jobs', { credentials: 'include', headers: curAuthHeaders() });
+      if(jr.status === 401){
+        jobsGrid.innerHTML =
+          '<div class="cur-vault-empty" style="grid-column:1/-1">' +
+            '<div><b style="font-size:14px">登录后同步查看你的云端 AI 生成记录</b><div style="font-size:12px;color:var(--sub);margin-top:3px">每次 AI 生成的 4 动作鼠标皮肤都会绑定到账号永久保存，换电脑或刷新页面都能找回。</div></div>' +
+            '<a class="cur-btn-primary" href="/#/login?redirect=%2Ftools%2F%3Ftool%3Dcursor%26view%3Dmine" style="min-height:38px;padding:7px 14px;font-size:13px">登录查看我的生成 →</a>' +
+          '</div>';
+      } else {
+        const jd = await jr.json().catch(()=>({}));
+        const jobs = (jd && jd.ok && Array.isArray(jd.jobs)) ? jd.jobs : [];
+        totalCount += jobs.filter(j => j.status === 'completed' || j.status === 'running' || j.status === 'queued').length;
+        if(!jobs.length){
+          jobsGrid.innerHTML =
+            '<div class="cur-vault-empty" style="grid-column:1/-1">' +
+              '<div><b style="font-size:13.5px">还没有 AI 生成记录</b><div style="font-size:12px;color:var(--sub);margin-top:2px">传一张宠物照或喜欢的角色图，约 35 秒自动生成 4 动作动态鼠标并永久存到这里！</div></div>' +
+              '<button class="cur-btn-primary" type="button" id="curEmptyGoAiBtn" style="min-height:38px;padding:7px 14px;font-size:13px">立即去 AI 定制一套 →</button>' +
+            '</div>';
+          document.getElementById('curEmptyGoAiBtn')?.addEventListener('click', ()=>curSetCursorView('ai'));
+        } else {
+          jobsGrid.innerHTML = '';
+          for(const j of jobs){
+            if(j.status === 'queued' || j.status === 'running') hasActiveJob = true;
+            const card = document.createElement('div');
+            card.className = 'cur-vault-card';
+            const stCls = j.status === 'completed' ? 'done' : (j.status === 'failed' ? 'fail' : 'run');
+            const stTxt = j.status === 'completed' ? ('已完成 · ' + (j.slots_count || 4) + ' 动作')
+              : (j.status === 'running' ? '正在生成中…' : (j.status === 'queued' ? ('排队第 ' + j.queue_position + ' 位') : '失败已退积分'));
+            const prevHtml = j.preview_arrow_b64
+              ? ('<img src="' + (j.preview_arrow_b64.startsWith('data:') ? j.preview_arrow_b64 : ('data:image/png;base64,' + j.preview_arrow_b64)) + '" alt="">')
+              : '<span style="font-size:11px;font-weight:800;color:var(--sub)">' + (j.status === 'failed' ? '已退款' : 'AI') + '</span>';
+            card.innerHTML =
+              '<div class="cur-vault-head">' +
+                '<div class="cur-vault-thumb cur-checker">' + prevHtml + '</div>' +
+                '<div class="cur-vault-info"><b></b><div class="cur-vault-meta"><span class="cur-st-pill ' + stCls + '">' + stTxt + '</span><span>' + curFmtTime(j.created_at) + '</span><span>' + j.cost_points + ' 积分</span></div></div>' +
+              '</div>' +
+              '<div class="cur-vault-acts"></div>';
+            card.querySelector('b').textContent = j.prompt || 'AI 定制鼠标皮肤';
+            const acts = card.querySelector('.cur-vault-acts');
+            if(j.status === 'completed'){
+              acts.innerHTML = '<button type="button" class="v-try">去桌面试滑</button><button type="button" class="primary v-win">Win .zip</button><button type="button" class="v-lin">Linux</button><button type="button" class="v-pub">上架赚 5%</button>';
+              acts.querySelector('.v-try').onclick = ()=>void curFetchAndLoadJob(j.job_id, j.prompt, 'try');
+              acts.querySelector('.v-win').onclick = ()=>void curFetchAndLoadJob(j.job_id, j.prompt, 'win');
+              acts.querySelector('.v-lin').onclick = ()=>void curFetchAndLoadJob(j.job_id, j.prompt, 'linux');
+              acts.querySelector('.v-pub').onclick = ()=>void curFetchAndLoadJob(j.job_id, j.prompt, 'publish');
+            } else if(j.status === 'failed'){
+              acts.innerHTML = '<span style="font-size:11.5px;color:var(--sub);flex:1 1 100%;margin-bottom:4px"></span><button type="button" class="primary v-retry">带原描述重新生成</button>';
+              acts.querySelector('span').textContent = j.error || '生成异常，消耗积分已自动全额退回';
+              acts.querySelector('.v-retry').onclick = ()=>{
+                const inp = document.getElementById('curAiPrompt');
+                if(inp) inp.value = j.prompt || '';
+                curSetCursorView('ai');
+              };
+            } else {
+              acts.innerHTML = '<span style="font-size:12px;color:var(--sub)">云端算力正在处理中，页面每 4 秒自动刷新状态…</span>';
+            }
+            jobsGrid.appendChild(card);
+          }
+        }
+      }
+    } catch {
+      jobsGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub)">暂未连接到云端生成记录，点击右上角「刷新记录」重试。</div>';
+    }
+
+    try {
+      const mr = await fetch('/api/v1/cursors/market?sort=owned', { credentials: 'include', headers: curAuthHeaders() });
+      const md = await mr.json().catch(()=>({}));
+      const owned = (mr.ok && md && md.ok && Array.isArray(md.themes)) ? md.themes : [];
+      totalCount += owned.length;
+      if(!owned.length){
+        ownedGrid.innerHTML =
+          '<div class="cur-vault-empty" style="grid-column:1/-1">' +
+            '<span style="font-size:12.5px;color:var(--sub)">暂无已购或已发布的社区皮肤。去「皮肤商店」挑一套或把你的作品上架赚 5% 积分！</span>' +
+          '</div>';
+      } else {
+        ownedGrid.innerHTML = '';
+        for(const item of owned){
+          const card = document.createElement('div');
+          card.className = 'cur-vault-card';
+          const src = item.preview_arrow_b64.startsWith('data:') ? item.preview_arrow_b64 : ('data:image/png;base64,' + item.preview_arrow_b64);
+          const roleTag = item.is_mine ? ('我发布 · ' + item.downloads_count + '次下载 · 赚 +' + item.royalty_earned_points) : '已拥有 · 永久免费重下';
+          card.innerHTML =
+            '<div class="cur-vault-head">' +
+              '<div class="cur-vault-thumb cur-checker"><img src="' + src + '" alt=""></div>' +
+              '<div class="cur-vault-info"><b></b><div class="cur-vault-meta"><span class="cur-st-pill done">' + roleTag + '</span><span>@' + item.author_name + '</span></div></div>' +
+            '</div>' +
+            '<div class="cur-vault-acts">' +
+              '<button type="button" class="v-try">去桌面试滑</button>' +
+              '<button type="button" class="primary v-win">免费重下 Win</button>' +
+              '<button type="button" class="v-lin">免费重下 Linux</button>' +
+            '</div>';
+          card.querySelector('b').textContent = item.title;
+          const loadOwned = async (mode)=>{
+            const dr = await fetch('/api/v1/cursors/market/' + encodeURIComponent(item.id) + '/download', { method: 'POST', credentials: 'include', headers: curAuthHeaders() });
+            const dd = await dr.json().catch(()=>({}));
+            if(!dr.ok || !dd.ok || !dd.slots) return;
+            await curApplyGeneratedSlots(dd.slots, item.title);
+            if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(item.title);
+            if(mode === 'try') document.getElementById('curHeroPlayground')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            else if(mode === 'win') document.getElementById('curExportZipBtn')?.click();
+            else if(mode === 'linux') document.getElementById('curExportLinuxBtn')?.click();
+          };
+          card.querySelector('.v-try').onclick = ()=>void loadOwned('try');
+          card.querySelector('.v-win').onclick = ()=>void loadOwned('win');
+          card.querySelector('.v-lin').onclick = ()=>void loadOwned('linux');
+          ownedGrid.appendChild(card);
+        }
+      }
+    } catch {
+      ownedGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub)">暂未加载已购皮肤。</div>';
+    }
+
+    curUpdateVaultBadges(totalCount);
+    if(curVaultPollTimer){ clearTimeout(curVaultPollTimer); curVaultPollTimer = null; }
+    if(hasActiveJob){
+      curVaultPollTimer = setTimeout(()=>{
+        const p = document.getElementById('panel-cursor');
+        if(p && p.classList.contains('active')) void curLoadMyVault();
+      }, 4500);
+    }
+  }
+
+  document.getElementById('curMyJobsRefreshBtn')?.addEventListener('click', ()=>{ void curLoadMyVault(); });
   document.querySelectorAll('#curUgcTabs .cur-cat-btn').forEach(btn=>{
     btn.onclick = ()=>{
       document.querySelectorAll('#curUgcTabs .cur-cat-btn').forEach(b=>b.classList.remove('active'));
@@ -2706,6 +2982,7 @@ function initCursorTool(){
   document.getElementById('curUgcSearch').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') void curLoadCommunityMarket(); });
   void curRefreshClusterStatus();
   void curLoadCommunityMarket();
+  void curLoadMyVault();
 }
 
 // Deep link ?tool=...

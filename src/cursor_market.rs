@@ -487,7 +487,8 @@ pub(crate) fn ensure_tables(store: &Store) -> Result<(), StoreError> {
         );
         CREATE INDEX IF NOT EXISTS idx_cursor_market_hot ON cursor_market_themes(status, downloads_count DESC, created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_cursor_market_author ON cursor_market_themes(author_user_id, created_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_cursor_jobs_queue ON cursor_gen_jobs(status, priority DESC, created_at ASC);",
+        CREATE INDEX IF NOT EXISTS idx_cursor_jobs_queue ON cursor_gen_jobs(status, priority DESC, created_at ASC);
+        CREATE INDEX IF NOT EXISTS idx_cursor_jobs_user ON cursor_gen_jobs(user_id, created_at DESC);",
     )?;
     Ok(())
 }
@@ -542,6 +543,29 @@ pub(crate) struct GenJobResponse {
     pub worker_node: Option<String>,
     pub result: Option<serde_json::Value>,
     pub error: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct MyGenJobSummary {
+    pub job_id: String,
+    pub prompt: String,
+    pub style: String,
+    pub status: String,
+    pub tier: String,
+    pub queue_position: i64,
+    pub cost_points: i64,
+    pub worker_node: Option<String>,
+    pub error: Option<String>,
+    pub preview_arrow_b64: Option<String>,
+    pub slots_count: usize,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct MyGenJobsResponse {
+    pub ok: bool,
+    pub jobs: Vec<MyGenJobSummary>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -1097,6 +1121,115 @@ struct JobRow {
     created_at: i64,
 }
 
+fn extract_job_preview(result_json: Option<&str>) -> (Option<String>, usize) {
+    let Some(raw) = result_json else {
+        return (None, 0);
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return (None, 0);
+    };
+    let Some(slots) = val.get("slots").and_then(|s| s.as_object()) else {
+        return (None, 0);
+    };
+    let slots_count = slots.len();
+    let pick_first = |slot: &serde_json::Value| -> Option<String> {
+        for key in ["frames_b64", "frames"] {
+            if let Some(s) = slot
+                .get(key)
+                .and_then(|a| a.as_array())
+                .and_then(|a| a.first())
+                .and_then(|v| v.as_str())
+            {
+                if !s.is_empty() {
+                    return Some(s.to_string());
+                }
+            }
+        }
+        None
+    };
+    let preview = slots
+        .get("Arrow")
+        .and_then(pick_first)
+        .or_else(|| slots.values().find_map(pick_first));
+    (preview, slots_count)
+}
+
+async fn get_my_gen_jobs(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<MyGenJobsResponse>, MarketError> {
+    ensure_tables(&st.store)?;
+    let user = resolve_optional_user(&st.store, &headers)?.ok_or(MarketError::Unauthorized)?;
+    let conn = st.store.lock_conn()?;
+    let mut stmt = conn.prepare(
+        "SELECT job_id, prompt, style, status, tier, priority, cost_points, worker_node, result_json, error_msg, created_at, updated_at
+         FROM cursor_gen_jobs
+         WHERE user_id = ?1
+         ORDER BY created_at DESC
+         LIMIT 30",
+    )?;
+    let rows = stmt.query_map([user.id], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+            r.get::<_, String>(4)?,
+            r.get::<_, i64>(5)?,
+            r.get::<_, i64>(6)?,
+            r.get::<_, Option<String>>(7)?,
+            r.get::<_, Option<String>>(8)?,
+            r.get::<_, Option<String>>(9)?,
+            r.get::<_, i64>(10)?,
+            r.get::<_, i64>(11)?,
+        ))
+    })?;
+    let mut jobs = Vec::new();
+    for item in rows {
+        let (
+            job_id,
+            prompt,
+            style,
+            status,
+            tier,
+            priority,
+            cost_points,
+            worker_node,
+            result_json,
+            error,
+            created_at,
+            updated_at,
+        ) = item?;
+        let queue_position = if status == "queued" {
+            conn.query_row(
+                "SELECT COUNT(*) FROM cursor_gen_jobs
+                 WHERE status = 'queued' AND (priority > ?1 OR (priority = ?1 AND created_at <= ?2))",
+                params![priority, created_at],
+                |r| r.get(0),
+            )?
+        } else {
+            0
+        };
+        let (preview_arrow_b64, slots_count) = extract_job_preview(result_json.as_deref());
+        jobs.push(MyGenJobSummary {
+            job_id,
+            prompt,
+            style,
+            status,
+            tier,
+            queue_position,
+            cost_points,
+            worker_node,
+            error,
+            preview_arrow_b64,
+            slots_count,
+            created_at,
+            updated_at,
+        });
+    }
+    Ok(Json(MyGenJobsResponse { ok: true, jobs }))
+}
+
 async fn get_gen_job(
     State(st): State<AppState>,
     headers: HeaderMap,
@@ -1253,12 +1386,13 @@ async fn get_market_list(
     let order_sql = match sort {
         "new" => "t.created_at DESC",
         "free" => "t.downloads_count DESC, t.created_at DESC",
-        "mine" => "t.created_at DESC",
+        "mine" | "owned" => "t.created_at DESC",
         _ => "t.downloads_count DESC, t.created_at DESC",
     };
     let where_sql = match sort {
         "free" => "t.status = 'published' AND t.price_points = 0",
         "mine" => "t.status = 'published' AND t.author_user_id = ?1",
+        "owned" => "t.status = 'published' AND (?1 > 0) AND (t.author_user_id = ?1 OR EXISTS(SELECT 1 FROM cursor_market_downloads d WHERE d.theme_id = t.id AND d.buyer_user_id = ?1))",
         _ => "t.status = 'published'",
     };
     let sql = format!(
@@ -1455,7 +1589,10 @@ async fn post_download_theme(
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/cursors/workers/status", get(get_workers_status))
-        .route("/api/v1/cursors/jobs", post(post_create_gen_job))
+        .route(
+            "/api/v1/cursors/jobs",
+            get(get_my_gen_jobs).post(post_create_gen_job),
+        )
         .route("/api/v1/cursors/jobs/{job_id}", get(get_gen_job))
         .route("/api/v1/cursors/market", get(get_market_list))
         .route("/api/v1/cursors/market/publish", post(post_publish_theme))
@@ -1632,6 +1769,63 @@ mod tests {
             .expect("pop2")
             .expect("some2");
         assert_eq!(second.job_id, "job_std_1");
+    }
+
+    #[tokio::test]
+    async fn my_gen_jobs_returns_only_own_jobs_with_arrow_preview() {
+        let (state, app) = test_app();
+        let (alice_id, alice_tok) = seed_user(&state.store, "alice", "alice@test.dev", 50);
+        let (bob_id, _) = seed_user(&state.store, "bob", "bob@test.dev", 50);
+        {
+            let conn = state.store.lock_conn().expect("lock");
+            conn.execute(
+                "INSERT INTO cursor_gen_jobs (job_id, user_id, tier, priority, prompt, style, cost_points, status, result_json, created_at, updated_at)
+                 VALUES ('job_alice_1', ?1, 'vip', 100, '粉发少女', 'chibi_sticker', 5, 'completed',
+                         '{\"slots\":{\"Arrow\":{\"frames_b64\":[\"iVBORw0KGgo=\"]},\"Wait\":{\"frames_b64\":[\"a\",\"b\"]}}}', 2000, 2040)",
+                [alice_id],
+            )
+            .expect("alice job");
+            conn.execute(
+                "INSERT INTO cursor_gen_jobs (job_id, user_id, tier, priority, prompt, style, cost_points, status, created_at, updated_at)
+                 VALUES ('job_bob_1', ?1, 'standard', 10, 'secret bob', 'pixel_16bit', 10, 'queued', 2010, 2010)",
+                [bob_id],
+            )
+            .expect("bob job");
+        }
+        // Anonymous gets 401
+        let anon = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/cursors/jobs")
+                    .body(Body::empty())
+                    .expect("req"),
+            )
+            .await
+            .expect("resp");
+        assert_eq!(anon.status(), StatusCode::UNAUTHORIZED);
+
+        // Alice sees only her own job + extracted Arrow preview
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/cursors/jobs")
+                    .header("authorization", format!("Bearer {alice_tok}"))
+                    .body(Body::empty())
+                    .expect("req"),
+            )
+            .await
+            .expect("resp");
+        assert_eq!(resp.status(), StatusCode::OK);
+        let body: serde_json::Value =
+            serde_json::from_slice(&resp.into_body().collect().await.expect("b").to_bytes())
+                .expect("j");
+        let jobs = body["jobs"].as_array().expect("jobs arr");
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0]["job_id"], "job_alice_1");
+        assert_eq!(jobs[0]["preview_arrow_b64"], "iVBORw0KGgo=");
+        assert_eq!(jobs[0]["slots_count"], 2);
     }
 
     #[test]
