@@ -2657,10 +2657,12 @@ function initCursorTool(){
   };
 
   let curUgcSort = 'hot';
+  let curUgcSeries = '';
   async function curLoadCommunityMarket(){
     const grid = document.getElementById('curUgcGrid');
     if(!grid) return;
-    const q = (document.getElementById('curUgcSearch')?.value || '').trim();
+    const rawQ = (document.getElementById('curUgcSearch')?.value || '').trim();
+    const q = rawQ || curUgcSeries;
     try {
       const url = '/api/v1/cursors/market?sort=' + encodeURIComponent(curUgcSort) + (q ? ('&q=' + encodeURIComponent(q)) : '');
       const r = await fetch(url, { credentials: 'include', headers: curAuthHeaders() });
@@ -3006,6 +3008,16 @@ function initCursorTool(){
       document.querySelectorAll('#curUgcTabs .cur-cat-btn').forEach(b=>b.classList.remove('active'));
       btn.classList.add('active');
       curUgcSort = btn.dataset.ugcSort || 'hot';
+      void curLoadCommunityMarket();
+    };
+  });
+  document.querySelectorAll('#curUgcSeriesBar .cur-cat-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('#curUgcSeriesBar .cur-cat-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      curUgcSeries = btn.dataset.ugcSeries || '';
+      const sinp = document.getElementById('curUgcSearch');
+      if(sinp && curUgcSeries) sinp.value = '';
       void curLoadCommunityMarket();
     };
   });
