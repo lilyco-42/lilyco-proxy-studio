@@ -17,6 +17,9 @@ const SVG = {
   arrowRight: `<svg class="cur-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
   package: `<svg class="cur-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
   crown: `<svg class="cur-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>`,
+  folder: `<svg class="cur-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`,
+  book: `<svg class="cur-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>`,
+  checkCircle: `<svg class="cur-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>`,
 };
 
 export function getCursorStudioCss() {
@@ -251,10 +254,88 @@ html[data-theme="dark"] .cur-os-win{box-shadow:0 16px 40px rgba(0,0,0,.45)}
 .cur-mini-exp.primary{background:var(--fg);color:var(--bg);border-color:transparent}
 .cur-mini-exp.primary:hover{opacity:.9;color:var(--bg)}
 
-/* Segmented Studio Nav */
+/* 4-Step End-to-End Visual Onboarding Journey Strip */
+.cur-journey{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+  margin:14px 0 0;
+}
+.cur-jstep{
+  display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border-radius:15px;
+  border:1px solid var(--bd);background:var(--surface);cursor:pointer;text-align:left;
+  transition:border-color .15s,transform .15s,box-shadow .15s;min-width:0;
+}
+html[data-theme="dark"] .cur-jstep{background:#161921;border-color:rgba(255,255,255,.08)}
+.cur-jstep:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.08)}
+.cur-jnum{
+  width:24px;height:24px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;
+  font-size:12px;font-weight:900;background:var(--acc-bg);color:var(--acc-fg);
+}
+.cur-jtxt{min-width:0}
+.cur-jtxt b{display:block;font-size:12.5px;font-weight:800;color:var(--fg);line-height:1.25}
+.cur-jtxt span{display:block;font-size:11.5px;color:var(--sub);line-height:1.38;margin-top:2px}
+
+/* Vault Badge & My Skins Cards */
+.cur-badge-cnt{
+  display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;
+  padding:0 6px;border-radius:999px;font-size:11px;font-weight:900;
+  background:var(--acc);color:#fff;line-height:1;
+}
+.cur-badge-cnt:empty{display:none}
+.cur-vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:14px;margin-top:4px}
+.cur-vault-card{
+  border-radius:18px;border:1px solid var(--bd);background:var(--surface);overflow:hidden;
+  display:flex;flex-direction:column;transition:border-color .15s,box-shadow .15s;min-width:0;
+}
+html[data-theme="dark"] .cur-vault-card{background:#1b1f29;border-color:rgba(255,255,255,.08)}
+.cur-vault-card:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--bd));box-shadow:0 12px 28px rgba(15,23,42,.09)}
+.cur-vault-head{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--bd)}
+.cur-vault-thumb{
+  width:56px;height:56px;border-radius:13px;border:1px solid var(--bd);display:grid;place-items:center;
+  flex-shrink:0;overflow:hidden;
+}
+.cur-vault-thumb img{width:48px;height:48px;object-fit:contain;border-radius:8px}
+.cur-vault-info{min-width:0;flex:1}
+.cur-vault-info b{display:block;font-size:13.5px;font-weight:800;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cur-vault-meta{font-size:11.5px;color:var(--sub);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cur-st-pill{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800}
+.cur-st-pill.done{background:rgba(16,185,129,.15);color:#047857}
+html[data-theme="dark"] .cur-st-pill.done{background:rgba(16,185,129,.22);color:#6ee7b7}
+.cur-st-pill.run{background:rgba(234,88,12,.16);color:#c2410c}
+html[data-theme="dark"] .cur-st-pill.run{background:rgba(251,146,60,.22);color:#fdba74}
+.cur-st-pill.fail{background:rgba(239,68,68,.14);color:#b91c1c}
+html[data-theme="dark"] .cur-st-pill.fail{background:rgba(239,68,68,.22);color:#fca5a5}
+.cur-vault-acts{padding:11px 13px;display:flex;flex-wrap:wrap;gap:6px}
+.cur-vault-acts button{flex:1 1 auto;min-height:34px;padding:5px 9px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--bd);background:var(--muted);color:var(--fg);transition:.14s}
+.cur-vault-acts button:hover{border-color:var(--acc);color:var(--acc)}
+.cur-vault-acts button.primary{background:var(--fg);color:var(--bg);border-color:transparent}
+.cur-vault-acts button.primary:hover{background:var(--acc);color:#fff}
+.cur-vault-empty{
+  padding:22px 18px;border-radius:16px;border:1.5px dashed var(--bd);background:var(--muted);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+
+/* AI Post-Generation Next-Steps Card */
+.cur-done-guide{
+  margin-top:12px;padding:14px 16px;border-radius:16px;
+  background:rgba(16,185,129,.09);border:1.5px solid rgba(16,185,129,.35);
+  display:none;flex-direction:column;gap:10px;
+}
+html[data-theme="dark"] .cur-done-guide{background:rgba(16,185,129,.12);border-color:rgba(52,211,153,.32)}
+.cur-done-guide.show{display:flex}
+.cur-done-head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#047857}
+html[data-theme="dark"] .cur-done-head{color:#6ee7b7}
+.cur-done-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cur-done-steps button{
+  padding:9px 10px;border-radius:11px;border:1px solid var(--bd);background:var(--surface);
+  color:var(--fg);font-size:12px;font-weight:800;cursor:pointer;text-align:center;transition:.14s;
+}
+.cur-done-steps button:hover{border-color:var(--acc);color:var(--acc)}
+.cur-done-steps button.primary{background:var(--acc);color:#fff;border-color:transparent}
+
+/* Segmented Studio Nav (5 tabs) */
 .cur-hero-nav{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
-  margin:18px 0 16px;padding:5px;border-radius:16px;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+  margin:14px 0 16px;padding:5px;border-radius:16px;
   background:var(--muted);border:1px solid var(--bd);
 }
 .cur-hero-tab{
@@ -582,11 +663,20 @@ html[data-theme="dark"] .cur-guide-card{background:#161921;border-color:rgba(255
 /* Responsive Breakpoints */
 @media(max-width:960px){
   .cur-hero-card{grid-template-columns:1fr;padding:20px}
+  .cur-journey{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cur-hero-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
   .cur-ai-grid,.cur-upload-grid{grid-template-columns:1fr}
   .cur-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:767px){
   .wb-bar.wb-cursor-focus::after{display:none}
+  .cur-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+  .cur-jstep{padding:9px 10px;gap:7px;border-radius:13px}
+  .cur-jnum{width:20px;height:20px;font-size:11px;border-radius:6px}
+  .cur-jtxt b{font-size:12px}
+  .cur-jtxt span{font-size:10.5px}
+  .cur-done-steps{grid-template-columns:1fr}
+  .cur-vault-grid{grid-template-columns:minmax(0,1fr)}
   .cur-hero-card{padding:16px;border-radius:20px;gap:16px}
   .cur-hero-title{font-size:22px}
   .cur-hero-lead{font-size:13px}
@@ -601,7 +691,8 @@ html[data-theme="dark"] .cur-guide-card{background:#161921;border-color:rgba(255
   .cur-filmstrip{justify-content:space-between}
   .cur-hero-exp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .cur-mini-exp{justify-content:center}
-  .cur-hero-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:14px 0 12px}
+  .cur-hero-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:12px 0 12px}
+  .cur-hero-tab:last-child{grid-column:1 / -1}
   .cur-hero-tab{padding:9px 10px;justify-content:flex-start}
   .cur-hero-tab b{font-size:12.5px}
   .cur-hero-tab span{font-size:10.5px}
@@ -668,7 +759,8 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
 
         <div class="cur-hero-ctas">
           <button class="cur-btn-primary" id="curHeroCtaAi" type="button">${SVG.sparkles} AI 定制专属皮肤</button>
-          <button class="cur-btn-secondary" id="curHeroCtaUpload" type="button">${SVG.upload} 上传皮肤赚 5%</button>
+          <button class="cur-btn-secondary" id="curHeroCtaMine" type="button">${SVG.folder} 我的皮肤 / 生成记录 <span class="cur-badge-cnt" id="curHeroVaultBadge"></span></button>
+          <button class="cur-btn-ghost" id="curOpenGuideModalBtn" type="button">${SVG.book} 30 秒使用指南</button>
           <a class="cur-btn-ghost" href="#curDesktopGuide" id="curJumpDesktopGuide">${SVG.monitor} 桌面端 ${escape(desktopRel.version)} ${SVG.arrowRight}</a>
         </div>
       </div>
@@ -706,19 +798,43 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
       </div>
     </div>
 
-    <!-- Refined Segmented Workspace Navigation -->
+    <!-- 4-Step Full-Flow Interactive Onboarding Journey -->
+    <div class="cur-journey" id="curJourneyBar" aria-label="4 步完成鼠标换肤引导">
+      <button class="cur-jstep" type="button" data-journey="ai">
+        <span class="cur-jnum">1</span>
+        <span class="cur-jtxt"><b>选皮肤或 AI 定制</b><span>逛商店直拿，或传宠物/角色图 AI 出 4 动作</span></span>
+      </button>
+      <button class="cur-jstep" type="button" data-journey="playground">
+        <span class="cur-jnum">2</span>
+        <span class="cur-jtxt"><b>顶部桌面实时试滑</b><span>移入迷你桌面验证 4 种指针，满意再导出</span></span>
+      </button>
+      <button class="cur-jstep" type="button" data-journey="mine">
+        <span class="cur-jnum">3</span>
+        <span class="cur-jtxt"><b>我的皮肤永不丢失</b><span>AI 生成、已购、已发作品全存在「我的皮肤」</span></span>
+      </button>
+      <button class="cur-jstep" type="button" data-journey="guide">
+        <span class="cur-jnum">4</span>
+        <span class="cur-jtxt"><b>30 秒换上你的电脑</b><span>导出 .zip 右键 Install.inf，或装客户端秒切</span></span>
+      </button>
+    </div>
+
+    <!-- Refined Segmented Workspace Navigation (5 tabs) -->
     <div class="cur-hero-nav" id="curHeroNav" role="tablist" aria-label="鼠标皮肤工坊模式">
       <button class="cur-hero-tab active" type="button" data-cur-view="market" role="tab" aria-selected="true">
         ${SVG.store}
-        <span class="cur-tab-txt"><b>皮肤商店</b><span>社区创作者 · 10 套官方</span></span>
+        <span class="cur-tab-txt"><b>皮肤商店</b><span>社区精选 · 10 套官方</span></span>
       </button>
       <button class="cur-hero-tab" type="button" data-cur-view="ai" role="tab" aria-selected="false">
         ${SVG.sparkles}
         <span class="cur-tab-txt"><b>AI 定制工坊</b><span>传参考图出 4 动作</span></span>
       </button>
+      <button class="cur-hero-tab" type="button" data-cur-view="mine" role="tab" aria-selected="false">
+        ${SVG.folder}
+        <span class="cur-tab-txt"><b style="display:flex;align-items:center;gap:6px">我的皮肤 <span class="cur-badge-cnt" id="curTabVaultBadge"></span></b><span>AI 生成记录 · 已购</span></span>
+      </button>
       <button class="cur-hero-tab" type="button" data-cur-view="upload" role="tab" aria-selected="false">
         ${SVG.upload}
-        <span class="cur-tab-txt"><b>上传发布 · 赚 5%</b><span>.zip / .cur / .ani / PNG</span></span>
+        <span class="cur-tab-txt"><b>上传赚 5%</b><span>.zip / .cur / PNG</span></span>
       </button>
       <button class="cur-hero-tab" type="button" data-cur-view="studio" role="tab" aria-selected="false">
         ${SVG.sliders}
@@ -855,9 +971,18 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
             <button class="cur-btn-primary" id="curAiGenBtn" type="button">${SVG.sparkles} 生成 4 动作皮肤</button>
           </div>
           <div id="curAiJobStatus" style="font-size:12.5px;color:var(--sub);min-height:18px;margin-top:10px"></div>
-          <div id="curAiAfterActions" class="row" style="margin-top:10px;display:none">
-            <button class="cur-btn-primary" type="button" id="curAiGoUploadBtn">${SVG.upload} 立即上架商店赚 5% ${SVG.arrowRight}</button>
-            <button class="cur-btn-secondary" type="button" id="curAiGoStudioBtn">${SVG.sliders} 去精修热区 &amp; 导出</button>
+          <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;color:var(--sub)">所有生成任务都会自动保存在云端，刷新或切换页面不会丢失。</span>
+            <button class="cur-btn-ghost" type="button" id="curAiOpenMineBtn" style="padding:4px 8px;font-size:12px">${SVG.folder} 查看我的全部生成记录 ${SVG.arrowRight}</button>
+          </div>
+          <div id="curAiAfterActions" class="cur-done-guide">
+            <div class="cur-done-head">${SVG.checkCircle} <span>生成完成！已自动载入顶部迷你桌面并存入「我的皮肤」</span></div>
+            <div style="font-size:12.5px;color:var(--sub)">接下来 3 步把新鼠标换到你的电脑（随时可在「我的皮肤」找回重下）：</div>
+            <div class="cur-done-steps">
+              <button class="primary" type="button" id="curAiDoneWinBtn">1. 下载 Win 安装包 (.zip)</button>
+              <button type="button" id="curAiGoUploadBtn">2. 上架商店赚 5% 积分</button>
+              <button type="button" id="curAiGoStudioBtn">3. 去精修热区 / 导 Linux</button>
+            </div>
           </div>
         </div>
 
@@ -892,6 +1017,52 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
           <a id="curAiDrawLink" class="cur-btn-secondary" href="https://draw.lilyco42.top/?template=pet-cursor-normal" target="_blank" rel="noreferrer" style="min-height:36px;padding:6px 12px;font-size:12.5px">AI 绘图工坊 ↗</a>
           <a id="curCutoutLink" class="cur-btn-secondary" href="https://cutout.lilyco42.top/" target="_blank" rel="noreferrer" style="min-height:36px;padding:6px 12px;font-size:12.5px">AI 发丝抠图 ↗</a>
         </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2.5: 我的皮肤库（云端 AI 生成历史 + 已购/已发布 + 本机草稿箱） -->
+    <div class="cur-view-pane" data-cur-pane="mine" id="curPaneMine">
+      <div class="cur-surface">
+        <div class="cur-sec-head">
+          <div>
+            <h3>${SVG.sparkles} 我的 AI 生成记录（云端永久保存）</h3>
+            <div id="curMyJobsSub" class="cur-sec-sub">你用 AI 生成过的每一套鼠标皮肤都在这里，支持随时试滑、导出 Windows / Linux 安装包或上架赚 5% 积分。</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="cur-btn-secondary" id="curMyJobsRefreshBtn" type="button" style="min-height:38px;padding:7px 12px">${SVG.refresh} 刷新记录</button>
+            <button class="cur-btn-primary" id="curMyJobsNewAiBtn" type="button" style="min-height:38px;padding:7px 14px">${SVG.sparkles} 新建 AI 皮肤</button>
+          </div>
+        </div>
+        <div id="curMyJobsGrid" class="cur-vault-grid">
+          <div style="font-size:13px;color:var(--sub);padding:8px 0">正在读取你的云端生成记录…</div>
+        </div>
+      </div>
+
+      <div class="cur-surface" style="margin-top:18px">
+        <div class="cur-sec-head">
+          <div>
+            <h3>${SVG.store} 我已购买 &amp; 我发布的社区皮肤</h3>
+            <div id="curMyOwnedSub" class="cur-sec-sub">已购与自创皮肤永久绑定你的账号，随时免费重下 Win / Linux 双端安装包。</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="cur-btn-secondary" id="curMyOwnedGoMarketBtn" type="button" style="min-height:36px;padding:6px 12px">逛社区商店</button>
+            <button class="cur-btn-secondary" id="curMyOwnedGoUploadBtn" type="button" style="min-height:36px;padding:6px 12px">${SVG.upload} 上传新皮肤赚 5%</button>
+          </div>
+        </div>
+        <div id="curMyOwnedGrid" class="cur-vault-grid">
+          <div style="font-size:13px;color:var(--sub);padding:8px 0">正在读取你的已购与已发布皮肤…</div>
+        </div>
+      </div>
+
+      <div class="cur-surface" style="margin-top:18px">
+        <div class="cur-sec-head">
+          <div>
+            <h3>${SVG.folder} 本机最近保存（当前浏览器自动备份）</h3>
+            <div class="cur-sec-sub">即使未登录，你最近在本机导入或生成过的皮肤也会自动留底，点一下立刻恢复。</div>
+          </div>
+          <button class="cur-btn-ghost" id="curVaultGuideBtn" type="button">${SVG.book} 导出后怎么换到电脑？</button>
+        </div>
+        <div id="curLocalVaultGrid" class="cur-vault-grid"></div>
       </div>
     </div>
 
@@ -1113,6 +1284,60 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
     </div>
   </section>
 
+  <!-- 30-Second Post-Export & Newcomer Interactive Install Guide Modal -->
+  <div class="pay-bg" id="curInstallGuideModal" role="dialog" aria-modal="true" aria-label="30 秒把鼠标皮肤换上电脑使用指南">
+    <div class="pay-box" style="max-width:560px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <h3 id="curGuideModalTitle" style="margin:0;font-size:17px;font-weight:900">30 秒把鼠标皮肤换上你的电脑</h3>
+        <button class="pill-btn" id="curGuideModalCloseBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="curGuideModalFileBanner" style="display:none;padding:9px 12px;border-radius:12px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.32);font-size:12.5px;margin-bottom:10px"></div>
+
+      <div class="cur-guide-tabs" id="curModalOsTabs" style="margin-bottom:10px">
+        <button class="cur-guide-tab active" type="button" data-modal-os="win">Windows 10 / 11 安装</button>
+        <button class="cur-guide-tab" type="button" data-modal-os="linux">Linux (KDE / GNOME)</button>
+        <button class="cur-guide-tab" type="button" data-modal-os="desktop">最省事：桌面端一键秒切</button>
+      </div>
+
+      <div class="cur-guide-pane active" data-modal-pane="win">
+        <ol class="cur-step-list" style="margin-top:2px">
+          <li><b>解压压缩包</b>：在浏览器下载文件夹找到 <code>*_Windows_CursorPack.zip</code>，右键点击 <b>「全部解压缩」</b>（切勿在压缩包预览里直接安装）。</li>
+          <li><b>一键写入方案</b>：打开解压后的文件夹，右键 <code>Install.inf</code>（Win11 先点「显示更多选项」）→ 点击 <b>「安装」</b>。</li>
+          <li><b>启用新鼠标</b>：打开 Windows <code>设置 → 蓝牙和其他设备 → 鼠标 → 其他鼠标设置 → 指针</code>，在「方案」下拉菜单选中你的皮肤名称 → 点 <b>「应用」→「确定」</b> 立即生效！</li>
+        </ol>
+        <div style="font-size:12px;color:var(--sub)">想还原默认鼠标？在同一页面的「方案」下拉选回「Windows 默认（系统方案）」点确定即可 5 秒恢复。</div>
+      </div>
+
+      <div class="cur-guide-pane" data-modal-pane="linux">
+        <ol class="cur-step-list" style="margin-top:2px">
+          <li><b>KDE Plasma 图形安装</b>：打开 <code>系统设置 → 颜色和主题 → 鼠标指针</code> → 点击「从文件安装…」直接选中刚下载的 <code>.tar.gz</code>。</li>
+          <li><b>或终端 1 行安装并应用</b>（自动兼容 KDE / GNOME / Hyprland）：
+            <div class="cur-cmd-box"><code id="curModalLinuxCmd">mkdir -p ~/.local/share/icons ~/.icons &amp;&amp; tar -xzf ~/Downloads/*_Linux_Xcursor.tar.gz -C ~/.local/share/icons/</code><button class="cur-copy-btn" type="button" id="curModalCopyLinuxBtn">复制</button></div>
+          </li>
+          <li><b>随时恢复默认</b>：在系统设置选回 Breeze / Adwaita，或执行 <code>plasma-apply-cursortheme breeze_cursors</code>。</li>
+        </ol>
+      </div>
+
+      <div class="cur-guide-pane" data-modal-pane="desktop">
+        <div style="font-size:13px;line-height:1.6;margin-bottom:10px">不想手动解压或找系统设置？安装 <b>Lilyco Cursor Studio 桌面端 (${escape(desktopRel.version)})</b>，登录同一账号即可直接看到你的全部 AI 生成皮肤与社区已购皮肤，点一下 <b>「一键应用到本机」</b> 实时换鼠标、随时一键恢复默认！</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="cur-btn-primary" href="${escape(desktopRel.win_msi_url)}" target="_blank" rel="noreferrer" style="flex:1">${SVG.download} 下载 Windows (.msi · 2.3 MB)</a>
+          <a class="cur-btn-secondary" href="${escape(desktopRel.linux_appimage_url)}" target="_blank" rel="noreferrer" style="flex:1">${SVG.download} 下载 Linux (.AppImage)</a>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);cursor:pointer">
+          <input id="curGuideNoAutoChk" type="checkbox"> 以后下载时不再自动弹出此指引
+        </label>
+        <div style="display:flex;gap:8px">
+          <button class="cur-btn-secondary" id="curGuideGoMineBtn" type="button" style="min-height:36px;padding:6px 12px;font-size:12.5px">查看我的皮肤库</button>
+          <button class="cur-btn-primary" id="curGuideDoneBtn" type="button" style="min-height:36px;padding:6px 14px;font-size:12.5px">我知道了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- In-Page 1-Click WeChat QR + Alipay Instant Checkout Modal -->
   <div class="pay-bg" id="curPayModal" role="dialog" aria-modal="true" aria-label="解锁全套宠物鼠标皮肤与AI定制积分">
     <div class="pay-box">
@@ -1223,16 +1448,88 @@ function curInitHeroShowcase(loadThemeFn, setViewFn){
     });
   });
 
-  // Hero CTAs
+  // Hero CTAs & 4-Step Journey Strip
   const ctaAi = document.getElementById('curHeroCtaAi');
   if(ctaAi) ctaAi.onclick = ()=>{
     setViewFn('ai');
     document.getElementById('curHeroNav')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  const ctaUp = document.getElementById('curHeroCtaUpload');
-  if(ctaUp) ctaUp.onclick = ()=>{
-    setViewFn('upload');
+  const ctaMine = document.getElementById('curHeroCtaMine');
+  if(ctaMine) ctaMine.onclick = ()=>{
+    setViewFn('mine');
     document.getElementById('curHeroNav')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const openGuideBtn = document.getElementById('curOpenGuideModalBtn');
+  if(openGuideBtn) openGuideBtn.onclick = ()=>curOpenInstallGuide('auto', '');
+  const vaultGuideBtn = document.getElementById('curVaultGuideBtn');
+  if(vaultGuideBtn) vaultGuideBtn.onclick = ()=>curOpenInstallGuide('auto', '');
+
+  document.querySelectorAll('#curJourneyBar .cur-jstep').forEach(btn=>{
+    btn.onclick = ()=>{
+      const act = btn.dataset.journey;
+      if(act === 'ai'){ setViewFn('ai'); document.getElementById('curHeroNav')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if(act === 'playground'){ document.getElementById('curHeroPlayground')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      else if(act === 'mine'){ setViewFn('mine'); document.getElementById('curHeroNav')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if(act === 'guide'){ curOpenInstallGuide('auto', ''); }
+    };
+  });
+
+  // 30-Second Install Guide Modal Controller
+  function curSelectModalOs(os){
+    document.querySelectorAll('#curModalOsTabs .cur-guide-tab').forEach(b=>b.classList.toggle('active', b.dataset.modalOs === os));
+    document.querySelectorAll('#curInstallGuideModal .cur-guide-pane').forEach(p=>p.classList.toggle('active', p.dataset.modalPane === os));
+  }
+  document.querySelectorAll('#curModalOsTabs .cur-guide-tab').forEach(b=>{
+    b.onclick = ()=>curSelectModalOs(b.dataset.modalOs);
+  });
+  const closeGuideModal = ()=>{ document.getElementById('curInstallGuideModal')?.classList.remove('open'); };
+  document.getElementById('curGuideModalCloseBtn')?.addEventListener('click', closeGuideModal);
+  document.getElementById('curGuideDoneBtn')?.addEventListener('click', closeGuideModal);
+  document.getElementById('curInstallGuideModal')?.addEventListener('click', (e)=>{ if(e.target.id === 'curInstallGuideModal') closeGuideModal(); });
+  document.getElementById('curGuideGoMineBtn')?.addEventListener('click', ()=>{
+    closeGuideModal();
+    setViewFn('mine');
+    document.getElementById('curHeroNav')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const noAutoChk = document.getElementById('curGuideNoAutoChk');
+  if(noAutoChk){
+    try { noAutoChk.checked = localStorage.getItem('lyco.cursor.no_auto_guide') === '1'; } catch {}
+    noAutoChk.onchange = ()=>{ try { localStorage.setItem('lyco.cursor.no_auto_guide', noAutoChk.checked ? '1' : '0'); } catch {} };
+  }
+  document.getElementById('curModalCopyLinuxBtn')?.addEventListener('click', async (e)=>{
+    const cmd = document.getElementById('curModalLinuxCmd')?.textContent || '';
+    try {
+      await navigator.clipboard.writeText(cmd);
+      e.currentTarget.textContent = '已复制';
+      setTimeout(()=>{ e.currentTarget.textContent = '复制'; }, 1500);
+    } catch {}
+  });
+  window.curOpenInstallGuide = function(osHint, downloadedFile, isAuto){
+    if(isAuto){
+      try { if(localStorage.getItem('lyco.cursor.no_auto_guide') === '1') return; } catch {}
+    }
+    const modal = document.getElementById('curInstallGuideModal');
+    if(!modal) return;
+    const isLinuxUa = /linux/i.test(navigator.userAgent || '') && !/android/i.test(navigator.userAgent || '');
+    const os = osHint === 'win' || osHint === 'linux' || osHint === 'desktop' ? osHint : (isLinuxUa ? 'linux' : 'win');
+    curSelectModalOs(os);
+    const titleEl = document.getElementById('curGuideModalTitle');
+    if(titleEl) titleEl.textContent = downloadedFile ? '皮肤已导出！30 秒换上你的电脑' : '30 秒把鼠标皮肤换上你的电脑';
+    const banner = document.getElementById('curGuideModalFileBanner');
+    if(banner){
+      if(downloadedFile){
+        banner.style.display = 'block';
+        banner.innerHTML = '已开始下载：<b>' + downloadedFile.replace(/[<>&"]/g, '') + '</b>（也已自动留底至「我的皮肤」，随时可重新下载）';
+        if(os === 'linux'){
+          const safeF = downloadedFile.replace(/[^A-Za-z0-9._-]/g, '');
+          const cmdEl = document.getElementById('curModalLinuxCmd');
+          if(cmdEl) cmdEl.textContent = 'mkdir -p ~/.local/share/icons ~/.icons && tar -xzf ~/Downloads/' + safeF + ' -C ~/.local/share/icons/';
+        }
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+    modal.classList.add('open');
   };
   const expWin = document.getElementById('curHeroExpWin');
   if(expWin) expWin.onclick = ()=>document.getElementById('curExportZipBtn')?.click();
