@@ -106,6 +106,14 @@ export const releases = new Map([
       filename: "lilyco42-app-0.5.2-windows-x86_64.msi",
     },
   ],
+  // Lilyco Cursor Clipper Chrome / Edge Extension
+  [
+    "/downloads/LilycoCursorClipper-v1.0.0.zip",
+    {
+      key: "tools/LilycoCursorClipper-v1.0.0.zip",
+      filename: "LilycoCursorClipper-v1.0.0.zip",
+    },
+  ],
   // Campus APKs
   [
     "/campus/PaDouBuPao-v2.5.1-arm64-v8a.apk",

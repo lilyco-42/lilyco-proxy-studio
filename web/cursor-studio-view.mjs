@@ -549,6 +549,31 @@ html[data-theme="dark"] .cur-ai-stage-card{background:#161921;border-color:rgba(
   margin-top:16px;padding:14px 18px;border-radius:16px;background:var(--muted);border:1px solid var(--bd);
 }
 
+/* Asset Finder + Chrome/Edge Clipper Helper inside AI Studio */
+.cur-ref-helper{
+  margin-top:16px;padding:18px 20px;border-radius:20px;background:var(--surface);
+  border:1px solid var(--bd);box-shadow:var(--shadow);display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:start;
+}
+html[data-theme="dark"] .cur-ref-helper{background:#161921;border-color:rgba(255,255,255,.08)}
+.cur-finder-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cur-finder-row input{flex:1;min-width:170px}
+.cur-site-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cur-site-btn{
+  display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:12px;
+  border:1px solid var(--bd);background:var(--muted);color:var(--fg);cursor:pointer;text-align:left;transition:.14s;
+}
+.cur-site-btn:hover{border-color:var(--acc);background:var(--surface)}
+.cur-site-btn b{font-size:12.5px;font-weight:800}
+.cur-site-btn span{font-size:11px;color:var(--sub)}
+.cur-clipper-box{
+  padding:15px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 32%,var(--bd));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 9%,var(--surface)),var(--muted) 75%);
+  display:flex;flex-direction:column;gap:10px;
+}
+@media(max-width:960px){.cur-ref-helper{grid-template-columns:1fr}}
+@media(max-width:767px){.cur-site-pills{grid-template-columns:1fr}}
+
 /* VIEW 3: 2-Column Creator Upload & 5% Royalty Desk */
 .cur-upload-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
 .cur-dropzone{
@@ -1004,6 +1029,39 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="cur-btn-secondary" id="curAiStageWinBtn" type="button" style="flex:1">${SVG.download} 导出 Win .zip</button>
             <button class="cur-btn-secondary" id="curJumpUploadFromAi" type="button" style="flex:1">${SVG.upload} 上传已有皮肤包</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reference Image / Character Sheet Finder + Chrome/Edge Clipper Extension -->
+      <div class="cur-ref-helper" id="curRefAssetHelper">
+        <div>
+          <strong style="font-size:15px;font-weight:900;display:flex;align-items:center;gap:7px">${SVG.search} 找不到角色参考图 / 三视图？一键直搜高清立绘</strong>
+          <div class="cur-sec-sub" style="margin-top:3px">输入角色名直达专业二次元立绘与三视图库；看到清晰正脸图无需下载，直接 <b>右键「复制图片」→ 切回本页按 Ctrl+V 秒粘贴</b>！</div>
+          <div class="cur-finder-row">
+            <input id="curRefSearchInput" type="text" placeholder="输入角色名，如：神户盐 / 初音未来 / 芙莉莲 / 雷电将军" value="神户盐">
+          </div>
+          <div class="cur-site-pills" id="curRefSiteBtns">
+            <button class="cur-site-btn" type="button" data-ref-site="moegirl"><b>萌娘百科 · 角色立绘 ↗</b><span>中文动漫角色官图最全，右键复制即用</span></button>
+            <button class="cur-site-btn" type="button" data-ref-site="safebooru"><b>Safebooru · 角色三视图 ↗</b><span>自动附加 reference_sheet 搜设定稿</span></button>
+            <button class="cur-site-btn" type="button" data-ref-site="bangumi"><b>Bangumi 番组计划 ↗</b><span>番剧全员官方高清头像与人物档案</span></button>
+            <button class="cur-site-btn" type="button" data-ref-site="wiki"><b>维基百科 / Wikimedia ↗</b><span>公共领域角色与真实动物萌宠素材</span></button>
+          </div>
+        </div>
+
+        <div class="cur-clipper-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <strong style="font-size:14.5px;font-weight:900">Chrome / Edge 框选截图插件 (v1.0)</strong>
+            <span class="cur-st-pill done">免下载传图</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--sub);line-height:1.55">
+            在萌娘百科、B 站、小红书或任意网页 <b>框选任意区域 / 截取整页 / 右键任意图片</b>，一键自动送入本页参考图框并填好角色名！
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="cur-btn-primary" href="/downloads/LilycoCursorClipper-v1.0.0.zip" download="LilycoCursorClipper-v1.0.0.zip" style="flex:1;min-height:38px;padding:7px 12px;font-size:12.5px">${SVG.download} 下载浏览器插件 (.zip · 23 KB)</a>
+          </div>
+          <div style="font-size:11.5px;color:var(--sub);line-height:1.5">
+            20 秒安装：解压 ZIP → 打开 <code>chrome://extensions</code>（Edge 打开 <code>edge://extensions</code>）→ 开右上角「开发者模式」→ 点「加载已解压的扩展程序」选中 <code>cursor-clipper</code> 文件夹即可。
           </div>
         </div>
       </div>

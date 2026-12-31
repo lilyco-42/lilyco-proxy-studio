@@ -2371,6 +2371,34 @@ function initCursorTool(){
   }
 
   let curAiRefB64 = '';
+  async function curApplyRefDataUrl(dataUrl, labelName, autoPrompt){
+    const stEl = document.getElementById('curAiJobStatus');
+    const img = await new Promise((res, rej)=>{
+      const i = new Image();
+      i.onload = ()=>res(i);
+      i.onerror = ()=>rej(new Error('不支持的图片格式（请使用 PNG / JPG / WebP）'));
+      i.src = dataUrl;
+    });
+    const maxDim = 512;
+    const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.width * sc));
+    cv.height = Math.max(1, Math.round(img.height * sc));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    curAiRefB64 = cv.toDataURL('image/jpeg', 0.88);
+    const th = document.getElementById('curAiRefThumb');
+    th.src = curAiRefB64; th.style.display = 'block';
+    const refSvg = document.querySelector('#curAiRefCard .cur-ref-icon svg');
+    if(refSvg) refSvg.style.display = 'none';
+    const refTitle = document.getElementById('curAiRefTitle');
+    if(refTitle) refTitle.textContent = '已就绪 · ' + (labelName || '参考图') + ' (' + cv.width + '×' + cv.height + ')';
+    document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
+    if(autoPrompt){
+      const pinp = document.getElementById('curAiPrompt');
+      if(pinp && !pinp.value.trim()) pinp.value = autoPrompt + '，严格按参考图发色瞳色服饰画 Q 版贴纸风动态鼠标';
+    }
+    stEl.textContent = '✅ 参考图已就绪（' + (labelName || '剪贴板图片') + ' · ' + cv.width + '×' + cv.height + '），点击「生成 4 动作皮肤」即可锁定角色特征出套！';
+  }
   async function curLoadAiRefFile(file){
     const stEl = document.getElementById('curAiJobStatus');
     if(!file) return;
@@ -2382,31 +2410,34 @@ function initCursorTool(){
         fr.onerror = ()=>rej(new Error('文件读取失败'));
         fr.readAsDataURL(file);
       });
-      const img = await new Promise((res, rej)=>{
-        const i = new Image();
-        i.onload = ()=>res(i);
-        i.onerror = ()=>rej(new Error('不支持的图片格式（请使用 PNG / JPG / WebP）'));
-        i.src = dataUrl;
-      });
-      const maxDim = 512;
-      const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const cv = document.createElement('canvas');
-      cv.width = Math.max(1, Math.round(img.width * sc));
-      cv.height = Math.max(1, Math.round(img.height * sc));
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      curAiRefB64 = cv.toDataURL('image/jpeg', 0.86);
-      const th = document.getElementById('curAiRefThumb');
-      th.src = curAiRefB64; th.style.display = 'block';
-      const refSvg = document.querySelector('#curAiRefCard .cur-ref-icon svg');
-      if(refSvg) refSvg.style.display = 'none';
-      const refTitle = document.getElementById('curAiRefTitle');
-      if(refTitle) refTitle.textContent = '已就绪 · ' + (file.name || '剪贴板参考图') + ' (' + cv.width + '×' + cv.height + ')';
-      document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
-      stEl.textContent = '✅ 参考图已就绪（' + (file.name || '剪贴板图片') + ' · ' + cv.width + '×' + cv.height + '），输入描述即可生成同角色 4 动作鼠标！';
+      await curApplyRefDataUrl(dataUrl, file.name || '剪贴板图片', '');
     } catch (err) {
       stEl.textContent = '❌ 参考图上传失败：' + (err && err.message ? err.message : String(err));
     }
   }
+  // Receive one-click screenshots & right-clicked images from Lilyco Cursor Clipper extension
+  window.addEventListener('message', (ev)=>{
+    if(ev.origin !== window.location.origin) return;
+    const d = ev.data;
+    if(!d || d.type !== 'LILYCO_CLIPPER_REF' || !d.dataUrl) return;
+    curSetCursorView('ai');
+    void curApplyRefDataUrl(d.dataUrl, d.title ? ('插件截图：' + d.title) : '插件截图参考图', d.title || '').then(()=>{
+      document.getElementById('curAiGenStudio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(()=>{});
+  });
+  // One-click reference sheet / portrait search launcher
+  document.querySelectorAll('#curRefSiteBtns .cur-site-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      const q = (document.getElementById('curRefSearchInput')?.value || '').trim() || 'Happy Sugar Life';
+      const eq = encodeURIComponent(q);
+      const site = btn.dataset.refSite;
+      let url = 'https://zh.moegirl.org.cn/index.php?search=' + eq;
+      if(site === 'safebooru') url = 'https://safebooru.org/index.php?page=post&s=list&tags=' + encodeURIComponent(q + ' reference_sheet');
+      else if(site === 'bangumi') url = 'https://bgm.tv/subject_search/' + eq + '?cat=all';
+      else if(site === 'wiki') url = 'https://commons.wikimedia.org/w/index.php?search=' + eq + '&title=Special:MediaSearch&type=image';
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
+  });
   document.getElementById('curAiRefInput').onchange = (e)=>{
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
