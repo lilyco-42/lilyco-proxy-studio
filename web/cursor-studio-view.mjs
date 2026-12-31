@@ -884,11 +884,17 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
             <button class="cur-btn-primary" id="curMarketGoUploadBtn" type="button" style="min-height:38px;padding:7px 14px">${SVG.upload} 发布赚 5%</button>
           </div>
         </div>
-        <div class="cur-cat-bar" id="curUgcTabs">
+        <div class="cur-cat-bar" id="curUgcTabs" style="margin-bottom:8px">
           <button class="cur-cat-btn active" type="button" data-ugc-sort="hot">热门下载</button>
           <button class="cur-cat-btn" type="button" data-ugc-sort="new">最新发布</button>
-          <button class="cur-cat-btn" type="button" data-ugc-sort="free">免费分享</button>
+          <button class="cur-cat-btn" type="button" data-ugc-sort="free">免费领用</button>
           <button class="cur-cat-btn" type="button" data-ugc-sort="mine">我的发布与收益</button>
+        </div>
+        <div class="cur-cat-bar" id="curUgcSeriesBar" style="margin-bottom:14px">
+          <button class="cur-cat-btn active" type="button" data-ugc-series="">全部系列</button>
+          <button class="cur-cat-btn" type="button" data-ugc-series="HappySugarLife">Happy Sugar Life 全员 (7)</button>
+          <button class="cur-cat-btn" type="button" data-ugc-series="原创萌宠">原创萌宠 · 桌搭爆款</button>
+          <button class="cur-cat-btn" type="button" data-ugc-series="顶流二次元">顶流二次元</button>
         </div>
         <div class="cur-ugc-grid" id="curUgcGrid">
           <div style="font-size:13px;color:var(--sub);padding:12px 0">正在加载社区创作者作品…</div>
