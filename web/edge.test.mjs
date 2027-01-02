@@ -90,8 +90,8 @@ test("only public routes are advertised, with reciprocal localized catalogs", ()
   );
   const toolsHtml = read("tools/index.html");
   assert.ok(toolsHtml.includes("curDesktopGuide"));
-  assert.ok(toolsHtml.includes("LilycoCursorStudio-0.4.1-windows-x86_64.msi"));
-  assert.ok(toolsHtml.includes("LilycoCursorStudio-0.4.1-linux-x86_64.AppImage"));
+  assert.ok(toolsHtml.includes("LilycoCursorStudio-0.4.2-windows-x86_64.msi"));
+  assert.ok(toolsHtml.includes("LilycoCursorStudio-0.4.2-linux-x86_64.AppImage"));
   assert.ok(toolsHtml.includes("/cursors/ragdoll_arrow_f0.png"));
   assert.ok(toolsHtml.includes("/cursors/corgi_arrow_f0.png"));
 });
