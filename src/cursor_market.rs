@@ -1579,7 +1579,7 @@ async fn get_market_list(
          FROM cursor_market_themes t
          WHERE {where_sql}
          ORDER BY {order_sql}
-         LIMIT 500"
+         LIMIT 1000"
     );
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map([viewer_id], |r| {

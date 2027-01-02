@@ -46,9 +46,9 @@ for (const file of readdirSync("dist/market/assets")) {
   if (/^[\w-]+-[\w-]{8,}\.(js|css|png)$/.test(file))
     files.push("market/assets/" + file);
 }
-// Commercial-safe original AI cursor theme sprites (96x96 transparent PNGs).
+// Commercial-safe original AI cursor theme sprites (96x96 transparent PNGs) & official game operator catalogs.
 for (const file of readdirSync("public/cursors")) {
-  if (/^[a-z0-9_]+\.png$/.test(file)) files.push("cursors/" + file);
+  if (/^[a-z0-9_-]+\.(png|json)$/.test(file)) files.push("cursors/" + file);
 }
 rmSync("dist-edge", { recursive: true, force: true });
 for (const dir of [

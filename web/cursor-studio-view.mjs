@@ -935,6 +935,7 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
         </div>
         <div class="cur-cat-bar" id="curUgcSeriesBar" style="margin-bottom:14px">
           <button class="cur-cat-btn active" type="button" data-ugc-series="">全部系列</button>
+          <button class="cur-cat-btn" type="button" data-ugc-series="明日方舟">♟️ 明日方舟</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="热度榜Top100">热度榜 Top 100</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="王者荣耀">王者荣耀</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="HappySugarLife">Happy Sugar Life 全员 (7)</button>
@@ -1126,6 +1127,45 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
               <span style="font-size:11.5px;color:var(--sub)">选中皮肤后会自动填好参考图、Q 版贴纸提示词与「王者荣耀」上架标签</span>
             </div>
             <div class="cur-hok-skins" id="curHokSkinsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arknights Official Full Operator & Skin Picker (441 Operators × 1,390 Skins) -->
+      <div class="cur-hok-panel" id="curAkPanel">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+          <div>
+            <strong style="font-size:15.5px;font-weight:900;display:flex;align-items:center;gap:7px">♟️ 明日方舟 · 全干员 &amp; 全时装参考图库 <span id="curAkCountBadge" class="cur-st-pill done">同步官方 441 干员 · 1390 时装</span></strong>
+            <div class="cur-sec-sub" style="margin-top:3px">内置《卫戍协议》同源官图 CDN 与全干员立绘库（含阿米娅、凯尔希、维什戴尔、W、德克萨斯、拉普兰德、逻各斯、黍、令、澄闪等）；点选任意立绘或时装 <b>一键载入 AI 参考图 + 自动填提示词与商店标签</b>！</div>
+          </div>
+          <button class="cur-btn-secondary" id="curAkToggleBtn" type="button" style="min-height:34px;padding:5px 12px;font-size:12px">展开 / 收起全干员库</button>
+        </div>
+        <div id="curAkBody" style="margin-top:10px">
+          <div class="cur-hok-bar">
+            <input id="curAkSearch" type="text" placeholder="搜干员名、英文名或时装名，如：阿米娅 / 维什戴尔 / 凯尔希 / 德克萨斯 / W / 黍…">
+            <div class="cur-cat-bar" id="curAkRoleTabs" style="margin:0">
+              <button class="cur-cat-btn active" type="button" data-ak-role="hot">人气 Top24</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="6">6★ 干员</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="all">全部干员</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="近卫">近卫</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="狙击">狙击</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="术师">术师</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="先锋">先锋</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="重装">重装</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="医疗">医疗</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="辅助">辅助</button>
+              <button class="cur-cat-btn" type="button" data-ak-role="特种">特种</button>
+            </div>
+          </div>
+          <div class="cur-hok-heroes" id="curAkOpGrid">
+            <div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">正在同步明日方舟全干员图鉴…</div>
+          </div>
+          <div class="cur-hok-skins-wrap" id="curAkSkinsWrap">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+              <strong id="curAkSkinsTitle" style="font-size:13.5px;font-weight:900">选择干员立绘 / 时装（点击立即设为 AI 参考图）</strong>
+              <span style="font-size:11.5px;color:var(--sub)">选中立绘后会自动填好参考图、Q 版贴纸提示词与「明日方舟」上架标签</span>
+            </div>
+            <div class="cur-hok-skins" id="curAkSkinsGrid"></div>
           </div>
         </div>
       </div>

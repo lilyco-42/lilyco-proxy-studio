@@ -255,6 +255,51 @@ export default {
         return new Response("upstream timeout", { status: 502 });
       }
     }
+    if (request.method === "GET" && pathname === "/api/v1/tools/arknights-operators") {
+      const assetRes = await env.ASSETS.fetch(new Request(new URL("/cursors/arknights-operators.json", url)));
+      if (!assetRes.ok) {
+        return new Response(JSON.stringify({ ok: false, message: "明日方舟干员图鉴暂不可用" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+      return new Response(assetRes.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=21600",
+          "Access-Control-Allow-Origin": "*",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+    if (request.method === "GET" && pathname === "/api/v1/tools/ak-img") {
+      const target = String(url.searchParams.get("url") || "").trim().replace(/^http:\/\//i, "https://");
+      const okHost =
+        /^https:\/\/cdn\.lilyco42\.top\/assets\/char\/[A-Za-z0-9_.%/-]+\.png$/.test(target) ||
+        /^https:\/\/cdn\.jsdelivr\.net\/gh\/yuanyan3060\/ArknightsGameResource@main\/(portrait|avatar)\/[A-Za-z0-9_.%/-]+\.png$/.test(target);
+      if (!okHost) {
+        return new Response("invalid image host", { status: 400 });
+      }
+      try {
+        const imgRes = await fetch(target, {
+          headers: { "User-Agent": "LilycoCursorStudio/1.0" },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!imgRes.ok) return new Response("upstream error", { status: 502 });
+        return new Response(imgRes.body, {
+          status: 200,
+          headers: {
+            "Content-Type": imgRes.headers.get("Content-Type") || "image/png",
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch {
+        return new Response("upstream timeout", { status: 502 });
+      }
+    }
     if (pathname.startsWith("/api/v1/cursors/")) return fetch(request);
     if (
       !search &&
