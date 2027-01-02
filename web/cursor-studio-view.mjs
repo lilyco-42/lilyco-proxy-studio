@@ -571,6 +571,41 @@ html[data-theme="dark"] .cur-ref-helper{background:#161921;border-color:rgba(255
   background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 9%,var(--surface)),var(--muted) 75%);
   display:flex;flex-direction:column;gap:10px;
 }
+/* Honor of Kings Full Hero & Skin Picker */
+.cur-hok-panel{
+  margin-top:16px;padding:18px 20px;border-radius:20px;background:var(--surface);
+  border:1px solid color-mix(in srgb,var(--acc) 28%,var(--bd));box-shadow:var(--shadow);
+}
+html[data-theme="dark"] .cur-hok-panel{background:#161921;border-color:rgba(251,146,60,.25)}
+.cur-hok-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px}
+.cur-hok-bar input{flex:1;min-width:190px}
+.cur-hok-heroes{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;
+  max-height:228px;overflow-y:auto;padding:4px 2px;
+}
+.cur-hok-hero{
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border-radius:12px;
+  border:1.5px solid var(--bd);background:var(--muted);cursor:pointer;transition:.14s;min-width:0;
+}
+.cur-hok-hero:hover,.cur-hok-hero.active{border-color:var(--acc);background:var(--surface);transform:translateY(-1px)}
+.cur-hok-hero img{width:46px;height:46px;border-radius:10px;object-fit:cover;background:var(--surface)}
+.cur-hok-hero span{font-size:11.5px;font-weight:800;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cur-hok-skins-wrap{
+  margin-top:12px;padding-top:12px;border-top:1px dashed var(--bd);display:none;
+}
+.cur-hok-skins-wrap.show{display:block}
+.cur-hok-skins{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px;margin-top:8px;
+}
+.cur-hok-skin{
+  display:flex;flex-direction:column;border-radius:13px;border:1.5px solid var(--bd);background:var(--muted);
+  overflow:hidden;cursor:pointer;text-align:left;padding:0;transition:.15s;
+}
+.cur-hok-skin:hover,.cur-hok-skin.active{border-color:var(--acc);box-shadow:0 6px 16px rgba(234,88,12,.16);transform:translateY(-1px)}
+.cur-hok-skin img{width:100%;height:78px;object-fit:cover;object-position:center 22%;background:#0f172a}
+.cur-hok-skin .cur-hok-skin-meta{padding:7px 9px;display:flex;flex-direction:column;gap:2px}
+.cur-hok-skin b{font-size:12px;font-weight:800;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cur-hok-skin span{font-size:10.5px;color:var(--acc);font-weight:700}
 @media(max-width:960px){.cur-ref-helper{grid-template-columns:1fr}}
 @media(max-width:767px){.cur-site-pills{grid-template-columns:1fr}}
 
@@ -893,6 +928,7 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
         <div class="cur-cat-bar" id="curUgcSeriesBar" style="margin-bottom:14px">
           <button class="cur-cat-btn active" type="button" data-ugc-series="">全部系列</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="热度榜Top100">热度榜 Top 100</button>
+          <button class="cur-cat-btn" type="button" data-ugc-series="王者荣耀">王者荣耀</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="HappySugarLife">Happy Sugar Life 全员 (7)</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="原创萌宠">原创萌宠 · 桌搭爆款</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="顶流二次元">顶流二次元</button>
@@ -1036,6 +1072,42 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="cur-btn-secondary" id="curAiStageWinBtn" type="button" style="flex:1">${SVG.download} 导出 Win .zip</button>
             <button class="cur-btn-secondary" id="curJumpUploadFromAi" type="button" style="flex:1">${SVG.upload} 上传已有皮肤包</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Honor of Kings Official Full Hero & Skin Picker (141+ Heroes × 870+ Skins) -->
+      <div class="cur-hok-panel" id="curHokPanel">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+          <div>
+            <strong style="font-size:15.5px;font-weight:900;display:flex;align-items:center;gap:7px">⚔️ 王者荣耀 · 全英雄 &amp; 全皮肤参考图库 <span id="curHokCountBadge" class="cur-st-pill done">同步官方 141 英雄 · 870+ 皮肤</span></strong>
+            <div class="cur-sec-sub" style="margin-top:3px">实时同步官方全部英雄与每一款皮肤立绘（含少司缘、伽罗、姬小满、小乔、西施、云缨、孙权等）；点选任意皮肤 <b>一键载入 AI 参考图 + 自动填提示词与商店标签</b>！</div>
+          </div>
+          <button class="cur-btn-secondary" id="curHokToggleBtn" type="button" style="min-height:34px;padding:5px 12px;font-size:12px">展开 / 收起全英雄库</button>
+        </div>
+        <div id="curHokBody" style="margin-top:10px">
+          <div class="cur-hok-bar">
+            <input id="curHokSearch" type="text" placeholder="搜英雄名或皮肤名，如：少司缘 / 小乔 / 天鹅之梦 / 伽罗 / 姬小满…">
+            <div class="cur-cat-bar" id="curHokRoleTabs" style="margin:0">
+              <button class="cur-cat-btn active" type="button" data-hok-role="hot">热度榜 Top20</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="all">全部英雄</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="2">法师</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="5">射手</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="4">刺客</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="1">战士</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="6">辅助</button>
+              <button class="cur-cat-btn" type="button" data-hok-role="3">坦克</button>
+            </div>
+          </div>
+          <div class="cur-hok-heroes" id="curHokHeroGrid">
+            <div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">正在同步王者荣耀官方全英雄列表…</div>
+          </div>
+          <div class="cur-hok-skins-wrap" id="curHokSkinsWrap">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+              <strong id="curHokSkinsTitle" style="font-size:13.5px;font-weight:900">选择皮肤（点击立即设为 AI 参考图）</strong>
+              <span style="font-size:11.5px;color:var(--sub)">选中皮肤后会自动填好参考图、Q 版贴纸提示词与「王者荣耀」上架标签</span>
+            </div>
+            <div class="cur-hok-skins" id="curHokSkinsGrid"></div>
           </div>
         </div>
       </div>

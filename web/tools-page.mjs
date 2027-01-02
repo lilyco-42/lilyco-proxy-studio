@@ -151,6 +151,7 @@ ${getCursorStudioCss()}
       <input id="tierTitle" type="text" value="2026 热门榜单 · 从夯到拉" style="flex:1;min-width:200px">
       <button class="btn" id="presetAi" type="button">预设：AI 模型</button>
       <button class="btn" id="presetAnime" type="button">预设：二次元番剧</button>
+      <button class="btn" id="presetHok" type="button">预设：王者荣耀</button>
       <button class="btn" id="presetTea" type="button">预设：热门奶茶</button>
       <button class="btn btn-acc" id="exportTierBtn" type="button">⬇️ 导出高清 PNG</button>
     </div>
@@ -556,6 +557,7 @@ document.getElementById('tierImgInput').onchange = async e=>{
 document.getElementById('resetTierBtn').onclick = ()=>{ tiers = DEFAULT_TIERS.map(t=>({...t})); tItems = []; renderTier(); };
 document.getElementById('presetAi').onclick = ()=>loadPreset('2026 AI 大模型 · 从夯到拉', ['Gemini 4','Claude 4.6','Nano Banana 3','DeepSeek V4','GPT-5','Cursor','Kimi','豆包']);
 document.getElementById('presetAnime').onclick = ()=>loadPreset('二次元神作 · 从夯到拉', ['葬送的芙莉莲','孤独摇滚','命运石之门','进击的巨人','败犬女主','咒术回战','电锯人']);
+document.getElementById('presetHok').onclick = ()=>loadPreset('王者荣耀热门英雄 · 从夯到拉', ['少司缘','伽罗','姬小满','西施','云缨','百里守约','小乔','貂蝉','公孙离','大乔','瑶','孙悟空','李白','澜','镜']);
 document.getElementById('presetTea').onclick = ()=>loadPreset('热门奶茶品牌 · 从夯到拉', ['霸王茶姬','喜茶','茶颜悦色','蜜雪冰城','一点点','古茗','茶百道']);
 document.getElementById('exportTierBtn').onclick = async ()=>{
   const W = 1200, pad = 28, labelW = 148, cardW = 124, cardH = 112, gap = 12;
@@ -2371,10 +2373,11 @@ function initCursorTool(){
   }
 
   let curAiRefB64 = '';
-  async function curApplyRefDataUrl(dataUrl, labelName, autoPrompt){
+  async function curApplyRefDataUrl(dataUrl, labelName, autoPrompt, forcePrompt){
     const stEl = document.getElementById('curAiJobStatus');
     const img = await new Promise((res, rej)=>{
       const i = new Image();
+      if(/^https?:\/\//i.test(dataUrl) || dataUrl.startsWith('/')) i.crossOrigin = 'anonymous';
       i.onload = ()=>res(i);
       i.onerror = ()=>rej(new Error('不支持的图片格式（请使用 PNG / JPG / WebP）'));
       i.src = dataUrl;
@@ -2395,7 +2398,7 @@ function initCursorTool(){
     document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
     if(autoPrompt){
       const pinp = document.getElementById('curAiPrompt');
-      if(pinp && !pinp.value.trim()) pinp.value = autoPrompt + '，严格按参考图发色瞳色服饰画 Q 版贴纸风动态鼠标';
+      if(pinp && (forcePrompt || !pinp.value.trim())) pinp.value = forcePrompt ? autoPrompt : (autoPrompt + '，严格按参考图发色瞳色服饰画 Q 版贴纸风动态鼠标');
     }
     stEl.textContent = '✅ 参考图已就绪（' + (labelName || '剪贴板图片') + ' · ' + cv.width + '×' + cv.height + '），点击「生成 4 动作皮肤」即可锁定角色特征出套！';
   }
@@ -2438,6 +2441,151 @@ function initCursorTool(){
       window.open(url, '_blank', 'noopener,noreferrer');
     };
   });
+  // Honor of Kings Official Full Hero & Skin Picker (141+ Heroes × 870+ Skins)
+  (function initHokPicker(){
+    const heroGrid = document.getElementById('curHokHeroGrid');
+    const skinsWrap = document.getElementById('curHokSkinsWrap');
+    const skinsGrid = document.getElementById('curHokSkinsGrid');
+    const skinsTitle = document.getElementById('curHokSkinsTitle');
+    const countBadge = document.getElementById('curHokCountBadge');
+    const searchInp = document.getElementById('curHokSearch');
+    const bodyEl = document.getElementById('curHokBody');
+    const toggleBtn = document.getElementById('curHokToggleBtn');
+    if(!heroGrid || !skinsGrid) return;
+    const HOT_NAMES = ['少司缘','伽罗','姬小满','西施','云缨','百里守约','小乔','貂蝉','公孙离','大乔','瑶','朵莉亚','弈星','孙权','孙悟空','李白','韩信','澜','镜','安琪拉'];
+    let hokHeroes = [];
+    let hokLoaded = false;
+    let hokRole = 'hot';
+    let hokActiveId = null;
+
+    if(toggleBtn && bodyEl){
+      toggleBtn.onclick = ()=>{
+        const hidden = bodyEl.style.display === 'none';
+        bodyEl.style.display = hidden ? '' : 'none';
+      };
+    }
+
+    function selectHokHero(h){
+      hokActiveId = h.id;
+      heroGrid.querySelectorAll('.cur-hok-hero').forEach(b=>b.classList.toggle('active', Number(b.dataset.heroId) === h.id));
+      if(skinsWrap) skinsWrap.classList.add('show');
+      if(skinsTitle) skinsTitle.textContent = '⚔️ ' + h.name + '（共 ' + h.skins.length + ' 款官方皮肤）— 点击皮肤立即设为 AI 参考图';
+      skinsGrid.innerHTML = '';
+      h.skins.forEach((skinName, i)=>{
+        const idx = i + 1;
+        const directUrl = 'https://game.gtimg.cn/images/yxzj/img201606/skin/hero-info/' + h.id + '/' + h.id + '-bigskin-' + idx + '.jpg';
+        const proxyUrl = '/api/v1/tools/hok-img?url=' + encodeURIComponent(directUrl);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cur-hok-skin';
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = h.name + ' ' + skinName;
+        img.src = directUrl;
+        img.onerror = ()=>{ if(img.dataset.fb) return; img.dataset.fb = '1'; img.src = 'https://game.gtimg.cn/images/yxzj/img201606/heroimg/' + h.id + '/' + h.id + '.jpg'; };
+        const meta = document.createElement('div');
+        meta.className = 'cur-hok-skin-meta';
+        meta.innerHTML = '<b></b><span>一键设为参考图 →</span>';
+        meta.querySelector('b').textContent = (idx === 1 ? '原皮 · ' : '') + skinName;
+        btn.appendChild(img);
+        btn.appendChild(meta);
+        btn.onclick = async ()=>{
+          skinsGrid.querySelectorAll('.cur-hok-skin').forEach(x=>x.classList.toggle('active', x === btn));
+          const stEl = document.getElementById('curAiJobStatus');
+          if(stEl) stEl.textContent = '⏳ 正在载入王者荣耀「' + h.name + ' · ' + skinName + '」官方高清皮肤参考图…';
+          const promptTxt = '王者荣耀「' + h.name + ' · ' + skinName + '」，严格还原参考图发型发色、服装配饰与武器细节，日系 Q 版大头贴纸风粗描边动态鼠标指针';
+          try {
+            await curApplyRefDataUrl(directUrl, '王者·' + h.name + '·' + skinName, promptTxt, true);
+          } catch {
+            try {
+              await curApplyRefDataUrl('https://game.gtimg.cn/images/yxzj/img201606/heroimg/' + h.id + '/' + h.id + '.jpg', '王者·' + h.name, promptTxt, true);
+            } catch {
+              try {
+                await curApplyRefDataUrl(proxyUrl, '王者·' + h.name + '·' + skinName, promptTxt, true);
+              } catch (e2) {
+                if(stEl) stEl.textContent = '❌ 载入皮肤参考图失败：' + (e2?.message || e2);
+                return;
+              }
+            }
+          }
+          const pubTitle = document.getElementById('curPubTitle');
+          if(pubTitle) pubTitle.value = '王者荣耀 ' + h.name + '·' + skinName + ' Q版动态鼠标皮肤';
+          const pubTags = document.getElementById('curPubTags');
+          if(pubTags) pubTags.value = '王者荣耀, ' + h.name + ', ' + skinName + ', 游戏角色';
+          document.getElementById('curAiGenStudio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        skinsGrid.appendChild(btn);
+      });
+    }
+
+    function renderHokHeroes(){
+      const q = (searchInp?.value || '').trim().toLowerCase();
+      let list = hokHeroes;
+      if(q){
+        list = hokHeroes.filter(h=>h.name.toLowerCase().includes(q) || h.title.toLowerCase().includes(q) || h.skins.some(s=>s.toLowerCase().includes(q)));
+      } else if(hokRole === 'hot'){
+        const byName = new Map(hokHeroes.map(h=>[h.name, h]));
+        list = HOT_NAMES.map(n=>byName.get(n)).filter(Boolean);
+      } else if(hokRole !== 'all'){
+        const rNum = Number(hokRole);
+        list = hokHeroes.filter(h=>h.role === rNum || h.role2 === rNum);
+      }
+      heroGrid.innerHTML = '';
+      if(!list.length){
+        heroGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">没有匹配的王者荣耀英雄或皮肤，换个关键词试试。</div>';
+        return;
+      }
+      list.forEach(h=>{
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cur-hok-hero' + (hokActiveId === h.id ? ' active' : '');
+        btn.dataset.heroId = String(h.id);
+        btn.title = h.name + '（' + h.skins.length + ' 款皮肤）';
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = h.name;
+        img.src = 'https://game.gtimg.cn/images/yxzj/img201606/heroimg/' + h.id + '/' + h.id + '.jpg';
+        const sp = document.createElement('span');
+        sp.textContent = h.name;
+        btn.appendChild(img);
+        btn.appendChild(sp);
+        btn.onclick = ()=>selectHokHero(h);
+        heroGrid.appendChild(btn);
+      });
+      if(q && list.length === 1) selectHokHero(list[0]);
+    }
+
+    async function loadHokCatalog(){
+      if(hokLoaded) return;
+      hokLoaded = true;
+      try {
+        const r = await fetch('/api/v1/tools/hok-heroes');
+        const d = await r.json();
+        if(d && d.ok && Array.isArray(d.heroes)){
+          hokHeroes = d.heroes;
+          if(countBadge) countBadge.textContent = '已同步官方 ' + d.total_heroes + ' 英雄 · ' + d.total_skins + ' 款皮肤';
+          renderHokHeroes();
+          const firstHot = hokHeroes.find(h=>h.name === '少司缘') || hokHeroes[0];
+          if(firstHot) selectHokHero(firstHot);
+        } else {
+          heroGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">官方英雄库暂未响应，请刷新重试。</div>';
+        }
+      } catch {
+        hokLoaded = false;
+        heroGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">加载王者荣耀官方英雄库失败，请稍后重试。</div>';
+      }
+    }
+
+    document.querySelectorAll('#curHokRoleTabs .cur-cat-btn').forEach(btn=>{
+      btn.onclick = ()=>{
+        document.querySelectorAll('#curHokRoleTabs .cur-cat-btn').forEach(b=>b.classList.toggle('active', b === btn));
+        hokRole = btn.dataset.hokRole || 'hot';
+        renderHokHeroes();
+      };
+    });
+    if(searchInp) searchInp.addEventListener('input', renderHokHeroes);
+    void loadHokCatalog();
+  })();
   document.getElementById('curAiRefInput').onchange = (e)=>{
     const file = e.target.files && e.target.files[0];
     e.target.value = '';

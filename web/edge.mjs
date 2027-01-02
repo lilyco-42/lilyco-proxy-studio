@@ -186,6 +186,75 @@ export default {
         return new Response("upstream timeout", { status: 502 });
       }
     }
+    if (request.method === "GET" && pathname === "/api/v1/tools/hok-heroes") {
+      try {
+        const res = await fetch("https://pvp.qq.com/web201605/js/herolist.json", {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            Referer: "https://pvp.qq.com/web201605/herolist.shtml",
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        const heroes = (Array.isArray(raw) ? raw : []).map((h) => {
+          const skins = String(h.skin_name || h.title || "")
+            .split("|")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          return {
+            id: Number(h.ename),
+            name: String(h.cname || "").trim(),
+            title: String(h.title || "").trim(),
+            role: Number(h.hero_type || 0),
+            role2: Number(h.hero_type2 || 0),
+            skins: skins.length ? skins : [String(h.title || "经典皮肤").trim()],
+          };
+        }).filter((h) => h.id && h.name);
+        const totalSkins = heroes.reduce((acc, h) => acc + h.skins.length, 0);
+        return new Response(
+          JSON.stringify({ ok: true, total_heroes: heroes.length, total_skins: totalSkins, heroes }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=21600",
+              "Access-Control-Allow-Origin": "*",
+              "X-Content-Type-Options": "nosniff",
+            },
+          },
+        );
+      } catch {
+        return new Response(JSON.stringify({ ok: false, message: "王者荣耀官方英雄数据暂不可用，请稍后重试" }), {
+          status: 502,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+    }
+    if (request.method === "GET" && pathname === "/api/v1/tools/hok-img") {
+      const target = String(url.searchParams.get("url") || "").trim().replace(/^http:\/\//i, "https://");
+      if (!/^https:\/\/game\.gtimg\.cn\/images\/yxzj\/img201606\/[A-Za-z0-9_./-]+\.(jpg|jpeg|png|webp)$/.test(target)) {
+        return new Response("invalid image host", { status: 400 });
+      }
+      try {
+        const imgRes = await fetch(target, {
+          headers: { Referer: "https://pvp.qq.com/", "User-Agent": "Mozilla/5.0" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!imgRes.ok) return new Response("upstream error", { status: 502 });
+        return new Response(imgRes.body, {
+          status: 200,
+          headers: {
+            "Content-Type": imgRes.headers.get("Content-Type") || "image/jpeg",
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch {
+        return new Response("upstream timeout", { status: 502 });
+      }
+    }
     if (pathname.startsWith("/api/v1/cursors/")) return fetch(request);
     if (
       !search &&
