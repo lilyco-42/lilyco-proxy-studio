@@ -2720,6 +2720,168 @@ function initCursorTool(){
     if(searchInp) searchInp.addEventListener('input', ()=>{ requestedTheme = ''; renderHokHeroes(); });
     void loadHokCatalog();
   })();
+  // Arknights Full Operator & Skin Picker (441 Operators × 1,390 Skins via Stronghold-Protocol CDN + ArknightsGameResource)
+  (function initArknightsPicker(){
+    const opGrid = document.getElementById('curAkOpGrid');
+    const skinsWrap = document.getElementById('curAkSkinsWrap');
+    const skinsGrid = document.getElementById('curAkSkinsGrid');
+    const skinsTitle = document.getElementById('curAkSkinsTitle');
+    const searchInp = document.getElementById('curAkSearch');
+    const countBadge = document.getElementById('curAkCountBadge');
+    const toggleBtn = document.getElementById('curAkToggleBtn');
+    const bodyEl = document.getElementById('curAkBody');
+    if(!opGrid || !skinsWrap || !skinsGrid) return;
+    let akOps = [];
+    let akRole = 'hot';
+    let akActiveId = null;
+    let akLoaded = false;
+    const AK_HOT = ['阿米娅','凯尔希','维什戴尔','W','缄默德克萨斯','德克萨斯','荒芜拉普兰德','拉普兰德','能天使','银灰','玛恩纳','史尔特尔','艾雅法拉','纯烬艾雅法拉','澄闪','逻各斯','浊心斯卡蒂','令','黍','夕','年','缪尔赛思','铃兰','妮芙'];
+    if(toggleBtn && bodyEl){
+      toggleBtn.onclick = ()=>{
+        const hidden = bodyEl.style.display === 'none';
+        bodyEl.style.display = hidden ? '' : 'none';
+        toggleBtn.textContent = hidden ? '收起全干员库' : '展开全干员库';
+      };
+    }
+    function selectAkOp(op){
+      akActiveId = op.id;
+      opGrid.querySelectorAll('.cur-hok-hero').forEach(b=>b.classList.toggle('active', b.dataset.opId === op.id));
+      skinsWrap.classList.add('show');
+      if(skinsTitle) skinsTitle.textContent = '♟️ ' + op.name + '（' + op.rarity + '★ ' + op.prof + ' · 共 ' + op.skins.length + ' 款立绘/时装）— 点击立即设为 AI 参考图';
+      skinsGrid.innerHTML = '';
+      op.skins.forEach((sk)=>{
+        const proxyUrl = '/api/v1/tools/ak-img?url=' + encodeURIComponent(sk.portrait);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cur-hok-skin';
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = op.name + ' - ' + sk.name;
+        img.src = sk.portrait;
+        img.style.objectPosition = 'center 15%';
+        const meta = document.createElement('div');
+        meta.className = 'cur-hok-skin-meta';
+        const bEl = document.createElement('b');
+        bEl.textContent = sk.name;
+        const sEl = document.createElement('span');
+        sEl.textContent = '点击设为参考图 →';
+        meta.appendChild(bEl);
+        meta.appendChild(sEl);
+        btn.appendChild(img);
+        btn.appendChild(meta);
+        btn.onclick = async ()=>{
+          skinsGrid.querySelectorAll('.cur-hok-skin').forEach(x=>x.classList.toggle('active', x === btn));
+          sEl.textContent = '载入官图中…';
+          try {
+            const resp = await fetch(proxyUrl);
+            if(!resp.ok) throw new Error('HTTP ' + resp.status);
+            const blob = await resp.blob();
+            const imgUrl = URL.createObjectURL(blob);
+            const loaded = await new Promise((resolve, reject)=>{
+              const im = new Image();
+              im.onload = ()=>resolve(im);
+              im.onerror = ()=>reject(new Error('decode'));
+              im.src = imgUrl;
+            });
+            const c = document.createElement('canvas');
+            const scale = Math.min(1, 768 / Math.max(loaded.width || 1, loaded.height || 1));
+            c.width = Math.max(1, Math.round(loaded.width * scale));
+            c.height = Math.max(1, Math.round(loaded.height * scale));
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(loaded, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(imgUrl);
+            aiRefDataUrl = c.toDataURL('image/jpeg', 0.9);
+            const prev = document.getElementById('curAiRefPreview');
+            if(prev) prev.innerHTML = '<img src="' + aiRefDataUrl + '" alt="ref">';
+            const rmBtn = document.getElementById('curAiRefClearBtn');
+            if(rmBtn) rmBtn.style.display = 'inline-flex';
+            sEl.textContent = '✅ 已载入参考图';
+          } catch {
+            sEl.textContent = '直载失败，点此重试';
+            return;
+          }
+          const promptInp = document.getElementById('curAiPrompt');
+          if(promptInp){
+            promptInp.value = '明日方舟 ' + op.rarity + '星干员「' + op.name + '（' + sk.name + '）」Q版可爱贴纸风鼠标指针，严格还原官图参考中的发型发色、兽耳/萨卡兹角/光环、瞳色与服装配饰';
+          }
+          const pubTitle = document.getElementById('curPubTitle');
+          if(pubTitle) pubTitle.value = '明日方舟 ' + op.name + (sk.name && sk.name !== '默认立绘' ? '·' + sk.name : '') + ' Q版动态鼠标皮肤';
+          const pubTags = document.getElementById('curPubTags');
+          if(pubTags) pubTags.value = '明日方舟, ' + op.name + ', ' + op.prof + ', ' + op.rarity + '星干员';
+          document.getElementById('curAiGenStudio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        skinsGrid.appendChild(btn);
+      });
+    }
+    function renderAkOps(){
+      const q = (searchInp?.value || '').trim().toLowerCase();
+      let list = akOps;
+      if(q){
+        list = akOps.filter(o=>o.name.toLowerCase().includes(q) || (o.en||'').toLowerCase().includes(q) || o.prof.includes(q) || o.skins.some(s=>s.name.toLowerCase().includes(q)));
+      } else if(akRole === 'hot'){
+        const byName = new Map(akOps.map(o=>[o.name, o]));
+        list = AK_HOT.map(n=>byName.get(n)).filter(Boolean);
+      } else if(akRole === '6'){
+        list = akOps.filter(o=>o.rarity === 6);
+      } else if(akRole !== 'all'){
+        list = akOps.filter(o=>o.prof === akRole);
+      }
+      if(!list.some(o=>o.id === akActiveId)) skinsWrap.classList.remove('show');
+      opGrid.innerHTML = '';
+      if(!list.length){
+        opGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">没有匹配的明日方舟干员或时装，换个关键词试试。</div>';
+        return;
+      }
+      list.slice(0, 160).forEach(op=>{
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cur-hok-hero' + (akActiveId === op.id ? ' active' : '');
+        btn.dataset.opId = op.id;
+        btn.title = op.name + '（' + op.rarity + '★ ' + op.prof + ' · ' + op.skins.length + ' 款立绘/时装）';
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = op.name;
+        img.src = op.avatar;
+        const sp = document.createElement('span');
+        sp.textContent = op.name;
+        btn.appendChild(img);
+        btn.appendChild(sp);
+        btn.onclick = ()=>selectAkOp(op);
+        opGrid.appendChild(btn);
+      });
+      if(list.length === 1 || (list.length && !skinsWrap.classList.contains('show'))) selectAkOp(list[0]);
+    }
+    async function loadAkCatalog(){
+      if(akLoaded) return;
+      akLoaded = true;
+      try {
+        const r = await fetch('/api/v1/tools/arknights-operators');
+        const d = await r.json();
+        if(d && Array.isArray(d.operators)){
+          akOps = d.operators;
+          if(countBadge) countBadge.textContent = '已同步官方 ' + d.count + ' 干员 · ' + d.skin_count + ' 款立绘/时装';
+          renderAkOps();
+        } else {
+          akLoaded = false;
+          opGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">明日方舟干员库暂未响应，请刷新重试。</div>';
+        }
+      } catch {
+        akLoaded = false;
+        opGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">加载明日方舟干员图鉴失败，请稍后重试。</div>';
+      }
+    }
+    document.querySelectorAll('#curAkRoleTabs .cur-cat-btn').forEach(btn=>{
+      btn.onclick = ()=>{
+        document.querySelectorAll('#curAkRoleTabs .cur-cat-btn').forEach(b=>b.classList.toggle('active', b === btn));
+        akRole = btn.dataset.akRole || 'hot';
+        renderAkOps();
+      };
+    });
+    if(searchInp) searchInp.addEventListener('input', ()=>renderAkOps());
+    void loadAkCatalog();
+  })();
   document.getElementById('curAiRefInput').onchange = (e)=>{
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
