@@ -1401,24 +1401,28 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
         </div>
 
         <div class="cur-guide-pane active" data-guide-pane="win-msi">
-          <strong>Windows 10 / 11 使用 MSI 安装器一键换鼠标（约 30 秒）</strong>
+          <strong>Windows 10 / 11 一键安装（自动创建桌面 + 开始菜单快捷方式 · 约 30 秒）</strong>
           <ol class="cur-step-list">
-            <li>点击上方 <b>「Windows 安装包 (.msi)」</b>，下载 <code>${escape(desktopRel.win_msi_name)}</code>（体积 2.3 MB，原生 Rust + WebView2 无需额外运行库）。</li>
-            <li>双击 <code>.msi</code> 完成安装。若 SmartScreen 弹出提示，点击 <b>「更多信息」→「仍要运行」</b> 即可（可在 Releases 核对 SHA-256）。</li>
-            <li>打开 <b>Lilyco Cursor Studio</b> → 选择内置或社区皮肤 → 点击 <b>「一键安装并切换本机鼠标」</b>，实时生效无需重启。</li>
+            <li><b>方式 A（最省事 · PowerShell 一行自动下载校验并安装）</b>：按 <code>Win+X</code> 打开终端，粘贴运行：
+              <div class="cur-cmd-box"><code>${escape(desktopRel.win_install_cmd)}</code><button class="cur-copy-btn" type="button" data-copy-cmd="${escape(desktopRel.win_install_cmd)}">复制</button></div>
+            </li>
+            <li><b>方式 B（双击 MSI 安装包）</b>：下载 <code>${escape(desktopRel.win_msi_name)}</code> 并双击安装，自动写入开始菜单与桌面快捷方式（SmartScreen 提示点 <b>「更多信息」→「仍要运行」</b>）。</li>
+            <li>打开桌面 <b>Lilyco Cursor Studio</b> → 一键 OAuth 登录 → 选择 289+ 社区或自创皮肤 → 点击 <b>「⚡ 一键应用到本机」</b>，实时生效无需重启。</li>
             <li><b>恢复默认鼠标</b>：在软件顶部点 <b>「恢复系统默认」</b>，或在 <code>控制面板 → 鼠标 → 指针</code> 选回 Windows 默认。</li>
           </ol>
           <div class="cur-cmd-box"><code>msiexec /i "${escape(desktopRel.win_msi_name)}" /qb</code><button class="cur-copy-btn" type="button" data-copy-cmd='msiexec /i "${escape(desktopRel.win_msi_name)}" /qb'>复制</button></div>
         </div>
 
         <div class="cur-guide-pane" data-guide-pane="linux-appimage">
-          <strong>Linux（Arch / Ubuntu / Fedora · KDE Plasma 6 / GNOME / Hyprland）运行 AppImage</strong>
+          <strong>Linux（Arch / Ubuntu / Fedora · KDE Plasma 6 / GNOME / Hyprland）一键安装与注册快捷方式</strong>
           <ol class="cur-step-list">
-            <li>下载免安装单文件 <code>${escape(desktopRel.linux_appimage_name)}</code>（无需 root 权限）。</li>
-            <li>赋予可执行权限并启动：
+            <li><b>方式 A（推荐 · 终端一行安装并自动注册桌面图标、开始菜单与 <code>lilyco-cursor-studio</code> 命令）</b>：
+              <div class="cur-cmd-box"><code>${escape(desktopRel.linux_install_cmd)}</code><button class="cur-copy-btn" type="button" data-copy-cmd="${escape(desktopRel.linux_install_cmd)}">复制</button></div>
+            </li>
+            <li><b>方式 B（手动运行 AppImage）</b>：下载 <code>${escape(desktopRel.linux_appimage_name)}</code>（免 root），赋权并启动（或在软件顶部点「一键注册桌面/菜单快捷方式」）：
               <div class="cur-cmd-box"><code>chmod +x ~/Downloads/${escape(desktopRel.linux_appimage_name)} &amp;&amp; ~/Downloads/${escape(desktopRel.linux_appimage_name)}</code><button class="cur-copy-btn" type="button" data-copy-cmd="chmod +x ~/Downloads/${escape(desktopRel.linux_appimage_name)} && ~/Downloads/${escape(desktopRel.linux_appimage_name)}">复制</button></div>
             </li>
-            <li>点击 <b>「一键安装并切换本机鼠标」</b> 自动写入 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接，调用 <code>plasma-apply-cursortheme</code> / <code>gsettings</code> 秒切换。</li>
+            <li>点击 <b>「⚡ 一键应用到本机」</b> 自动写入 <code>~/.local/share/icons/</code> 并建立 <code>~/.icons/</code> 软链接，调用 <code>plasma-apply-cursortheme</code> / <code>gsettings</code> 秒切换。</li>
             <li><b>一键还原系统默认光标</b>：
               <div class="cur-cmd-box"><code>plasma-apply-cursortheme breeze_cursors</code><button class="cur-copy-btn" type="button" data-copy-cmd="plasma-apply-cursortheme breeze_cursors">复制</button></div>
             </li>
@@ -1474,7 +1478,7 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
       </div>
 
       <div class="cur-guide-pane" data-modal-pane="desktop">
-        <div style="font-size:13px;line-height:1.6;margin-bottom:10px">不想手动解压或找系统设置？安装 <b>Lilyco Cursor Studio 桌面端 (${escape(desktopRel.version)})</b>，登录同一账号即可直接看到你的全部 AI 生成皮肤与社区已购皮肤，点一下 <b>「一键应用到本机」</b> 实时换鼠标、随时一键恢复默认！</div>
+        <div style="font-size:13px;line-height:1.6;margin-bottom:10px">不想手动解压或找系统设置？安装 <b>Lilyco Cursor Studio 桌面端 (${escape(desktopRel.version)})</b>，自动注册桌面与开始菜单快捷方式；登录同一账号即可直接看到你的全部 AI 生成皮肤与社区已购皮肤，点一下 <b>「⚡ 一键应用到本机」</b> 实时换鼠标、随时一键恢复默认！</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a class="cur-btn-primary" href="${escape(desktopRel.win_msi_url)}" target="_blank" rel="noreferrer" style="flex:1">${SVG.download} 下载 Windows (.msi · 2.3 MB)</a>
           <a class="cur-btn-secondary" href="${escape(desktopRel.linux_appimage_url)}" target="_blank" rel="noreferrer" style="flex:1">${SVG.download} 下载 Linux (.AppImage)</a>
