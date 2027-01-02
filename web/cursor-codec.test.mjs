@@ -13,6 +13,7 @@ import {
   encodeAni,
   encodeXcursor,
   sanitizeAsciiThemeName,
+  marketThemeName,
   buildInstallInf,
   buildStoreZip,
   buildPosixTar,
@@ -211,6 +212,7 @@ test("/lyco_dev Rule of 4, TOML bilingual parity, and structured error codes", (
     encodeAni,
     encodeXcursor,
     sanitizeAsciiThemeName,
+  marketThemeName,
     buildInstallInf,
     buildStoreZip,
     buildPosixTar,
@@ -262,4 +264,15 @@ test("getCursorCodecInlineJs compiles cleanly in browser script scope", () => {
   assert.ok(src.includes("function encodeXcursor"));
   assert.ok(src.includes("function buildLinuxXcursorTar"));
   assert.ok(src.includes("function buildStoreZip"));
+});
+
+test("market export keeps an ID suffix for CJK and truncated names", () => {
+  for (const title of ["小乔", "Q版动态鼠标皮肤", "LongTitle".repeat(8)]) {
+    const a = marketThemeName({ id: "cth_000001", title });
+    const b = marketThemeName({ id: "cth_000002", title });
+    assert.notEqual(a, b);
+    assert.equal(sanitizeAsciiThemeName(a), a);
+    assert.equal(a, marketThemeName({ id: "cth_000001", title }));
+  }
+  assert.equal(marketThemeName({id: "hero_105", tags: ["王者荣耀"]}), "LilycoHoK_hero_105");
 });

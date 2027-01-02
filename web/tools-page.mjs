@@ -1871,7 +1871,7 @@ function initCursorTool(){
   }
 
   const initView = new URLSearchParams(location.search).get('view') || 'market';
-  curSetCursorView(initView);
+
 
   document.getElementById('curHotTopLeft').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 2; s.hotY = 2; curRenderStage(); };
   document.getElementById('curHotPaw').onclick = ()=>{ const s = curState.slots[curState.activeRole]; s.hotX = 9; s.hotY = 2; curRenderStage(); };
@@ -2050,10 +2050,6 @@ function initCursorTool(){
   let curStoreCat = 'all';
   let curUserUploaded = false;
   let curProUnlocked = (function(){ try { return localStorage.getItem('lyco.cursor.pro') === '1'; } catch { return false; } })();
-  let curPaySel = { fen: 500, cny: 5, pts: 50 };
-  let curWxPollTimer = null;
-  let curWxOrderNo = null;
-
   // Store category pills
   document.querySelectorAll('#curStoreCatBar .cur-cat-btn').forEach(btn=>{
     btn.onclick = ()=>{
@@ -2209,109 +2205,197 @@ function initCursorTool(){
     for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(m[r][c]) ctx.fillRect(off + c*cell, off + r*cell, cell, cell);
   }
 
-  function curClosePayModal(){
-    document.getElementById('curPayModal').classList.remove('open');
-    if(curWxPollTimer){ clearInterval(curWxPollTimer); curWxPollTimer = null; }
-  }
-  function curOpenPayModal(msg){
-    document.getElementById('curPayModal').classList.add('open');
-    document.getElementById('curPayQrWrap').style.display = 'none';
-    document.getElementById('curPayLoginRow').style.display = 'none';
-    document.getElementById('curPayMsg').textContent = msg || '选择套餐后点击微信扫码或支付宝，到账后自动解锁全部 8 套动态皮肤！';
-  }
+  const payMsg = document.getElementById('curPayMsg');
+  const payQr = document.getElementById('curPayQrWrap');
+  const payLink = document.getElementById('curPayAlipayLink');
+  const payButtons = [...document.querySelectorAll('#curPayWechatBtn, #curPayAlipayBtn')];
+  const payTiers = [...document.querySelectorAll('#curPayTiers .pay-tier')];
+  let checkout = null;
+  let payPurpose = 'bundle';
+  let payHokReference = false;
+  let marketGap = null;
+  let resumeMarketPreview = null;
 
+  // Never detach a pending QR during a status check or while the intent is in flight.
+  function lockOrderChanges(locked){
+    payTiers.forEach(b=>b.disabled = locked);
+    document.getElementById('curPayChange').disabled = locked;
+    document.getElementById('curPayManualCheckBtn').disabled = locked;
+  }
+  function resetCheckout(){
+    lockOrderChanges(false);
+    clearTimeout(checkout?.timer);
+    checkout = null;
+    payQr.style.display = 'none';
+    payLink.removeAttribute('href');
+    payButtons.forEach(b=>b.disabled = false);
+  }
+  function curClosePayModal(){
+    resetCheckout();
+    document.getElementById('curPayModal').classList.remove('open');
+    const resume = resumeMarketPreview;
+    resumeMarketPreview = null;
+    if(resume) resume();
+  }
+  function selectTier(btn){
+    resetCheckout();
+    payTiers.forEach(b=>{
+      b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    document.getElementById('curPayWechatBtn').textContent = '微信扫码 ¥' + btn.dataset.cny;
+    document.getElementById('curPayAlipayBtn').textContent = '支付宝 ¥' + btn.dataset.cny;
+    const estimate = document.getElementById('curPayEstimate');
+    estimate.hidden = marketGap === null;
+    if(marketGap !== null){
+      const leftover = Number(btn.dataset.pts) - marketGap;
+      estimate.textContent = '还需 ' + marketGap + ' 积分。充值 ¥' + btn.dataset.cny + ' 后' +
+        (leftover < 0 ? '仍差 ' + (-leftover) + ' 积分，不能直接下载。' :
+        '，再确认下载，预计剩余 ' + leftover + ' 积分。');
+    }
+    payMsg.textContent = '本次充值 ' + btn.dataset.pts + ' 积分，到账后由你确认使用。';
+  }
+  function curOpenPayModal(msg, purpose = 'bundle', shortfall = 10, hokSource = false){
+    payPurpose = purpose;
+    marketGap = purpose === 'market' && Number.isInteger(shortfall) && shortfall > 0 ? shortfall : null;
+    resumeMarketPreview = null;
+    payHokReference = purpose === 'ai' && hokSource;
+    payTiers.forEach(b=>b.disabled = false);
+    document.getElementById('curPayModal').classList.add('open');
+    document.getElementById('curPayLoginRow').style.display = 'none';
+    document.getElementById('curPayTitle').textContent = purpose === 'ai' ? '充值后继续定制' :
+      purpose === 'market' ? '充值后返回皮肤商店' : '解锁 10 套原创皮肤 + AI 积分';
+    document.getElementById('curPayReason').textContent = msg || '选择充值金额，解锁原创合集和双端打包。';
+    selectTier(payTiers.find(b=>Number(b.dataset.pts) >= shortfall) || payTiers[0]);
+  }
   document.getElementById('curOpenPayBtn').onclick = ()=>curOpenPayModal();
   document.getElementById('curPayCloseBtn').onclick = curClosePayModal;
   document.getElementById('curPayModal').addEventListener('click', (e)=>{ if(e.target.id === 'curPayModal') curClosePayModal(); });
-  document.querySelectorAll('#curPayTiers .pay-tier').forEach(btn=>{
-    btn.onclick = ()=>{
-      document.querySelectorAll('#curPayTiers .pay-tier').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      curPaySel = { fen: Number(btn.dataset.fen), cny: Number(btn.dataset.cny), pts: Number(btn.dataset.pts) };
-    };
+  async function changeOrder(nextTier){
+    const order = checkout;
+    if(order){
+      if(!order.number || order.checking) return;
+      payMsg.textContent = '正在核验原订单，请稍候…';
+      const state = await checkPayment(order);
+      if(order !== checkout || state !== 'pending') return;
+      if(!window.confirm('原订单仍可付款。只有在确认尚未付款时才切换，切换后请勿使用旧订单。继续吗？')) return;
+    }
+    if(nextTier) selectTier(nextTier);
+    else resetCheckout();
+    if(order) payMsg.textContent = '原订单未取消。如已支付，请勿再次付款。';
+  }
+  payTiers.forEach(btn=>btn.onclick = ()=>{
+    if(!btn.classList.contains('active')) void changeOrder(btn);
   });
 
-  async function curCheckWechatOrder(orderNo){
-    const r = await fetch('/wallet-api/api/payments/wechat/orders/' + encodeURIComponent(orderNo) + '/check', { credentials: 'include' });
+  async function walletPost(path, body){
+    const r = await fetch('/wallet-api/api/payments/' + path, {
+      method: 'POST', credentials: 'include',
+      headers: curAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+    });
     const d = await r.json().catch(()=>({}));
-    if(d && d.status === 'paid'){
-      if(curWxPollTimer){ clearInterval(curWxPollTimer); curWxPollTimer = null; }
-      curMarkProUnlocked('付款成功！永久积分已到账，全部 8 套动态皮肤与 8 合 1 打包已永久解锁！');
-      document.getElementById('curPayMsg').textContent = '✅ 支付成功！已解锁全套 8 款皮肤导出 + 积分已入账！';
-      setTimeout(curClosePayModal, 1400);
-      return true;
-    }
-    return false;
+    if(r.status === 401) throw Object.assign(new Error('请先登录 Lilyco 账号再支付。'), { login: true });
+    if(!r.ok || d.ok !== true) throw new Error(d.message || '钱包暂不可用，请稍后重试。');
+    return d;
   }
 
-  document.getElementById('curPayManualCheckBtn').onclick = async ()=>{
-    if(!curWxOrderNo) return;
-    const ok = await curCheckWechatOrder(curWxOrderNo);
-    if(!ok) document.getElementById('curPayMsg').textContent = '暂未检测到到账，请完成微信扫码后稍等 3 秒再试。';
-  };
-
-  document.getElementById('curPayWechatBtn').onclick = async ()=>{
-    const msgEl = document.getElementById('curPayMsg');
-    msgEl.textContent = '正在创建微信收款码…';
-    document.getElementById('curPayLoginRow').style.display = 'none';
+  async function checkPayment(order){
+    if(!order?.number || order !== checkout || order.checking) return;
+    clearTimeout(order.timer);
+    order.checking = true;
+    lockOrderChanges(true);
+    let state;
     try {
-      const ref = 'cur_wx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-      const r = await fetch('/wallet-api/api/payments/wechat/intents', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount_fen: curPaySel.fen, reference: ref, plan_name: '宠物光标8合1解锁+' + curPaySel.pts + 'AI积分' }),
-      });
-      const d = await r.json().catch(()=>({}));
-      if(r.status === 401){
-        msgEl.textContent = '请先登录 Lilyco 账号（确保积分与解锁状态永久绑定到你的账号），登录后立即扫码！';
+      const d = await walletPost(order.method + '/orders/' + encodeURIComponent(order.number) + '/check', {});
+      if(order !== checkout) return;
+      if(d.order_no !== order.number) throw new Error('订单号不匹配');
+      if(d.status === 'paid'){
+        resetCheckout();
+        payButtons.forEach(b=>b.disabled = true);
+        payTiers.forEach(b=>b.disabled = true);
+        document.getElementById('curPayEstimate').hidden = true;
+        curMarkProUnlocked('积分已到账，已解锁 10 套原创皮肤与合集导出。');
+        payMsg.textContent = order.pts + ' 积分已到账。' + (payPurpose === 'ai' ? '关闭后点击生成，使用当前参考图。' :
+          payPurpose === 'market' ? '关闭后请重新点击下载。' : '现在可以导出原创合集。');
+        if(payPurpose === 'ai') document.getElementById('curAiJobStatus').textContent = payMsg.textContent;
+        return;
+      }
+      if(['closed','refunded','cancelled','failed'].includes(d.status)){
+        resetCheckout();
+        payMsg.textContent = '订单未完成，请到钱包查看状态。';
+        return;
+      }
+      if(d.status !== 'pending') throw new Error('暂时无法确认订单状态。');
+      state = 'pending';
+      payMsg.textContent = '等待付款，到账后自动更新。已支付请勿重复付款。';
+    } catch(err){
+      if(order !== checkout) return;
+      payMsg.textContent = '暂未核验到账，请勿重复付款。' + err.message;
+      if(err.login){
         document.getElementById('curPayLoginRow').style.display = 'block';
         return;
       }
-      if(!r.ok || !d.ok || !d.code_url){
-        msgEl.textContent = '❌ ' + (d.message || '微信下单失败，请改用支付宝或稍后重试');
-        return;
-      }
-      curWxOrderNo = d.order_no;
-      curDrawQrOnCanvas(document.getElementById('curPayQrCanvas'), d.code_url);
-      document.getElementById('curPayQrText').textContent = '微信扫码支付 ¥' + curPaySel.cny.toFixed(2) + ' → 解锁 8 套 + 到账 ' + curPaySel.pts + ' 积分';
-      document.getElementById('curPayQrWrap').style.display = 'block';
-      msgEl.textContent = '订单 ' + d.order_no + ' 已创建，每 3 秒自动检测付款状态…';
-      if(curWxPollTimer) clearInterval(curWxPollTimer);
-      curWxPollTimer = setInterval(()=>{ curCheckWechatOrder(d.order_no).catch(()=>{}); }, 3000);
-    } catch (err) {
-      msgEl.textContent = '❌ 网络错误：' + err.message;
+    } finally {
+      order.checking = false;
+      if(checkout === order) lockOrderChanges(false);
     }
-  };
+    if(Date.now() < order.until) order.timer = setTimeout(()=>checkPayment(order), 5000);
+    else payMsg.textContent = '自动查询已暂停，请手动核验到账。';
+    return state;
+  }
+  document.getElementById('curPayManualCheckBtn').onclick = ()=>checkPayment(checkout);
 
-  document.getElementById('curPayAlipayBtn').onclick = async ()=>{
-    const msgEl = document.getElementById('curPayMsg');
-    msgEl.textContent = '正在创建支付宝收银台…';
+  async function startPayment(method){
+    if(checkout) return;
+    const tier = payTiers.find(b=>b.classList.contains('active')).dataset;
+    const source = payPurpose === 'ai' && payHokReference ? 'hok' : payPurpose;
+    const order = { method, pts: Number(tier.pts), fen: Number(tier.fen) };
+    checkout = order;
+    lockOrderChanges(true);
+    payButtons.forEach(b=>b.disabled = true);
+    payMsg.textContent = '正在创建订单…';
     document.getElementById('curPayLoginRow').style.display = 'none';
     try {
-      const ref = 'cur_ap_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-      const r = await fetch('/wallet-api/api/payments/alipay/intents', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount_cny: curPaySel.cny, reference: ref, plan_name: '宠物光标8合1解锁+' + curPaySel.pts + 'AI积分', return_url: location.href }),
+      const wx = method === 'wechat';
+      const d = await walletPost(method + '/intents', {
+        product: 'points_topup', amount_fen: order.fen,
+        ...(!wx ? { amount_cny: Number(tier.cny) } : {}),
+        reference: (wx ? 'cur_wx_' : 'cur_ap_') + source + '_' + crypto.randomUUID(),
       });
-      const d = await r.json().catch(()=>({}));
-      if(r.status === 401){
-        msgEl.textContent = '请先登录 Lilyco 账号（确保积分与解锁状态永久绑定到你的账号），登录后立即支付！';
-        document.getElementById('curPayLoginRow').style.display = 'block';
-        return;
+      if(order !== checkout) return;
+      if(!d.order_no || (d.amount_fen ?? d.amount_cny * 100) !== order.fen || d.points_credit !== order.pts)
+        throw new Error('订单金额或积分不匹配，请勿付款。');
+      const canvas = document.getElementById('curPayQrCanvas');
+      canvas.hidden = !wx;
+      payLink.hidden = wx;
+      if(wx){
+        if(!d.code_url?.startsWith('weixin://wxpay/')) throw new Error('收款码无效');
+        curDrawQrOnCanvas(canvas, d.code_url);
+      } else {
+        const url = new URL(d.payment_url);
+        if(url.protocol !== 'https:' || !url.hostname.endsWith('.alipay.com')) throw new Error('收银台地址无效');
+        payLink.href = url.href;
+        window.open(url.href, '_blank', 'noopener,noreferrer');
       }
-      if(!r.ok || !d.ok || !d.payment_url){
-        msgEl.textContent = '❌ ' + (d.message || '支付宝创建失败，请改用微信扫码');
-        return;
-      }
-      window.open(d.payment_url, '_blank', 'noopener,noreferrer');
-      msgEl.textContent = '✅ 已打开支付宝收银台（订单 ' + d.order_no + '），支付完成后刷新本页即自动解锁全部 8 套！';
-    } catch (err) {
-      msgEl.textContent = '❌ 网络错误：' + err.message;
+      order.number = d.order_no;
+      lockOrderChanges(false);
+      order.until = Date.now() + 600000;
+      document.getElementById('curPayQrText').textContent = (wx ? '微信扫码' : '支付宝') + ' ¥' + tier.cny + ' · 到账 ' + order.pts + ' 积分';
+      payQr.style.display = 'block';
+      payMsg.textContent = '正在等待付款，保留本页即可自动核验。';
+      order.timer = setTimeout(()=>checkPayment(order), 3000);
+    } catch(err){
+      if(order !== checkout) return;
+      resetCheckout();
+      if(err.login) document.getElementById('curPayLoginRow').style.display = 'block';
+      payMsg.textContent = err.message;
     }
-  };
+  }
+  document.getElementById('curPayWechatBtn').onclick = ()=>startPayment('wechat');
+  document.getElementById('curPayAlipayBtn').onclick = ()=>startPayment('alipay');
+
+  document.getElementById('curPayChange').onclick = ()=>changeOrder(null);
 
   // Export ALL 10 themes (including 2 AI HD pets + 8 animated themes) in one mega ZIP!
   document.getElementById('curExportAll8Btn').onclick = async ()=>{
@@ -2373,15 +2457,37 @@ function initCursorTool(){
   }
 
   let curAiRefB64 = '';
-  async function curApplyRefDataUrl(dataUrl, labelName, autoPrompt, forcePrompt){
+  let curHokReference = false;
+  let refRequest = 0;
+  let refPending = false;
+  let generationBusy = false;
+  function setRefPending(value){
+    refPending = value;
+    document.getElementById('curAiGenBtn').disabled = value || generationBusy;
+  }
+  function beginReference(){
+    setRefPending(true);
+    document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
+    document.querySelectorAll('.cur-hok-skin.active').forEach(b=>b.classList.remove('active'));
+    return ++refRequest;
+  }
+  function failReference(seq){
+    if(seq !== refRequest) return;
+    document.getElementById('curAiRefClearBtn').click();
+    document.getElementById('curAiJobStatus').textContent = '参考图载入失败，已清空图片，请重新选择。';
+  }
+  async function curApplyRefDataUrl(seq, dataUrl, labelName, autoPrompt, fromHok = false){
+    if(seq !== refRequest) return false;
     const stEl = document.getElementById('curAiJobStatus');
     const img = await new Promise((res, rej)=>{
       const i = new Image();
       if(/^https?:\/\//i.test(dataUrl) || dataUrl.startsWith('/')) i.crossOrigin = 'anonymous';
-      i.onload = ()=>res(i);
-      i.onerror = ()=>rej(new Error('不支持的图片格式（请使用 PNG / JPG / WebP）'));
+      const timer = setTimeout(()=>rej(new Error('载入参考图超时')), 12000);
+      i.onload = ()=>{ clearTimeout(timer); res(i); };
+      i.onerror = ()=>{ clearTimeout(timer); rej(new Error('图片无法载入')); };
       i.src = dataUrl;
     });
+    if(seq !== refRequest) return false;
     const maxDim = 512;
     const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
     const cv = document.createElement('canvas');
@@ -2389,6 +2495,7 @@ function initCursorTool(){
     cv.height = Math.max(1, Math.round(img.height * sc));
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     curAiRefB64 = cv.toDataURL('image/jpeg', 0.88);
+    curHokReference = fromHok;
     const th = document.getElementById('curAiRefThumb');
     th.src = curAiRefB64; th.style.display = 'block';
     const refSvg = document.querySelector('#curAiRefCard .cur-ref-icon svg');
@@ -2398,13 +2505,16 @@ function initCursorTool(){
     document.getElementById('curAiRefClearBtn').style.display = 'inline-flex';
     if(autoPrompt){
       const pinp = document.getElementById('curAiPrompt');
-      if(pinp && (forcePrompt || !pinp.value.trim())) pinp.value = forcePrompt ? autoPrompt : (autoPrompt + '，严格按参考图发色瞳色服饰画 Q 版贴纸风动态鼠标');
+      if(pinp && (fromHok || !pinp.value.trim())) pinp.value = fromHok ? autoPrompt : (autoPrompt + '，严格按参考图发色瞳色服饰画 Q 版贴纸风动态鼠标');
     }
     stEl.textContent = '✅ 参考图已就绪（' + (labelName || '剪贴板图片') + ' · ' + cv.width + '×' + cv.height + '），点击「生成 4 动作皮肤」即可锁定角色特征出套！';
+    setRefPending(false);
+    return true;
   }
   async function curLoadAiRefFile(file){
     const stEl = document.getElementById('curAiJobStatus');
     if(!file) return;
+    const seq = beginReference();
     stEl.textContent = '⏳ 正在读取参考图…';
     try {
       const dataUrl = await new Promise((res, rej)=>{
@@ -2413,9 +2523,9 @@ function initCursorTool(){
         fr.onerror = ()=>rej(new Error('文件读取失败'));
         fr.readAsDataURL(file);
       });
-      await curApplyRefDataUrl(dataUrl, file.name || '剪贴板图片', '');
+      await curApplyRefDataUrl(seq, dataUrl, file.name || '剪贴板图片', '');
     } catch (err) {
-      stEl.textContent = '❌ 参考图上传失败：' + (err && err.message ? err.message : String(err));
+      failReference(seq);
     }
   }
   // Receive one-click screenshots & right-clicked images from Lilyco Cursor Clipper extension
@@ -2424,9 +2534,10 @@ function initCursorTool(){
     const d = ev.data;
     if(!d || d.type !== 'LILYCO_CLIPPER_REF' || !d.dataUrl) return;
     curSetCursorView('ai');
-    void curApplyRefDataUrl(d.dataUrl, d.title ? ('插件截图：' + d.title) : '插件截图参考图', d.title || '').then(()=>{
-      document.getElementById('curAiGenStudio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }).catch(()=>{});
+    const seq = beginReference();
+    void curApplyRefDataUrl(seq, d.dataUrl, d.title ? ('插件截图：' + d.title) : '插件截图参考图', d.title || '').then(ok=>{
+      if(ok && seq === refRequest) document.getElementById('curAiGenStudio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(()=>failReference(seq));
   });
   // One-click reference sheet / portrait search launcher
   document.querySelectorAll('#curRefSiteBtns .cur-site-btn').forEach(btn=>{
@@ -2442,6 +2553,7 @@ function initCursorTool(){
     };
   });
   // Honor of Kings Official Full Hero & Skin Picker (141+ Heroes × 870+ Skins)
+  let openHokPicker;
   (function initHokPicker(){
     const heroGrid = document.getElementById('curHokHeroGrid');
     const skinsWrap = document.getElementById('curHokSkinsWrap');
@@ -2458,6 +2570,24 @@ function initCursorTool(){
     let hokRole = 'hot';
     let hokActiveId = null;
 
+    let requestedTheme = '';
+    function applyThemeSearch(){
+      if(!requestedTheme) return;
+      const hero = hokHeroes.filter(h=>requestedTheme.includes(h.name)).sort((a,b)=>b.name.length-a.name.length)[0];
+      if(hero) searchInp.value = hero.name;
+      requestedTheme = '';
+    }
+    document.getElementById('curHokOfferBtn').onclick = ()=>openHokPicker();
+    openHokPicker = (title = '')=>{
+      curSetCursorView('ai');
+      bodyEl.style.display = '';
+      searchInp.value = document.getElementById('curUgcSearch').value.trim();
+      requestedTheme = title;
+      if(hokHeroes.length){ applyThemeSearch(); renderHokHeroes(); }
+      else void loadHokCatalog();
+      document.getElementById('curHokPanel').scrollIntoView({block:'start'});
+      searchInp.focus({ preventScroll: true });
+    };
     if(toggleBtn && bodyEl){
       toggleBtn.onclick = ()=>{
         const hidden = bodyEl.style.display === 'none';
@@ -2482,7 +2612,7 @@ function initCursorTool(){
         img.loading = 'lazy';
         img.alt = h.name + ' ' + skinName;
         img.src = directUrl;
-        img.onerror = ()=>{ if(img.dataset.fb) return; img.dataset.fb = '1'; img.src = 'https://game.gtimg.cn/images/yxzj/img201606/heroimg/' + h.id + '/' + h.id + '.jpg'; };
+        img.onerror = ()=>{ img.onerror = null; img.src = proxyUrl; };
         const meta = document.createElement('div');
         meta.className = 'cur-hok-skin-meta';
         meta.innerHTML = '<b></b><span>一键设为参考图 →</span>';
@@ -2490,24 +2620,27 @@ function initCursorTool(){
         btn.appendChild(img);
         btn.appendChild(meta);
         btn.onclick = async ()=>{
-          skinsGrid.querySelectorAll('.cur-hok-skin').forEach(x=>x.classList.toggle('active', x === btn));
+          const seq = beginReference();
+          btn.classList.add('active');
           const stEl = document.getElementById('curAiJobStatus');
           if(stEl) stEl.textContent = '⏳ 正在载入王者荣耀「' + h.name + ' · ' + skinName + '」官方高清皮肤参考图…';
           const promptTxt = '王者荣耀「' + h.name + ' · ' + skinName + '」，严格还原参考图发型发色、服装配饰与武器细节，日系 Q 版大头贴纸风粗描边动态鼠标指针';
+          const label = '王者·' + h.name + '·' + skinName;
           try {
-            await curApplyRefDataUrl(directUrl, '王者·' + h.name + '·' + skinName, promptTxt, true);
+            await curApplyRefDataUrl(seq, directUrl, label, promptTxt, true);
           } catch {
+            if(seq !== refRequest) return;
             try {
-              await curApplyRefDataUrl('https://game.gtimg.cn/images/yxzj/img201606/heroimg/' + h.id + '/' + h.id + '.jpg', '王者·' + h.name, promptTxt, true);
+              await curApplyRefDataUrl(seq, proxyUrl, label, promptTxt, true);
             } catch {
-              try {
-                await curApplyRefDataUrl(proxyUrl, '王者·' + h.name + '·' + skinName, promptTxt, true);
-              } catch (e2) {
-                if(stEl) stEl.textContent = '❌ 载入皮肤参考图失败：' + (e2?.message || e2);
-                return;
-              }
+              if(seq !== refRequest) return;
+              failReference(seq);
+              skinsTitle.textContent = label + ' 加载失败，请点击皮肤重试。';
+              return;
             }
           }
+          if(seq !== refRequest) return;
+          skinsTitle.textContent = label + ' · 参考图已就绪';
           const pubTitle = document.getElementById('curPubTitle');
           if(pubTitle) pubTitle.value = '王者荣耀 ' + h.name + '·' + skinName + ' Q版动态鼠标皮肤';
           const pubTags = document.getElementById('curPubTags');
@@ -2530,6 +2663,7 @@ function initCursorTool(){
         const rNum = Number(hokRole);
         list = hokHeroes.filter(h=>h.role === rNum || h.role2 === rNum);
       }
+      if(!list.some(h=>h.id === hokActiveId)) skinsWrap.classList.remove('show');
       heroGrid.innerHTML = '';
       if(!list.length){
         heroGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">没有匹配的王者荣耀英雄或皮肤，换个关键词试试。</div>';
@@ -2552,7 +2686,7 @@ function initCursorTool(){
         btn.onclick = ()=>selectHokHero(h);
         heroGrid.appendChild(btn);
       });
-      if(q && list.length === 1) selectHokHero(list[0]);
+      if(list.length === 1 || (list.length && !skinsWrap.classList.contains('show'))) selectHokHero(list[0]);
     }
 
     async function loadHokCatalog(){
@@ -2563,11 +2697,11 @@ function initCursorTool(){
         const d = await r.json();
         if(d && d.ok && Array.isArray(d.heroes)){
           hokHeroes = d.heroes;
+          applyThemeSearch();
           if(countBadge) countBadge.textContent = '已同步官方 ' + d.total_heroes + ' 英雄 · ' + d.total_skins + ' 款皮肤';
           renderHokHeroes();
-          const firstHot = hokHeroes.find(h=>h.name === '少司缘') || hokHeroes[0];
-          if(firstHot) selectHokHero(firstHot);
         } else {
+          hokLoaded = false;
           heroGrid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);grid-column:1/-1;padding:10px 4px">官方英雄库暂未响应，请刷新重试。</div>';
         }
       } catch {
@@ -2583,7 +2717,7 @@ function initCursorTool(){
         renderHokHeroes();
       };
     });
-    if(searchInp) searchInp.addEventListener('input', renderHokHeroes);
+    if(searchInp) searchInp.addEventListener('input', ()=>{ requestedTheme = ''; renderHokHeroes(); });
     void loadHokCatalog();
   })();
   document.getElementById('curAiRefInput').onchange = (e)=>{
@@ -2616,7 +2750,11 @@ function initCursorTool(){
     }
   });
   document.getElementById('curAiRefClearBtn').onclick = ()=>{
+    ++refRequest;
+    setRefPending(false);
+    document.querySelectorAll('.cur-hok-skin.active').forEach(b=>b.classList.remove('active'));
     curAiRefB64 = '';
+    curHokReference = false;
     document.getElementById('curAiRefThumb').style.display = 'none';
     const refSvg = document.querySelector('#curAiRefCard .cur-ref-icon svg');
     if(refSvg) refSvg.style.display = '';
@@ -2636,6 +2774,7 @@ function initCursorTool(){
       const ready = d.ssh_pool_online > 0 || d.gcloud_overflow_ready;
       const waitTxt = d.queued_jobs > 0 ? (' · 当前排队 ' + d.queued_jobs) : ' · 约 35 秒出套';
       box.innerHTML = '<span class="cur-quiet-status ' + (ready ? 'ok' : '') + '"><span class="cur-eyebrow-dot"></span> ' + (ready ? ('AI 引擎在线' + waitTxt) : '算力弹性唤醒中') + '</span>';
+      document.getElementById('curGenRate').textContent = document.getElementById('curHokRate').textContent = '标准 ' + d.standard_gen_cost + ' 积分/套，VIP ' + d.vip_gen_cost + ' 积分/套';
       const vipHint = document.getElementById('curVipTierHint');
       if(vipHint) vipHint.textContent = 'VIP 优先通道 · ' + d.vip_gen_cost + ' 积分/套（标准 ' + d.standard_gen_cost + ' 积分，失败全额退 · 创作者享 ' + d.royalty_percent + '% 分成）';
     } catch {
@@ -2644,23 +2783,26 @@ function initCursorTool(){
   }
 
   async function curApplyGeneratedSlots(slotsObj, themeLabel){
+    const decoded = {};
     for(const meta of CUR_SLOTS){
       const s = slotsObj[meta.role];
       const list = s && (Array.isArray(s.frames_b64) && s.frames_b64.length ? s.frames_b64 : (Array.isArray(s.frames) && s.frames.length ? s.frames : null));
       if(list){
         const imgs = await Promise.all(list.map(b64 => curLoadImageToCanvas(b64.startsWith('data:') ? b64 : ('data:image/png;base64,' + b64))));
-        curState.slots[meta.role] = {
+        decoded[meta.role] = {
           frames: imgs.map(cv=>({ img: cv })),
-          hotX: Number(s.hotX) ?? meta.defHot[0],
-          hotY: Number(s.hotY) ?? meta.defHot[1],
+          hotX: Number(s.hotX ?? meta.defHot[0]),
+          hotY: Number(s.hotY ?? meta.defHot[1]),
           bgTol: 0,
           delayMs: Number(s.delayMs) || 340,
           activeFrame: 0,
         };
       } else {
-        curState.slots[meta.role] = { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 320, activeFrame: 0 };
+        decoded[meta.role] = { frames: [], hotX: meta.defHot[0], hotY: meta.defHot[1], bgTol: 0, delayMs: 320, activeFrame: 0 };
       }
     }
+    if(!decoded.Arrow?.frames.length) throw new Error('皮肤缺少箭头，未替换当前作品');
+    Object.assign(curState.slots, decoded);
     curUserUploaded = true;
     curState.activeRole = 'Arrow';
     if(themeLabel) document.getElementById('curThemeName').value = sanitizeAsciiThemeName(themeLabel);
@@ -2670,6 +2812,7 @@ function initCursorTool(){
   }
 
   document.getElementById('curAiGenBtn').onclick = async ()=>{
+    if(refPending || generationBusy) return;
     const prompt = (document.getElementById('curAiPrompt').value || '').trim();
     const style = document.getElementById('curAiStyle').value;
     const stEl = document.getElementById('curAiJobStatus');
@@ -2678,6 +2821,8 @@ function initCursorTool(){
       return;
     }
     const btn = document.getElementById('curAiGenBtn');
+    const hokSource = curHokReference;
+    generationBusy = true;
     btn.disabled = true;
     stEl.textContent = '⏳ 正在提交至 Serverless VIP 优先队列…';
     try {
@@ -2689,12 +2834,12 @@ function initCursorTool(){
       });
       const d = await r.json().catch(()=>({}));
       if(r.status === 401){
-        stEl.innerHTML = '🔑 请先 <a href="/#/login?redirect=%2Ftools%2F%3Ftool%3Dcursor" style="color:var(--acc);font-weight:800">登录 Lilyco 账号 →</a> 再调用 AI 分布式生成（支持 VIP 优先插队）。';
+        stEl.innerHTML = '🔑 请先 <a href="/#/login" target="_blank" rel="noopener" style="color:var(--acc);font-weight:800">在新窗口登录 →</a> 登录后回到本页点击生成，无需重选参考图。';
         return;
       }
       if(r.status === 402){
         stEl.textContent = '🪙 ' + (d.message || '积分不足，请先充值积分');
-        curOpenPayModal(d.message || '积分不足：¥1 = 10 积分即可生成整套 AI 动态鼠标并自动开启 VIP 优先插队！');
+        curOpenPayModal(d.message || '积分不足，充值后再确认生成。', 'ai', d.required - d.available, hokSource);
         return;
       }
       if(!r.ok || !d.ok){
@@ -2740,7 +2885,8 @@ function initCursorTool(){
     } catch (err) {
       stEl.textContent = '❌ 网络异常：' + err.message;
     } finally {
-      btn.disabled = false;
+      generationBusy = false;
+      btn.disabled = refPending;
     }
   };
 
@@ -2806,22 +2952,64 @@ function initCursorTool(){
 
   let curUgcSort = 'hot';
   let curUgcSeries = '';
+  let marketRequest = 0;
+  let downloadBusy = false;
+  const tryDialog = document.getElementById('curTryDialog');
+  document.getElementById('curTryClose').onclick = ()=>tryDialog.close();
+  // A market preview has only an arrow. Never combine it with the user's editor slots.
+  function showMarketPreview(item, imgSrc, owned, download){
+    const pad = document.getElementById('curTryPad');
+    const img = pad.querySelector('img');
+    const cost = document.getElementById('curTryCost');
+    document.getElementById('curTryTitle').textContent = item.title;
+    document.getElementById('curTryLogin').hidden = true;
+    cost.textContent = owned ? (item.price_points ? '已拥有 · 免费重下' : '免费 · 无需登录') :
+      '免费试滑 · 登录后点击平台即扣 ' + item.price_points + ' 积分解锁双端，已购可免费重下。';
+    pad.style.cursor = 'auto';
+    img.onload = ()=>{
+      const arrow = curRenderSourceToCanvas(img, 32, 0);
+      pad.style.cursor = 'url("' + arrow.toDataURL() + '") 2 2, auto';
+    };
+    img.onerror = ()=>{ img.alt = '预览图未加载'; };
+    img.src = imgSrc;
+    for(const os of ['Win','Linux']){
+      const action = document.getElementById('curTry' + os);
+      action.textContent = (os === 'Win' ? 'Windows' : 'Linux') + (owned ? (os === 'Win' ? ' .zip' : ' .tar.gz') : ' · ' + item.price_points + ' 积分');
+      action.onclick = ()=>download(os);
+    }
+    const more = document.getElementById('curTryMore');
+    more.hidden = !(item.tags?.includes('王者荣耀') || item.title.includes('王者荣耀') || curUgcSeries === '王者荣耀');
+    more.onclick = ()=>{ tryDialog.close(); openHokPicker(item.title); };
+    tryDialog.showModal();
+  }
   async function curLoadCommunityMarket(){
     const grid = document.getElementById('curUgcGrid');
     if(!grid) return;
     const rawQ = (document.getElementById('curUgcSearch')?.value || '').trim();
-    const q = rawQ || curUgcSeries;
+    const request = ++marketRequest;
+    const hok = curUgcSeries === '王者荣耀';
+    document.getElementById('curHokOffer').hidden = !hok;
+    const q = hok ? curUgcSeries : rawQ || curUgcSeries;
     try {
       const url = '/api/v1/cursors/market?sort=' + encodeURIComponent(curUgcSort) + (q ? ('&q=' + encodeURIComponent(q)) : '');
       const r = await fetch(url, { credentials: 'include', headers: curAuthHeaders() });
       const d = await r.json().catch(()=>({}));
       if(!r.ok || !d.ok) throw new Error(d.message || '加载失败');
+      if(request !== marketRequest) return;
+      if(hok && rawQ && Array.isArray(d.themes)){
+        const keyword = rawQ.toLowerCase();
+        d.themes = d.themes.filter(t=>[t.title,t.author_name,t.description,...(t.tags || [])].join(' ').toLowerCase().includes(keyword));
+      }
       if(d.creator_summary){
         const cs = d.creator_summary;
         const line = document.getElementById('curCreatorStatsLine');
         if(line) line.textContent = '👤 我的创作者收益：已发布 ' + cs.published_count + ' 套 · 累计下载 ' + cs.total_downloads + ' 次 · 累计 5% 分成入账 +' + cs.total_royalty_earned + ' 积分！';
       }
       if(!d.themes || !d.themes.length){
+        if(hok){
+          grid.textContent = '没有匹配的现成作品。可换个关键词，或从上方参考图库定制。';
+          return;
+        }
         grid.innerHTML = '<div style="font-size:12.5px;color:var(--sub);padding:10px">暂无符合条件的社区作品 —— 成为第一位在上方发布原创鼠标皮肤、赚取 5% 积分分成的创作者吧！</div>';
         return;
       }
@@ -2832,10 +3020,10 @@ function initCursorTool(){
         const imgSrc = item.preview_arrow_b64.startsWith('data:') ? item.preview_arrow_b64 : ('data:image/png;base64,' + item.preview_arrow_b64);
         const isFreeOrOwned = item.price_points === 0 || item.already_owned;
         const priceLabel = item.price_points === 0 ? '免费' : (item.already_owned ? '已拥有' : (item.price_points + ' 积分'));
-        const dlBtnText = isFreeOrOwned ? '载入并导出' : (item.price_points + ' 积分下载');
+        const dlBtnText = isFreeOrOwned ? 'Win 免费下载' : (item.price_points + ' 积分下载');
         el.innerHTML =
           '<div class="cur-ugc-stage cur-checker">' +
-            '<img src="' + imgSrc + '" alt="">' +
+            '<img loading="lazy" alt="">' +
             '<span class="cur-ugc-price-pill ' + (isFreeOrOwned ? 'free' : 'paid') + '">' + priceLabel + '</span>' +
           '</div>' +
           '<div class="cur-ugc-body">' +
@@ -2847,52 +3035,65 @@ function initCursorTool(){
               '<button class="cur-ugc-dl" type="button">' + dlBtnText + '</button>' +
             '</div>' +
           '</div>';
+        el.querySelector('.cur-ugc-stage img').src = imgSrc;
         el.querySelector('.cur-ugc-title').textContent = item.title;
         el.querySelector('.cur-ugc-author').textContent = '@' + item.author_name;
         el.querySelector('.cur-ugc-desc').textContent = item.description || 'Win / Linux 双端高清动态鼠标皮肤';
-        el.querySelector('.cur-ugc-prev').onclick = async ()=>{
-          const cv = await curLoadImageToCanvas(imgSrc);
-          curState.slots.Arrow = { frames: [{ img: cv }], hotX: 2, hotY: 2, bgTol: 0, delayMs: 320, activeFrame: 0 };
-          curState.activeRole = 'Arrow';
-          curRenderAll();
-          if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(item.title);
-          document.getElementById('curHeroPlayground')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          document.getElementById('curStatusMsg').textContent = '正在免费试滑社区作品《' + item.title + '》箭头，喜欢可点击积分下载全套 Win/Linux 双端包！';
-        };
-        el.querySelector('.cur-ugc-dl').onclick = async ()=>{
+        const link = el.querySelector('.cur-ugc-dl');
+        const preview = el.querySelector('.cur-ugc-prev');
+        preview.onclick = ()=>{ if(!downloadBusy) showMarketPreview(item, imgSrc, isFreeOrOwned, download); };
+        link.onclick = ()=>isFreeOrOwned ? download('Win') : preview.click();
+        async function download(os){
+          if(downloadBusy) return;
+          downloadBusy = true;
+          const fromPreview = tryDialog.open;
+          const controls = [link, preview, ...tryDialog.querySelectorAll('button')];
+          controls.forEach(b=>b.disabled = true);
+          const feedback = fromPreview ? document.getElementById('curTryCost') : el.querySelector('.cur-ugc-desc');
+          const original = feedback.textContent;
+          feedback.textContent = '正在载入整套皮肤…';
           try {
             const dr = await fetch('/api/v1/cursors/market/' + encodeURIComponent(item.id) + '/download', {
               method: 'POST',
               credentials: 'include',
-              headers: curAuthHeaders(),
+              headers: curAuthHeaders(), signal: AbortSignal.timeout(30000),
             });
             const dd = await dr.json().catch(()=>({}));
             if(dr.status === 401){
-              curOpenPayModal('请先登录 Lilyco 账号再下载积分社区皮肤（已购皮肤永久绑定账号免费重下）！');
-              document.getElementById('curPayLoginRow').style.display = 'block';
+              feedback.textContent = original;
+              if(!tryDialog.open) showMarketPreview(item, imgSrc, isFreeOrOwned, download);
+              document.getElementById('curTryLogin').hidden = false;
               return;
             }
             if(dr.status === 402){
-              curOpenPayModal(dd.message || ('下载《' + item.title + '》需要 ' + item.price_points + ' 积分，充值后立即解锁！'));
+              if(fromPreview) tryDialog.close();
+              feedback.textContent = original;
+              curOpenPayModal('《' + item.title + '》解锁双端需 ' + item.price_points +
+                ' 积分。充值不会自动购买。', 'market', dd.required - dd.available);
+              if(fromPreview) resumeMarketPreview = ()=>showMarketPreview(item, imgSrc, isFreeOrOwned, download);
               return;
             }
             if(!dr.ok || !dd.ok){
-              document.getElementById('curStatusMsg').textContent = '❌ ' + (dd.message || '下载失败');
+              feedback.textContent = '❌ ' + (dd.message || '下载失败');
               return;
             }
-            await curApplyGeneratedSlots(dd.slots, item.title);
-            document.getElementById('curStatusMsg').textContent = dd.price_paid > 0
-              ? ('🎉 已解锁《' + item.title + '》（消耗 ' + dd.price_paid + ' 积分，已向原作者结算 5% 分成 +' + dd.royalty_paid + ' 积分），正在导出 Windows 包，Linux 包可点右侧按钮导出！')
-              : ('🎉 已免费载入《' + item.title + '》，点击导出按钮即可保存 Win/Linux 双端包！');
+            await curApplyGeneratedSlots(dd.slots, marketThemeName(item));
+            if(fromPreview) tryDialog.close();
+            feedback.textContent = original;
+            curSyncHeroVisuals(item.title);
+            document.getElementById(os === 'Linux' ? 'curExportLinuxBtn' : 'curExportZipBtn').click();
             void curLoadCommunityMarket();
-            document.getElementById('curExportZipBtn')?.click();
           } catch (err) {
-            document.getElementById('curStatusMsg').textContent = '❌ 网络异常：' + err.message;
+            feedback.textContent = '载入失败，请重试：' + err.message;
+          } finally {
+            downloadBusy = false;
+            controls.forEach(b=>b.disabled = false);
           }
-        };
+        }
         grid.appendChild(el);
       }
     } catch {
+      if(request !== marketRequest) return;
       grid.innerHTML = '<div style="font-size:12.5px;color:var(--sub)">社区广场暂未响应，点击上方「刷新广场」重试。</div>';
     }
   }
@@ -3124,7 +3325,7 @@ function initCursorTool(){
             const dr = await fetch('/api/v1/cursors/market/' + encodeURIComponent(item.id) + '/download', { method: 'POST', credentials: 'include', headers: curAuthHeaders() });
             const dd = await dr.json().catch(()=>({}));
             if(!dr.ok || !dd.ok || !dd.slots) return;
-            await curApplyGeneratedSlots(dd.slots, item.title);
+            await curApplyGeneratedSlots(dd.slots, marketThemeName(item));
             if(typeof curSyncHeroVisuals === 'function') curSyncHeroVisuals(item.title);
             if(mode === 'try') document.getElementById('curHeroPlayground')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             else if(mode === 'win') document.getElementById('curExportZipBtn')?.click();
@@ -3171,9 +3372,9 @@ function initCursorTool(){
   });
   document.getElementById('curUgcRefreshBtn').onclick = ()=>{ void curLoadCommunityMarket(); void curRefreshClusterStatus(); };
   document.getElementById('curUgcSearch').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') void curLoadCommunityMarket(); });
+  curSetCursorView(initView);
   void curRefreshClusterStatus();
-  void curLoadCommunityMarket();
-  void curLoadMyVault();
+  if(initView !== 'mine') void curLoadMyVault();
 }
 
 // Deep link ?tool=...

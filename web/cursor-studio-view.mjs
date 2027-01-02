@@ -710,6 +710,14 @@ html[data-theme="dark"] .cur-guide-card{background:#161921;border-color:rgba(255
 .cur-copy-btn{flex-shrink:0;padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--muted);color:var(--fg);font-size:12px;font-weight:700;cursor:pointer;min-height:34px}
 .cur-copy-btn:hover{border-color:var(--acc);color:var(--acc)}
 
+#curTryDialog{width:min(430px,92vw);box-sizing:border-box;color:var(--fg);background:var(--surface);border:1px solid var(--bd);border-radius:20px;padding:18px;max-height:90dvh;overflow:auto}
+#curTryDialog::backdrop{background:rgba(12,17,26,.56);backdrop-filter:blur(4px)}
+#curTryTitle{font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere;margin:0}
+#curTryPad{display:grid;place-items:center;min-height:158px;border-radius:14px;margin:12px 0;background:linear-gradient(110deg,#f2eee6 49.8%,#28344a 50%)}
+#curTryPad img{width:96px;height:96px;pointer-events:none}
+#curTryDialog .row button{flex:1;min-width:120px}
+#curTryMore:not([hidden]){display:block;margin:10px auto 0}
+#curTryMore[hidden]{display:none}
 /* In-Page Checkout Modal */
 .pay-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(6px);z-index:95;align-items:center;justify-content:center;padding:14px}
 .pay-bg.open{display:flex}
@@ -908,7 +916,7 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
         <div class="cur-sec-head">
           <div>
             <h3>${SVG.store} 社区创作者精选</h3>
-            <div id="curCreatorStatsLine" class="cur-sec-sub">点任意卡片免费试滑预览；积分下载实时向原作者结算 5% 永久分成，已购皮肤永久免费重下。</div>
+            <div id="curCreatorStatsLine" class="cur-sec-sub">点「试滑」预览箭头，选择 Windows 或 Linux 下载；积分下载实时向原作者结算 5% 永久分成，已购皮肤永久免费重下。</div>
           </div>
           <div class="cur-store-toolbar">
             <div class="cur-search-wrap">
@@ -932,6 +940,15 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
           <button class="cur-cat-btn" type="button" data-ugc-series="HappySugarLife">Happy Sugar Life 全员 (7)</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="原创萌宠">原创萌宠 · 桌搭爆款</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="顶流二次元">顶流二次元</button>
+        </div>
+        <div id="curHokOffer" hidden style="margin-bottom:14px">
+          <div class="row" style="padding:14px;border:1px solid var(--bd);border-radius:16px;background:var(--muted);justify-content:space-between">
+            <div>
+              <strong>想换一款本命英雄的皮肤？</strong>
+              <div class="cur-sec-sub">选图免费，登录后点击生成扣积分。<span id="curHokRate">标准 10 积分/套，VIP 5 积分/套</span> · ¥1 = 10 积分</div>
+            </div>
+            <button class="cur-btn-primary" type="button" id="curHokOfferBtn">选皮肤做鼠标 →</button>
+          </div>
         </div>
         <div class="cur-ugc-grid" id="curUgcGrid">
           <div style="font-size:13px;color:var(--sub);padding:12px 0">正在加载社区创作者作品…</div>
@@ -1038,7 +1055,8 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
             <input id="curAiPrompt" type="text" maxlength="240" placeholder="描述你想做的鼠标主角，如：戴红围巾的三花猫 / 粉发双丸子少女">
             <button class="cur-btn-primary" id="curAiGenBtn" type="button">${SVG.sparkles} 生成 4 动作皮肤</button>
           </div>
-          <div id="curAiJobStatus" style="font-size:12.5px;color:var(--sub);min-height:18px;margin-top:10px"></div>
+          <div class="cur-sec-sub" style="margin-top:8px">登录后点击生成即扣积分 · <span id="curGenRate">标准 10 积分/套，VIP 5 积分/套</span> · 生成失败退还积分</div>
+          <div id="curAiJobStatus" role="status" style="font-size:12.5px;color:var(--sub);min-height:18px;margin-top:10px"></div>
           <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <span style="font-size:12px;color:var(--sub)">所有生成任务都会自动保存在云端，刷新或切换页面不会丢失。</span>
             <button class="cur-btn-ghost" type="button" id="curAiOpenMineBtn" style="padding:4px 8px;font-size:12px">${SVG.folder} 查看我的全部生成记录 ${SVG.arrowRight}</button>
@@ -1475,32 +1493,51 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
     </div>
   </div>
 
+  <dialog id="curTryDialog" aria-labelledby="curTryTitle">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h3 id="curTryTitle"></h3>
+      <button id="curTryClose" type="button" class="pill-btn" aria-label="关闭试滑">✕</button>
+    </div>
+    <div id="curTryPad"><img alt="常规箭头预览"></div>
+    <div class="cur-sec-sub">在深浅色区域试滑常规箭头。下载后可在电脑上安装整套光标。</div>
+    <p id="curTryCost" role="status" style="font-size:14px;font-weight:700"></p>
+    <p id="curTryLogin" hidden><a href="/#/login" target="_blank" rel="noopener">登录后返回本页，再选平台下载 →</a></p>
+    <div class="row">
+      <button type="button" class="cur-btn-primary" id="curTryWin">Windows .zip</button>
+      <button type="button" class="cur-btn-secondary" id="curTryLinux">Linux .tar.gz</button>
+    </div>
+    <button type="button" class="cur-btn-ghost" id="curTryMore" hidden>选同英雄其他皮肤做鼠标 →</button>
+  </dialog>
+
   <!-- In-Page 1-Click WeChat QR + Alipay Instant Checkout Modal -->
-  <div class="pay-bg" id="curPayModal" role="dialog" aria-modal="true" aria-label="解锁全套宠物鼠标皮肤与AI定制积分">
+  <div class="pay-bg" id="curPayModal" role="dialog" aria-modal="true" aria-labelledby="curPayTitle">
     <div class="pay-box">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-        <h3 style="margin:0;font-size:17px;font-weight:900">一键解锁全部 10 套动态皮肤 + AI 积分</h3>
+        <h3 id="curPayTitle" style="margin:0;font-size:17px;font-weight:900">解锁原创合集</h3>
         <button class="pill-btn" id="curPayCloseBtn" type="button" aria-label="Close">✕</button>
       </div>
-      <div style="font-size:12.5px;color:var(--sub)">实付积分永不过期（1 元 = 10 积分，全站通用），支付成功 5 秒内自动解锁全部 10 套与 10 合 1 打包。</div>
+      <div style="font-size:12.5px;color:var(--sub)"><strong id="curPayReason"></strong><br>¥1 = 10 积分，全站通用。另含 10 套原创主题导出，不含社区付费作品。</div>
+      <p id="curPayEstimate" role="status" style="font-size:13px;line-height:1.55;font-weight:700;margin:10px 0 4px" hidden></p>
       <div class="pay-grid" id="curPayTiers">
-        <button class="pay-tier" type="button" data-fen="100" data-cny="1" data-pts="10"><b>¥1.00</b><span>尝鲜赞助 · 解锁 10 套 + 10 积分</span></button>
-        <button class="pay-tier active" type="button" data-fen="500" data-cny="5" data-pts="50"><b>¥5.00 · 热门</b><span>定制主力 · 解锁 10 套 + 50 积分</span></button>
-        <button class="pay-tier" type="button" data-fen="1000" data-cny="10" data-pts="100"><b>¥10.00</b><span>深度玩家 · 解锁 10 套 + 100 积分</span></button>
-        <button class="pay-tier" type="button" data-fen="5000" data-cny="50" data-pts="500"><b>¥50.00</b><span>创作者工作室 · 500 积分</span></button>
+        <button class="pay-tier active" type="button" data-fen="100" data-cny="1" data-pts="10"><b>¥1.00</b><span>10 积分</span></button>
+        <button class="pay-tier" type="button" data-fen="500" data-cny="5" data-pts="50"><b>¥5.00</b><span>50 积分</span></button>
+        <button class="pay-tier" type="button" data-fen="1000" data-cny="10" data-pts="100"><b>¥10.00</b><span>100 积分</span></button>
+        <button class="pay-tier" type="button" data-fen="5000" data-cny="50" data-pts="500"><b>¥50.00</b><span>500 积分</span></button>
       </div>
       <div class="row" style="margin-bottom:8px">
         <button class="cur-btn-primary" id="curPayWechatBtn" type="button" style="flex:1">微信扫码直付</button>
         <button class="cur-btn-secondary" id="curPayAlipayBtn" type="button" style="flex:1">支付宝收银台</button>
       </div>
       <div id="curPayQrWrap" style="display:none;text-align:center;padding:12px;border-radius:14px;background:var(--muted);margin-top:8px">
+        <a id="curPayAlipayLink" hidden rel="noopener noreferrer" target="_blank">点击打开支付宝收银台 ↗</a>
         <canvas id="curPayQrCanvas" width="210" height="210" style="background:#fff;padding:8px;border-radius:12px;max-width:100%"></canvas>
         <div id="curPayQrText" style="font-size:12.5px;font-weight:700;margin-top:6px"></div>
         <button class="pill-btn" id="curPayManualCheckBtn" type="button" style="margin-top:8px">我已支付，立即核验到账</button>
+        <button class="pill-btn" id="curPayChange" type="button">切换支付方式</button>
       </div>
-      <div id="curPayMsg" style="font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.5"></div>
+      <div id="curPayMsg" role="status" style="font-size:12.5px;color:var(--sub);margin-top:8px;line-height:1.5"></div>
       <div id="curPayLoginRow" style="display:none;margin-top:10px">
-        <a class="cur-btn-primary" href="/#/login?redirect=%2Ftools%2F%3Ftool%3Dcursor" style="width:100%">先用 30 秒登录 / 注册 Lilyco 账号 →</a>
+        <a class="cur-btn-primary" href="/#/login" target="_blank" rel="noopener" style="width:100%">新窗口登录，完成后返回本页 →</a>
       </div>
     </div>
   </div>`;

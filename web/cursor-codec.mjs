@@ -218,6 +218,14 @@ export function sanitizeAsciiThemeName(raw) {
   return cleaned || FALLBACK_THEME;
 }
 
+// Keep scheme names stable across redownloads even when the title is entirely CJK.
+export function marketThemeName(item) {
+  const id = String(item.id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-16);
+  if (!id) return sanitizeAsciiThemeName(item.title);
+  const label = item.tags?.includes("王者荣耀") ? "LilycoHoK" : sanitizeAsciiThemeName(item.title);
+  return label.slice(0, MAX_THEME_LEN - id.length - 1) + "_" + id;
+}
+
 /**
  * Build a CRLF Windows 10/11 Install.inf registering a REG_EXPAND_SZ cursor scheme.
  * @param {string} themeName
@@ -640,6 +648,7 @@ export function getCursorCodecInlineJs() {
     encodeCur.toString(),
     encodeAni.toString(),
     sanitizeAsciiThemeName.toString(),
+    marketThemeName.toString(),
     buildInstallInf.toString(),
     makeCrcTable.toString(),
     makeZipRecord.toString(),
