@@ -15,12 +15,14 @@ draw_template_url = "https://draw.lilyco42.top/?template=pet-cursor-normal"
 cutout_url = "https://cutout.lilyco42.top/"
 
 [desktop]
-version = "v0.4.2"
+version = "v0.4.3"
 releases_url = "https://github.com/lilyco-42/lilyco-cursor-studio/releases/latest"
-win_msi_url = "https://github.com/lilyco-42/lilyco-cursor-studio/releases/download/v0.4.2/LilycoCursorStudio-0.4.2-windows-x86_64.msi"
-linux_appimage_url = "https://github.com/lilyco-42/lilyco-cursor-studio/releases/download/v0.4.2/LilycoCursorStudio-0.4.2-linux-x86_64.AppImage"
-linux_appimage_name = "LilycoCursorStudio-0.4.2-linux-x86_64.AppImage"
-win_msi_name = "LilycoCursorStudio-0.4.2-windows-x86_64.msi"
+win_msi_url = "https://github.com/lilyco-42/lilyco-cursor-studio/releases/download/v0.4.3/LilycoCursorStudio-0.4.3-windows-x86_64.msi"
+linux_appimage_url = "https://github.com/lilyco-42/lilyco-cursor-studio/releases/download/v0.4.3/LilycoCursorStudio-0.4.3-linux-x86_64.AppImage"
+linux_appimage_name = "LilycoCursorStudio-0.4.3-linux-x86_64.AppImage"
+win_msi_name = "LilycoCursorStudio-0.4.3-windows-x86_64.msi"
+win_install_cmd = "irm https://raw.githubusercontent.com/lilyco-42/lilyco-cursor-studio/main/scripts/install.ps1 | iex"
+linux_install_cmd = "curl -fsSL https://raw.githubusercontent.com/lilyco-42/lilyco-cursor-studio/main/scripts/install.sh | bash"
 
 [windows]
 registry_flag = "0x00020000"
