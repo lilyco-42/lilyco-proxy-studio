@@ -772,6 +772,169 @@ fn resolve_optional_user(
     }))
 }
 
+#[derive(Debug, Deserialize)]
+struct AccountBridgeUser {
+    id: i64,
+    #[serde(default)]
+    username: String,
+    #[serde(default)]
+    email: String,
+    #[serde(default)]
+    expire_at: Option<i64>,
+    #[serde(default)]
+    points: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct AccountBridgeSession {
+    #[serde(default)]
+    ok: bool,
+    #[serde(default)]
+    sub_token: String,
+    #[serde(default)]
+    user: Option<AccountBridgeUser>,
+}
+
+fn has_d1_auth_credential(headers: &HeaderMap) -> bool {
+    if headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.trim().len() > 8)
+    {
+        return true;
+    }
+    headers
+        .get(header::COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|c| c.contains("lilyco_session="))
+}
+
+async fn resolve_optional_user_async(
+    store: &Store,
+    headers: &HeaderMap,
+) -> Result<Option<AuthUser>, MarketError> {
+    if let Some(u) = resolve_optional_user(store, headers)? {
+        return Ok(Some(u));
+    }
+    if !has_d1_auth_credential(headers) {
+        return Ok(None);
+    }
+    let base = std::env::var("LILYCO_ACCOUNT_BASE_URL")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "https://lilyco42.top".to_string());
+    if base.eq_ignore_ascii_case("disabled") {
+        return Ok(None);
+    }
+    let client = match reqwest::Client::builder()
+        .timeout(Duration::from_secs(4))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return Ok(None),
+    };
+    let mut req = client
+        .get(format!("{}/api/v1/account/session", base.trim_end_matches('/')))
+        .header(header::USER_AGENT, "LilycoCursorBridge/1.0");
+    if let Some(auth) = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()) {
+        req = req.header(header::AUTHORIZATION, auth);
+    }
+    if let Some(cookie) = headers.get(header::COOKIE).and_then(|v| v.to_str().ok()) {
+        req = req.header(header::COOKIE, cookie);
+    }
+    let resp = match req.send().await {
+        Ok(r) if r.status().is_success() => r,
+        _ => return Ok(None),
+    };
+    let body = match resp.json::<AccountBridgeSession>().await {
+        Ok(b) if b.ok => b,
+        _ => return Ok(None),
+    };
+    let Some(u) = body.user else {
+        return Ok(None);
+    };
+    let d1_tok = body.sub_token.trim();
+    let uname = u.username.trim();
+    let uemail = u.email.trim();
+    if uname.eq_ignore_ascii_case("demo") && uemail.eq_ignore_ascii_case("demo@lilyco.dev") {
+        return Ok(None);
+    }
+
+    let now = Utc::now().timestamp();
+    let conn = store.lock_conn()?;
+    let mut local_id: Option<i64> = None;
+    if !d1_tok.is_empty() {
+        local_id = conn
+            .query_row(
+                "SELECT id FROM users WHERE sub_token = ?1 AND enabled = 1",
+                [d1_tok],
+                |r| r.get(0),
+            )
+            .optional()?;
+    }
+    if local_id.is_none() && !uname.is_empty() {
+        local_id = conn
+            .query_row(
+                "SELECT id FROM users WHERE lower(trim(username)) = lower(?1) AND enabled = 1 LIMIT 1",
+                [uname],
+                |r| r.get(0),
+            )
+            .optional()?;
+    }
+    if local_id.is_none() && !uemail.is_empty() {
+        local_id = conn
+            .query_row(
+                "SELECT id FROM users WHERE lower(trim(email)) = lower(?1) AND enabled = 1 LIMIT 1",
+                [uemail],
+                |r| r.get(0),
+            )
+            .optional()?;
+    }
+
+    let id = if let Some(existing_id) = local_id {
+        if !d1_tok.is_empty() {
+            let _ = conn.execute(
+                "UPDATE users SET sub_token = ?1 WHERE id = ?2",
+                params![d1_tok, existing_id],
+            );
+        }
+        existing_id
+    } else {
+        let shadow_name = if !uname.is_empty() {
+            uname.to_string()
+        } else {
+            format!("d1_u{}", u.id)
+        };
+        let shadow_uuid = format!("d1-cursor-{}", u.id);
+        let tok_val = if !d1_tok.is_empty() {
+            d1_tok.to_string()
+        } else {
+            format!("d1tok_{}_{}", u.id, now)
+        };
+        conn.execute(
+            "INSERT INTO users (username, email, uuid, sub_token, expire_at, enabled, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)",
+            params![shadow_name, uemail, shadow_uuid, tok_val, u.expire_at, now],
+        )?;
+        conn.last_insert_rowid()
+    };
+
+    let local_paid = query_spendable_points(&conn, id)?;
+    let active_sub = u.expire_at.is_some_and(|exp| exp > now);
+    let display_name = if !uname.is_empty() {
+        uname.to_string()
+    } else if let Some((local, _)) = uemail.split_once('@') {
+        mask_name(local)
+    } else {
+        format!("Creator#{id}")
+    };
+    Ok(Some(AuthUser {
+        id,
+        display_name,
+        is_vip: local_paid > 0 || u.points > 0 || active_sub,
+    }))
+}
+
 fn mask_name(s: &str) -> String {
     let chars: Vec<char> = s.chars().collect();
     if chars.len() <= 3 {
@@ -1028,7 +1191,9 @@ async fn post_create_gen_job(
     Json(req): Json<CreateGenJobRequest>,
 ) -> Result<Json<GenJobResponse>, MarketError> {
     ensure_tables(&st.store)?;
-    let user = resolve_optional_user(&st.store, &headers)?.ok_or(MarketError::Unauthorized)?;
+    let user = resolve_optional_user_async(&st.store, &headers)
+        .await?
+        .ok_or(MarketError::Unauthorized)?;
     let prompt = req.prompt.trim();
     if prompt.len() < 2 || prompt.chars().count() > 240 {
         return Err(MarketError::BadRequest(
@@ -1159,7 +1324,9 @@ async fn get_my_gen_jobs(
     headers: HeaderMap,
 ) -> Result<Json<MyGenJobsResponse>, MarketError> {
     ensure_tables(&st.store)?;
-    let user = resolve_optional_user(&st.store, &headers)?.ok_or(MarketError::Unauthorized)?;
+    let user = resolve_optional_user_async(&st.store, &headers)
+        .await?
+        .ok_or(MarketError::Unauthorized)?;
     let conn = st.store.lock_conn()?;
     let mut stmt = conn.prepare(
         "SELECT job_id, prompt, style, status, tier, priority, cost_points, worker_node, result_json, error_msg, created_at, updated_at
@@ -1236,7 +1403,9 @@ async fn get_gen_job(
     Path(job_id): Path<String>,
 ) -> Result<Json<GenJobResponse>, MarketError> {
     ensure_tables(&st.store)?;
-    let user = resolve_optional_user(&st.store, &headers)?.ok_or(MarketError::Unauthorized)?;
+    let user = resolve_optional_user_async(&st.store, &headers)
+        .await?
+        .ok_or(MarketError::Unauthorized)?;
     let conn = st.store.lock_conn()?;
     let row: Option<JobRow> = conn
         .query_row(
@@ -1295,7 +1464,9 @@ async fn post_publish_theme(
     Json(req): Json<PublishThemeRequest>,
 ) -> Result<Json<PublishThemeResponse>, MarketError> {
     ensure_tables(&st.store)?;
-    let user = resolve_optional_user(&st.store, &headers)?.ok_or(MarketError::Unauthorized)?;
+    let user = resolve_optional_user_async(&st.store, &headers)
+        .await?
+        .ok_or(MarketError::Unauthorized)?;
     if !req.attest_original {
         return Err(MarketError::BadRequest(
             "发布前请勾选原创/合规授权声明".into(),
@@ -1377,7 +1548,7 @@ async fn get_market_list(
     Query(query): Query<MarketListQuery>,
 ) -> Result<Json<MarketListResponse>, MarketError> {
     ensure_tables(&st.store)?;
-    let viewer = resolve_optional_user(&st.store, &headers)?;
+    let viewer = resolve_optional_user_async(&st.store, &headers).await?;
     let viewer_id = viewer.as_ref().map(|u| u.id).unwrap_or(-1);
     let sort = query.sort.as_deref().unwrap_or("hot");
     let q = query.q.unwrap_or_default().trim().to_lowercase();
@@ -1476,7 +1647,7 @@ async fn post_download_theme(
     Path(theme_id): Path<String>,
 ) -> Result<Json<DownloadThemeResponse>, MarketError> {
     ensure_tables(&st.store)?;
-    let viewer = resolve_optional_user(&st.store, &headers)?;
+    let viewer = resolve_optional_user_async(&st.store, &headers).await?;
     let mut conn = st.store.lock_conn()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
 
