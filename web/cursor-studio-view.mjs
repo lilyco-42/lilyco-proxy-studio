@@ -892,6 +892,7 @@ export function getCursorStudioHtml({ desktopRel, escape }) {
         </div>
         <div class="cur-cat-bar" id="curUgcSeriesBar" style="margin-bottom:14px">
           <button class="cur-cat-btn active" type="button" data-ugc-series="">全部系列</button>
+          <button class="cur-cat-btn" type="button" data-ugc-series="热度榜Top100">热度榜 Top 100</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="HappySugarLife">Happy Sugar Life 全员 (7)</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="原创萌宠">原创萌宠 · 桌搭爆款</button>
           <button class="cur-cat-btn" type="button" data-ugc-series="顶流二次元">顶流二次元</button>
