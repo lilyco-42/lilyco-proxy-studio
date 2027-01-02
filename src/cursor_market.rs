@@ -834,9 +834,15 @@ async fn resolve_optional_user_async(
         Err(_) => return Ok(None),
     };
     let mut req = client
-        .get(format!("{}/api/v1/account/session", base.trim_end_matches('/')))
+        .get(format!(
+            "{}/api/v1/account/session",
+            base.trim_end_matches('/')
+        ))
         .header(header::USER_AGENT, "LilycoCursorBridge/1.0");
-    if let Some(auth) = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()) {
+    if let Some(auth) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    {
         req = req.header(header::AUTHORIZATION, auth);
     }
     if let Some(cookie) = headers.get(header::COOKIE).and_then(|v| v.to_str().ok()) {
